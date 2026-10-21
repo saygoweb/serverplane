@@ -32,3 +32,6 @@ gui/plugins/*
 # test/php: PHPUnit installed by test/php/run.sh
 test/php/vendor/
 test/php/.phpunit.cache/
+
+# test/run.sh unit --cover
+/cover_db/
