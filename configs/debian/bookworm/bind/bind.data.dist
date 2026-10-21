@@ -1,0 +1,54 @@
+BIND_USER = bind
+BIND_GROUP = bind
+
+BIND_CONF_DIR = /etc/bind
+BIND_CONF_DEFAULT_FILE = /etc/default/named
+BIND_CONF_FILE = /etc/bind/named.conf
+BIND_LOCAL_CONF_FILE = /etc/bind/named.conf.local
+BIND_OPTIONS_CONF_FILE = /etc/bind/named.conf.options
+BIND_DB_ROOT_DIR = /var/cache/bind
+BIND_DB_MASTER_DIR = /var/cache/bind/imscp/master
+BIND_DB_SLAVE_DIR = /var/cache/bind/imscp/slave
+NAMED = /usr/sbin/named
+# Debian 12 ships the bind9 zone utilities in /usr/bin rather than
+# /usr/sbin; named and rndc themselves are still in /usr/sbin.
+NAMED_COMPILEZONE = /usr/bin/named-compilezone
+NAMED_SERVICE = named
+
+# Format for compiled zone files
+# Possible values: text, raw or raw=N where N can be 0 or 1
+# See NAMED-CHECKZONE(8)
+BIND_DB_FORMAT = raw=0
+
+# Mode in which the server should acts (master|slave)
+BIND_MODE =
+
+# Master DNS(s) IP addresses
+PRIMARY_DNS =
+
+# Slave DNS(s) IP addresses
+SECONDARY_DNS =
+
+# Additional addresses allowed to transfer zones, beyond SECONDARY_DNS.
+#
+# SECONDARY_DNS is deliberately not the place for these. It also drives the
+# ns<N> records and their glue in every zone, so anything listed there is
+# published as a public nameserver - which is wrong for, say, a secondary's
+# VPC-internal address. Such an address belongs here instead: it reaches
+# allow-transfer without ever appearing in DNS.
+#
+# Same separators as SECONDARY_DNS: semicolon, comma or space.
+BIND_ALLOW_TRANSFER_EXTRA =
+
+# Optional site-local include for the main BIND conffile, for configuration
+# i-MSCP does not manage - a TSIG key shared with a secondary, for instance.
+#
+# Emitted into named.conf only when the named file exists, since BIND treats
+# a missing include as fatal and a fresh install has no reason to have one.
+BIND_SITE_CONF_FILE =
+
+# IPv6 support
+BIND_IPV6 =
+
+# Local DNS Resolver
+LOCAL_DNS_RESOLVER =
