@@ -20,14 +20,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
 use Exception as BaseException;
 use Throwable;
 
 /**
  * Class Exception
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class Exception extends BaseException
 {

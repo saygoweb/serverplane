@@ -26,17 +26,17 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
 use ArrayAccess;
-use iMSCP\Event\Listener\EventListener;
-use iMSCP\Event\Listener\ListenerException;
-use iMSCP\Event\Listener\PriorityQueue;
-use iMSCP\Event\Listener\ResponseCollection;
+use ServerPlane\Event\Listener\EventListener;
+use ServerPlane\Event\Listener\ListenerException;
+use ServerPlane\Event\Listener\PriorityQueue;
+use ServerPlane\Event\Listener\ResponseCollection;
 
 /**
  * Class EventManager
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 class EventManager implements EventManagerInterface
 {

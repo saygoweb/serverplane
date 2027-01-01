@@ -25,9 +25,9 @@ package Servers::server::local;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug 'debug';
-use iMSCP::LsbRelease;
+use ServerPlane::Boolean;
+use ServerPlane::Debug 'debug';
+use ServerPlane::LsbRelease;
 use Class::Autouse qw/ :nostat Servers::server::local::installer /;
 use parent 'Common::SingletonClass';
 
@@ -43,7 +43,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -105,14 +105,14 @@ sub dpkgPostInvokeTasks
 {
     my ( $self ) = @_;
 
-    my $lsb = iMSCP::LsbRelease->getInstance();
+    my $lsb = ServerPlane::LsbRelease->getInstance();
 
-    return 0 if lc $lsb->getId( TRUE ) eq $::imscpConfig{'DISTRO_ID'}
-        && lc $lsb->getCodename( TRUE ) eq $::imscpConfig{'DISTRO_CODENAME'}
-        && $lsb->getRelease( TRUE, TRUE ) eq $::imscpConfig{'DISTRO_RELEASE'};
+    return 0 if lc $lsb->getId( TRUE ) eq $::serverplaneConfig{'DISTRO_ID'}
+        && lc $lsb->getCodename( TRUE ) eq $::serverplaneConfig{'DISTRO_CODENAME'}
+        && $lsb->getRelease( TRUE, TRUE ) eq $::serverplaneConfig{'DISTRO_RELEASE'};
 
     debug( 'Updating LSB info in master configuration file' );
-    @{main::imscpConfig}{qw/ DISTRO_ID DISTRO_CODENAME DISTRO_RELEASE /} = (
+    @{main::serverplaneConfig}{qw/ DISTRO_ID DISTRO_CODENAME DISTRO_RELEASE /} = (
         lc $lsb->getId( TRUE ),
         lc $lsb->getCodename( TRUE ),
         $lsb->getRelease( TRUE, TRUE )
@@ -139,7 +139,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self;
 }
 

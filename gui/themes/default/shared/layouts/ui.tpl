@@ -6,8 +6,8 @@
  * PhpUndefinedFieldInspection
  */
 
-use iMSCP\TemplateEngine;
-use iMSCP\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Registry;
 
 /** @var TemplateEngine $this */
 /** @var Zend_Navigation $container */
@@ -35,14 +35,14 @@ $page = $this->navigation->findActive($container, 0)['page'];
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/brand.css?v={THEME_ASSETS_VERSION}">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/{THEME_COLOR}.css?v={THEME_ASSETS_VERSION}">
     <script>
-        imscp_i18n = {JS_TRANSLATIONS};
+        serverplane_i18n = {JS_TRANSLATIONS};
     </script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery-ui.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/plugins/dataTables.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/plugins/dataTables_naturalSorting.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/plugins/pGenerator.js?v={THEME_ASSETS_VERSION}"></script>
-    <script src="{THEME_ASSETS_PATH}/js/imscp.min.js?v={THEME_ASSETS_VERSION}"></script>
+    <script src="{THEME_ASSETS_PATH}/js/serverplane.min.js?v={THEME_ASSETS_VERSION}"></script>
 </head>
 <body>
 <div id="wrapper">

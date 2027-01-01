@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt as Crypt;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt as Crypt;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Update password

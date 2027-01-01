@@ -31,9 +31,9 @@ package Listener::Postfix::PFS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {

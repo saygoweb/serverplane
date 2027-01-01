@@ -26,14 +26,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Authentication;
+namespace ServerPlane\Authentication;
 
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
 
 /**
  * Class AuthEvent
- * @package iMSCP\Authentication
+ * @package ServerPlane\Authentication
  */
 class AuthEvent extends Event
 {

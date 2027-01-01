@@ -25,10 +25,10 @@ package Modules::SSLcertificate;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError getMessageByType warning /;
-use iMSCP::File;
-use iMSCP::OpenSSL;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError getMessageByType warning /;
+use ServerPlane::File;
+use ServerPlane::OpenSSL;
 use File::Temp;
 use parent 'Modules::Abstract';
 
@@ -142,7 +142,7 @@ sub add
     }
 
     # Create OpenSSL object
-    my $openSSL = iMSCP::OpenSSL->new(
+    my $openSSL = ServerPlane::OpenSSL->new(
         certificate_chains_storage_dir => $self->{'certsDir'},
         certificate_chain_name         => $self->{'domain_name'},
         private_key_container_path     => $privateKeyContainer->filename(),
@@ -170,7 +170,7 @@ sub delete
     my ( $self ) = @_;
 
     return 0 unless -f "$self->{'certsDir'}/$self->{'domain_name'}.pem";
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'certsDir'}/$self->{'domain_name'}.pem"
     )->delFile();
 }
@@ -188,7 +188,7 @@ sub _init
     my ( $self ) = @_;
 
     $self->SUPER::_init();
-    $self->{'certsDir'} = "$::imscpConfig{'GUI_ROOT_DIR'}/data/certs";
+    $self->{'certsDir'} = "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs";
     $self;
 }
 

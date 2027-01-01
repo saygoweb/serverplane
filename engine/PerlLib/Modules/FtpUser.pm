@@ -25,8 +25,8 @@ package Modules::FtpUser;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
@@ -145,8 +145,8 @@ sub _getData
     my ( $self, $action ) = @_;
 
     $self->{'_data'} = do {
-        my $userName = my $groupName = $::imscpConfig{'SYSTEM_USER_PREFIX'} . (
-            $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'}
+        my $userName = my $groupName = $::serverplaneConfig{'SYSTEM_USER_PREFIX'} . (
+            $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'}
         );
 
         {

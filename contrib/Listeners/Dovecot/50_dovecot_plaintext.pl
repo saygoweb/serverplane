@@ -24,9 +24,9 @@ package Listener::Dovecot::Plaintext;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterPoBuildConf',
     sub
     {

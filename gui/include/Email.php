@@ -24,10 +24,10 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 
 /**
  * Gets data for the given email template and the given user

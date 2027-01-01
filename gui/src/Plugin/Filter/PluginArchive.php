@@ -22,11 +22,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin\Filter;
+namespace ServerPlane\Plugin\Filter;
 
 use Archive_Tar;
 use Exception;
-use iMSCP\Utility\OpcodeCache;
+use ServerPlane\Utility\OpcodeCache;
 use Zend_Config;
 use Zend_Exception;
 use Zend_Filter_Exception;
@@ -39,7 +39,7 @@ use ZipArchive;
  *
  * Filter that extract uploaded plugin archive into the plugins directory
  *
- * @package iMSCP\Plugin\Filter
+ * @package ServerPlane\Plugin\Filter
  */
 class PluginArchive implements Zend_Filter_Interface
 {

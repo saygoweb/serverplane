@@ -25,11 +25,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
-use iMSCP\Handlers\ExceptionHandler;
-use iMSCP\Handlers\NotAllowedHandler;
-use iMSCP\Handlers\NotFoundHandler;
+use ServerPlane\Handlers\ExceptionHandler;
+use ServerPlane\Handlers\NotAllowedHandler;
+use ServerPlane\Handlers\NotFoundHandler;
 use Psr\Container\ContainerInterface;
 
 /**

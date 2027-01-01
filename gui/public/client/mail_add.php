@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Database\DatabaseException;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Get domains list
@@ -374,7 +374,7 @@ function generatePage($tpl)
     );
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

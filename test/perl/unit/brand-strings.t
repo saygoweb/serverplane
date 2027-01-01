@@ -120,7 +120,7 @@ for my $server ( qw/ apache_fcgid apache_itk apache_php_fpm / ) {
         like( $content, qr/### $_ i-MSCP PROTECTION ###/, "$server keeps the $_ protection tag" );
     }
 }
-my $ifupdown = slurp( "$root/engine/PerlLib/iMSCP/Provider/Networking/Persistence/Ifupdown.pm" );
+my $ifupdown = slurp( "$root/engine/PerlLib/ServerPlane/Provider/Networking/Persistence/Ifupdown.pm" );
 like( $ifupdown, qr/# i-MSCP \[.*\] entry BEGIN/, 'Ifupdown.pm keeps the BEGIN marker' );
 like( $ifupdown, qr/# i-MSCP \[.*\] entry ENDING/, 'Ifupdown.pm keeps the ENDING marker' );
 like(

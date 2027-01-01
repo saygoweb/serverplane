@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 require_once 'Tickets.php';
 
 check_login('reseller');

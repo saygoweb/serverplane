@@ -25,8 +25,8 @@ CACHE_MODE=$(stat -c '%a' "$GUI/data/cache" 2>/dev/null || echo 750)
 # not need anybody's password. Removed again at the end.
 cat > "$GUI/public/_sweep_login.php" <<'PHP'
 <?php
-require_once 'imscp-lib.php';
-use iMSCP\Authentication\AuthService;
+require_once 'serverplane-lib.php';
+use ServerPlane\Authentication\AuthService;
 $type = isset($_GET['as']) ? $_GET['as'] : 'admin';
 $i = exec_query(
     'SELECT admin_id, admin_name, admin_pass, admin_type, email, created_by

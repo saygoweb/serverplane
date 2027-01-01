@@ -2,10 +2,10 @@
 <script>
     function action_delete(link, subject) {
         if (subject == '#__all__#') {
-            return jQuery.imscp.confirmOnclick(link, "{TR_TICKETS_DELETE_ALL_MESSAGE}");
+            return jQuery.serverplane.confirmOnclick(link, "{TR_TICKETS_DELETE_ALL_MESSAGE}");
         }
 
-        return jQuery.imscp.confirmOnclick(link, sprintf("{TR_TICKETS_DELETE_MESSAGE}", subject));
+        return jQuery.serverplane.confirmOnclick(link, sprintf("{TR_TICKETS_DELETE_MESSAGE}", subject));
     }
 </script>
 <!-- BDP: tickets_list -->

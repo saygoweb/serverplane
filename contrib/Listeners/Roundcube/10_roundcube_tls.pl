@@ -24,32 +24,32 @@ package Listener::Roundcube::TLS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
 #
 ## Please, don't edit anything below this line unless you known what you're doing
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterSetupTasks',
     sub
     {
-        my $file = iMSCP::File->new(
-            filename => "$::imscpConfig{'GUI_ROOT_DIR'}/public/tools/roundcube/config/config.inc.php"
+        my $file = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/roundcube/config/config.inc.php"
         );
         return 1 unless defined( my $fileContent = $file->getAsRef());
 
-        ${ $fileContent } =~ s/(\$config\['(?:default_host|smtp_server)?'\]\s+=\s+').*(';)/$1tls:\/\/$::imscpConfig{'BASE_SERVER_VHOST'}$2/g;
+        ${ $fileContent } =~ s/(\$config\['(?:default_host|smtp_server)?'\]\s+=\s+').*(';)/$1tls:\/\/$::serverplaneConfig{'BASE_SERVER_VHOST'}$2/g;
 
         $file->save();
     }
 );
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeUpdateRoundCubeMailHostEntries',
     sub {
         my ( $hostname ) = @_;
-        ${ $hostname } = $::imscpConfig{'BASE_SERVER_VHOST'};
+        ${ $hostname } = $::serverplaneConfig{'BASE_SERVER_VHOST'};
         0;
     }
 );

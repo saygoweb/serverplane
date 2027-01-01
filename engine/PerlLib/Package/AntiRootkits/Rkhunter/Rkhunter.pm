@@ -25,10 +25,10 @@ package Package::AntiRootkits::Rkhunter::Rkhunter;
 
 use strict;
 use warnings;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
 use Servers::cron;
 use parent 'Common::SingletonClass';
 
@@ -97,19 +97,19 @@ sub uninstall
 sub setEnginePermissions
 {
     my $rs = setRights(
-        "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl",
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl",
         {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_USER'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_USER'},
             mode  => '0700'
         }
     );
 
-    return $rs if $rs || !-f $::imscpConfig{'RKHUNTER_LOG'};
+    return $rs if $rs || !-f $::serverplaneConfig{'RKHUNTER_LOG'};
 
-    setRights( $::imscpConfig{'RKHUNTER_LOG'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'IMSCP_GROUP'},
+    setRights( $::serverplaneConfig{'RKHUNTER_LOG'}, {
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'IMSCP_GROUP'},
         mode  => '0640'
     } );
 }
@@ -144,7 +144,7 @@ sub getDistributionPackages
 sub _disableDebianConfig
 {
     if ( -f '/etc/default/rkhunter' ) {
-        my $file = iMSCP::File->new( filename => '/etc/default/rkhunter' );
+        my $file = ServerPlane::File->new( filename => '/etc/default/rkhunter' );
         return 1 unless defined( my $fileC = $file->getAsRef());
 
         ${ $fileC } =~ s/CRON_DAILY_RUN=".*"/CRON_DAILY_RUN="false"/i;
@@ -155,7 +155,7 @@ sub _disableDebianConfig
     }
 
     if ( -f '/etc/cron.daily/rkhunter' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/cron.daily/rkhunter'
         )->moveFile(
             '/etc/cron.daily/rkhunter.disabled'
@@ -164,7 +164,7 @@ sub _disableDebianConfig
     }
 
     if ( -f '/etc/cron.weekly/rkhunter' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/cron.weekly/rkhunter'
         )->moveFile(
             '/etc/cron.weekly/rkhunter.disabled'
@@ -172,9 +172,9 @@ sub _disableDebianConfig
         return $rs if $rs;
     }
 
-    if ( -f "$::imscpConfig{'LOGROTATE_CONF_DIR'}/rkhunter" ) {
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'LOGROTATE_CONF_DIR'}/rkhunter"
+    if ( -f "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/rkhunter" ) {
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/rkhunter"
         )->moveFile(
             '/etc/logrotate.d/rkhunter.disabled'
         );
@@ -201,9 +201,9 @@ sub _addCronTask
         DAY     => '',
         MONTH   => '',
         DWEEK   => '',
-        USER    => $::imscpConfig{'ROOT_USER'},
+        USER    => $::serverplaneConfig{'ROOT_USER'},
         COMMAND =>
-            "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 /usr/bin/perl $::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl > /dev/null 2>&1"
+            "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 /usr/bin/perl $::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl > /dev/null 2>&1"
     } );
 }
 
@@ -217,16 +217,16 @@ sub _addCronTask
 
 sub _scheduleCheck
 {
-    return 0 if -f -s $::imscpConfig{'RKHUNTER_LOG'};
+    return 0 if -f -s $::serverplaneConfig{'RKHUNTER_LOG'};
 
     # Create an empty file to avoid planning multiple check if installer is run many time
-    my $file = iMSCP::File->new( filename => $::imscpConfig{'RKHUNTER_LOG'} );
+    my $file = ServerPlane::File->new( filename => $::serverplaneConfig{'RKHUNTER_LOG'} );
     $file->set( "Check scheduled...\n" );
     my $rs = $file->save();
     return $rs if $rs;
 
     $rs = execute(
-        "echo '/usr/bin/perl $::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl > /dev/null 2>&1' | /usr/bin/at now + 10 minutes",
+        "echo '/usr/bin/perl $::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/AntiRootkits/Rkhunter/Cron.pl > /dev/null 2>&1' | /usr/bin/at now + 10 minutes",
         \my $stdout,
         \my $stderr
     );
@@ -246,7 +246,7 @@ sub _scheduleCheck
 sub _restoreDebianConfig
 {
     if ( -f '/etc/default/rkhunter' ) {
-        my $file = iMSCP::File->new( filename => '/etc/default/rkhunter' );
+        my $file = ServerPlane::File->new( filename => '/etc/default/rkhunter' );
         return 1 unless defined( my $fileC = $file->getAsRef());
 
         ${ $fileC } =~ s/CRON_DAILY_RUN=".*"/CRON_DAILY_RUN=""/i;
@@ -256,7 +256,7 @@ sub _restoreDebianConfig
     }
 
     if ( -f '/etc/cron.daily/rkhunter.disabled' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/cron.daily/rkhunter.disabled' )->moveFile(
             '/etc/cron.daily/rkhunter'
         );
@@ -264,18 +264,18 @@ sub _restoreDebianConfig
     }
 
     if ( -f '/etc/cron.weekly/rkhunter.disabled' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/cron.weekly/rkhunter.disabled' )->moveFile(
             '/etc/cron.weekly/rkhunter'
         );
         return $rs if $rs;
     }
 
-    if ( -f "$::imscpConfig{'LOGROTATE_CONF_DIR'}/rkhunter.disabled" ) {
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'LOGROTATE_CONF_DIR'}/rkhunter.disabled"
+    if ( -f "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/rkhunter.disabled" ) {
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/rkhunter.disabled"
         )->moveFile(
-            "$::imscpConfig{'LOGROTATE_CONF_DIR'}/rkhunter"
+            "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/rkhunter"
         );
         return $rs if $rs;
     }

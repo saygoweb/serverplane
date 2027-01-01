@@ -28,16 +28,16 @@ use warnings;
 use Class::Autouse qw/ :nostat Servers::mta::postfix::installer Servers::mta::postfix::uninstaller /;
 use File::Basename 'basename';
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ execute executeNoWait /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ execute executeNoWait /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
 use Text::Balanced qw/ extract_multiple extract_bracketed /;
 use Tie::File;
 use parent 'Common::SingletonClass';
@@ -120,7 +120,7 @@ sub uninstall
     $rs ||= $self->{'events'}->trigger( 'afterMtaUninstall', 'postfix' );
     return $rs if $rs;
 
-    if ( iMSCP::Service->getInstance()->hasService(
+    if ( ServerPlane::Service->getInstance()->hasService(
         $self->{'config'}->{'MTA_SNAME'}
     ) ) {
         $self->{'restart'} = TRUE;
@@ -146,38 +146,38 @@ sub setEnginePermissions
     my $rs = $self->{'events'}->trigger( 'beforeMtaSetEnginePermissions' );
     # eg. /etc/postfix/main.cf
     $rs ||= setRights( $self->{'config'}->{'POSTFIX_CONF_FILE'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     }
     );
     # eg. /etc/postfix/master.cf
     $rs ||= setRights( $self->{'config'}->{'POSTFIX_MASTER_CONF_FILE'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     }
     );
     # eg. /etc/aliases
     $rs ||= setRights( $self->{'config'}->{'MTA_LOCAL_ALIAS_HASH'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     }
     );
     # eg. /etc/postfix/imscp
     $rs ||= setRights( $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'ROOT_GROUP'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'ROOT_GROUP'},
         dirmode   => '0750',
         filemode  => '0640',
         recursive => TRUE
     }
     );
     # eg. /var/www/imscp/engine/messenger
-    $rs ||= setRights( "$::imscpConfig{'ENGINE_ROOT_DIR'}/messenger", {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'IMSCP_GROUP'},
+    $rs ||= setRights( "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/messenger", {
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'IMSCP_GROUP'},
         dirmode   => '0750',
         filemode  => '0750',
         recursive => TRUE
@@ -189,13 +189,13 @@ sub setEnginePermissions
         group     => $self->{'config'}->{'MTA_MAILBOX_GID_NAME'},
         dirmode   => '0750',
         filemode  => '0640',
-        recursive => iMSCP::Getopt->fixPermissions
+        recursive => ServerPlane::Getopt->fixPermissions
     }
     );
     # eg. /usr/sbin/maillogconvert.pl
     $rs ||= setRights( $self->{'config'}->{'MAIL_LOG_CONVERT_PATH'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0750'
     }
     );
@@ -218,7 +218,7 @@ sub start
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->start(
+    eval { ServerPlane::Service->getInstance()->start(
         $self->{'config'}->{'MTA_SNAME'}
     ); };
     if ( $@ ) {
@@ -245,7 +245,7 @@ sub stop
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->stop(
+    eval { ServerPlane::Service->getInstance()->stop(
         $self->{'config'}->{'MTA_SNAME'}
     ); };
     if ( $@ ) {
@@ -272,7 +272,7 @@ sub restart
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart(
+    eval { ServerPlane::Service->getInstance()->restart(
         $self->{'config'}->{'MTA_SNAME'}
     ); };
     if ( $@ ) {
@@ -299,7 +299,7 @@ sub reload
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->reload(
+    eval { ServerPlane::Service->getInstance()->reload(
         $self->{'config'}->{'MTA_SNAME'}
     ); };
     if ( $@ ) {
@@ -325,7 +325,7 @@ sub addDmn
 
     # Do not list 'SERVER_HOSTNAME' in BOTH 'mydestination' and
     # 'virtual_mailbox_domains'
-    return 0 if $data->{'DOMAIN_NAME'} eq $::imscpConfig{'SERVER_HOSTNAME'};
+    return 0 if $data->{'DOMAIN_NAME'} eq $::serverplaneConfig{'SERVER_HOSTNAME'};
 
     my $rs = $self->{'events'}->trigger( 'beforeMtaAddDmn', $data );
     $rs ||= $self->deleteMapEntry(
@@ -367,7 +367,7 @@ sub disableDmn
 {
     my ( $self, $data ) = @_;
 
-    return 0 if $data->{'DOMAIN_NAME'} eq $::imscpConfig{'SERVER_HOSTNAME'};
+    return 0 if $data->{'DOMAIN_NAME'} eq $::serverplaneConfig{'SERVER_HOSTNAME'};
 
     my $rs = $self->{'events'}->trigger( 'beforeMtaDisableDmn', $data );
     $rs ||= $self->deleteMapEntry(
@@ -407,7 +407,7 @@ sub deleteDmn
 
     local $@;
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$data->{'DOMAIN_NAME'}"
         )->remove();
     };
@@ -434,7 +434,7 @@ sub addSub
 
     # Do not list 'SERVER_HOSTNAME' in BOTH 'mydestination' and
     # 'virtual_mailbox_domains'
-    return 0 if $data->{'DOMAIN_NAME'} eq $::imscpConfig{'SERVER_HOSTNAME'};
+    return 0 if $data->{'DOMAIN_NAME'} eq $::serverplaneConfig{'SERVER_HOSTNAME'};
 
     my $rs = $self->{'events'}->trigger( 'beforeMtaAddSub', $data );
     $rs ||= $self->deleteMapEntry(
@@ -465,7 +465,7 @@ sub disableSub
 {
     my ( $self, $data ) = @_;
 
-    return 0 if $data->{'DOMAIN_NAME'} eq $::imscpConfig{'SERVER_HOSTNAME'};
+    return 0 if $data->{'DOMAIN_NAME'} eq $::serverplaneConfig{'SERVER_HOSTNAME'};
 
     my $rs = $self->{'events'}->trigger( 'beforeMtaDisableSub', $data );
     $rs ||= $self->deleteMapEntry(
@@ -497,7 +497,7 @@ sub deleteSub
 
     local $@;
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$data->{'DOMAIN_NAME'}"
         )->remove();
     };
@@ -533,7 +533,7 @@ sub addMail
         return $rs if $rs;
     } else {
         my $isMailAccount = index( $data->{'MAIL_TYPE'}, '_mail' ) != -1
-            && $data->{'DOMAIN_NAME'} ne $::imscpConfig{'SERVER_HOSTNAME'};
+            && $data->{'DOMAIN_NAME'} ne $::serverplaneConfig{'SERVER_HOSTNAME'};
         my $isForwardAccount = index( $data->{'MAIL_TYPE'}, '_forward' ) != -1;
 
         return 0 unless $isMailAccount || $isForwardAccount;
@@ -562,24 +562,24 @@ sub addMail
                 # Create mailbox
 
                 for my $dir ( $data->{'DOMAIN_NAME'}, "$data->{'DOMAIN_NAME'}/$data->{'MAIL_ACC'}" ) {
-                    iMSCP::Dir->new(
+                    ServerPlane::Dir->new(
                         dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$dir"
                     )->make( {
                         user           => $self->{'config'}->{'MTA_MAILBOX_UID_NAME'},
                         group          => $self->{'config'}->{'MTA_MAILBOX_GID_NAME'},
                         mode           => 0750,
-                        fixpermissions => iMSCP::Getopt->fixPermissions
+                        fixpermissions => ServerPlane::Getopt->fixPermissions
                     } );
                 }
 
                 for my $dir ( qw/ cur new tmp / ) {
-                    iMSCP::Dir->new(
+                    ServerPlane::Dir->new(
                         dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$data->{'DOMAIN_NAME'}/$data->{'MAIL_ACC'}/$dir"
                     )->make( {
                         user           => $self->{'config'}->{'MTA_MAILBOX_UID_NAME'},
                         group          => $self->{'config'}->{'MTA_MAILBOX_GID_NAME'},
                         mode           => 0750,
-                        fixpermissions => iMSCP::Getopt->fixPermissions
+                        fixpermissions => ServerPlane::Getopt->fixPermissions
                     } );
                 }
 
@@ -590,7 +590,7 @@ sub addMail
                 );
             }
 
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$data->{'DOMAIN_NAME'}/$data->{'MAIL_ACC'}"
             )->remove();
         };
@@ -719,7 +719,7 @@ sub deleteMail
 
         local $@;
         eval {
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}/$data->{'DOMAIN_NAME'}/$data->{'MAIL_ACC'}"
             )->remove();
         };
@@ -747,19 +747,19 @@ sub getTraffic
 {
     my ( $self, $trafficDb, $logFile, $trafficIndexDb ) = @_;
 
-    $logFile ||= "$::imscpConfig{'TRAFF_LOG_DIR'}/$::imscpConfig{'MAIL_TRAFF_LOG'}";
+    $logFile ||= "$::serverplaneConfig{'TRAFF_LOG_DIR'}/$::serverplaneConfig{'MAIL_TRAFF_LOG'}";
 
     # The log file exists and is not empty
     if ( -f -s $logFile ) {
         # We use an index database file to keep trace of the last processed log
         $trafficIndexDb or tie %{ $trafficIndexDb },
-            'iMSCP::Config', fileName => "$::imscpConfig{'IMSCP_HOMEDIR'}/traffic_index.db", nodie => TRUE;
+            'ServerPlane::Config', fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/traffic_index.db", nodie => TRUE;
 
         my ( $idx, $idxContent ) = ( $trafficIndexDb->{'smtp_lineNo'} || 0, $trafficIndexDb->{'smtp_lineContent'} );
 
         # Create a snapshot of current log file state
         my $snapshotFH = File::Temp->new();
-        iMSCP::File->new(
+        ServerPlane::File->new(
             filename => $logFile
         )->copyFile(
             $snapshotFH->filename, { preserve => 'no' }
@@ -1182,11 +1182,11 @@ sub _init
     $INSTANCE = $self;
 
     @{ $self }{qw/ restart reload /} = ( FALSE, FALSE );
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/postfix";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/postfix";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/postfix.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/postfix.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -1207,9 +1207,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/postfix.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/postfix.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/postfix.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -1225,7 +1225,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/postfix.data.dist"
     )->moveFile(
         "$self->{'cfgDir'}/postfix.data"
@@ -1236,10 +1236,10 @@ sub _mergeConfig
 
 =item _getMapFileObject( mapPath )
 
- Get iMSCP::File object for the given postfix map
+ Get ServerPlane::File object for the given postfix map
 
  Param string $mapPath Postfix map path
- Return iMSCP::File, die on failure
+ Return ServerPlane::File, die on failure
 
 =cut
 
@@ -1248,7 +1248,7 @@ sub _getMapFileObject
     my ( $self, $mapPath ) = @_;
 
     $self->{'_maps'}->{$mapPath} ||= do {
-        my $file = iMSCP::File->new( filename => $mapPath );
+        my $file = ServerPlane::File->new( filename => $mapPath );
 
         unless ( -f $mapPath ) {
             $file->set( <<"EOF"

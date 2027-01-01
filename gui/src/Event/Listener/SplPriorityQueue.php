@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event\Listener;
+namespace ServerPlane\Event\Listener;
 
 use SplPriorityQueue as BaseSplPriorityQueue;
 
@@ -35,7 +35,7 @@ use SplPriorityQueue as BaseSplPriorityQueue;
  *
  * Allows to keep order for listeners with same priority (FIFO order).
  *
- * @package iMSCP\Event\Listener
+ * @package ServerPlane\Event\Listener
  */
 class SplPriorityQueue extends BaseSplPriorityQueue
 {

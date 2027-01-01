@@ -25,9 +25,9 @@ package Listener::ProFTPd::TLS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterFtpdBuildConf',
     sub
     {

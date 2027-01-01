@@ -3,7 +3,7 @@
     $(function () {
         $('.datatable').dataTable(
             {
-                language: imscp_i18n.core.dataTable,
+                language: serverplane_i18n.core.dataTable,
                 stateSave: true,
                 pagingType: "simple",
                 columnDefs: [

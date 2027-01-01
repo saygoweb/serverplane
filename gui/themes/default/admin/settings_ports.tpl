@@ -1,7 +1,7 @@
 
 <script>
     function action_delete(link, service) {
-        return jQuery.imscp.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE}", service));
+        return jQuery.serverplane.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE}", service));
     }
 
     var error_fields_ids = {ERROR_FIELDS_IDS};
@@ -9,7 +9,7 @@
     $(function () {
         $('.datatable').dataTable(
             {
-                language: imscp_i18n.core.dataTable,
+                language: serverplane_i18n.core.dataTable,
                 displayLength: 10,
                 stateSave: true,
                 filter: false,

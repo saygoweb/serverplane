@@ -25,11 +25,11 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
-use iMSCP\Update\VersionUpdate;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Update\VersionUpdate;
 
 /**
  * Generates support questions notice for administrator
@@ -160,7 +160,7 @@ function admin_generateServerTrafficInfo(TemplateEngine $tpl)
     ]);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin', Registry::get('config')['PREVENT_EXTERNAL_LOGIN_ADMIN']);
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Move the given reseller from the given administrator to the given administrator
@@ -146,7 +146,7 @@ function generatePage(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

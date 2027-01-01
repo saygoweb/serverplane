@@ -43,8 +43,8 @@ Listener sample ( 00_sample.pl ):
 
 Package Listener::Sample;
 
-use iMSCP::Debug;
-use iMSCP::EventManager;
+use ServerPlane::Debug;
+use ServerPlane::EventManager;
 
 # Listener which simply cancel installation
 sub sample
@@ -53,7 +53,7 @@ sub sample
     exit 0;
 }
 
-iMSCP::EventManager->getInstance()->register('preInstall', \&sample);
+ServerPlane::EventManager->getInstance()->register('preInstall', \&sample);
 
 1;
 ```

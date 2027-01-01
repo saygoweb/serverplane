@@ -11,9 +11,9 @@
 use strict;
 use warnings;
 use Test::More;
-use iMSCP::File;
-use iMSCP::TemplateParser qw/ process /;
-use iMSCPTest::Stub qw/ :all /;
+use ServerPlane::File;
+use ServerPlane::TemplateParser qw/ process /;
+use ServerPlaneTest::Stub qw/ :all /;
 
 my $tplDir = config_path( 'bind/parts' );
 my $wrkDir = sandbox();
@@ -29,7 +29,7 @@ my $parent = 'example.test';
 
 my $events = stub_events();
 my $exec = stub_execute();
-my $net = stub_singleton( 'iMSCP::Net', StubNet->new() );
+my $net = stub_singleton( 'ServerPlane::Net', StubNet->new() );
 
 my $named = new_server(
     'Servers::named::bind',
@@ -43,7 +43,7 @@ my $compile = stub_method( 'Servers::named::bind', '_compileZone', sub { 0 } );
 
 sub zone
 {
-    iMSCP::File->new( filename => "$wrkDir/$parent.db" )->get();
+    ServerPlane::File->new( filename => "$wrkDir/$parent.db" )->get();
 }
 
 my $zone = process(
@@ -53,9 +53,9 @@ my $zone = process(
         DOMAIN_IP   => '192.0.2.1',
         TIMESTAMP   => '2026010101'
     },
-    iMSCP::File->new( filename => "$tplDir/db.tpl" )->get()
+    ServerPlane::File->new( filename => "$tplDir/db.tpl" )->get()
 );
-my $file = iMSCP::File->new( filename => "$wrkDir/$parent.db" );
+my $file = ServerPlane::File->new( filename => "$wrkDir/$parent.db" );
 $file->set( $zone );
 $file->save() == 0 or die "Couldn't write the test zone\n";
 

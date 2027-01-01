@@ -28,12 +28,12 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Config;
+namespace ServerPlane\Config;
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 use Iterator;
 use PDOException;
 use PDOStatement;
@@ -50,7 +50,7 @@ use Serializable;
  * @property string USER_INITIAL_LANG User initial language
  * @property int DATABASE_REVISION Database revision
  * @property  int EMAIL_QUOTA_SYNC_MODE Email quota sync mode
- * @package iMSCP\Config
+ * @package ServerPlane\Config
  */
 class DbConfig extends ArrayConfig implements Iterator, Serializable
 {
@@ -649,7 +649,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
     public function __destruct()
     {
         if ($this->flushCache) {
-            Registry::get('iMSCP_Application')
+            Registry::get('ServerPlane_Application')
                 ->getCache()
                 ->remove('iMSCP_DbConfig');
         }

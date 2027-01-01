@@ -23,21 +23,21 @@
  * PhpUnhandledExceptionInspection
  */
 
-namespace iMSCP;
+namespace ServerPlane;
 
 use Composer\Autoload\ClassLoader;
 use ErrorException;
-use iMSCP\Config\DbConfig;
-use iMSCP\Config\FileConfig;
-use iMSCP\Database\DatabaseException;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventDescription;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Exception\ExceptionHandler;
-use iMSCP\Plugin\PluginManager;
-use iMSCP\Plugin\PluginServiceProvidersInjector;
+use ServerPlane\Config\DbConfig;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventDescription;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Exception\ExceptionHandler;
+use ServerPlane\Plugin\PluginManager;
+use ServerPlane\Plugin\PluginServiceProvidersInjector;
 use PDOException;
 use Slim\App as SlimApplication;
 use Slim\Container;
@@ -137,7 +137,7 @@ class Application
 
         $this->environment = (string)$env;
 
-        Registry::set('iMSCP_Application', $this);
+        Registry::set('ServerPlane_Application', $this);
     }
 
     /**

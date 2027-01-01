@@ -629,7 +629,7 @@ How the tree is wired up
     /var/www/imscp/gui/plugins/<Name> -> /var/www/imscp-plugins/<checkout>
 
   gui/ is one link rather than a link per entry because the code reaches from
-  source to generated content by relative path — gui/include/imscp-lib.php does
+  source to generated content by relative path — gui/include/serverplane-lib.php does
   `include __DIR__ . '/../vendor/autoload.php'`, and PHP resolves __DIR__
   through symlinks. So `link` also moves vendor/, library/, bin/composer.phar,
   public/tools/ and data/ into the checkout, where .gitignore already expects

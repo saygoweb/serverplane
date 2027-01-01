@@ -3,7 +3,7 @@
         $("input[type=submit]").on("click", function () {
             var input = this;
             this.blur();
-            return jQuery.imscp.confirm("{TR_CONFIRM_MESSAGE}", function (ret) {
+            return jQuery.serverplane.confirm("{TR_CONFIRM_MESSAGE}", function (ret) {
                 if(ret) {
                     $(input).closest("form").submit();
                 }

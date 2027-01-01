@@ -27,7 +27,7 @@ package Listener::Dovecot::Compress;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
 #
 ## Configuration parameters
@@ -40,7 +40,7 @@ my $COMPRESSION_LEVEL = 6;
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforePoBuildConf',
     sub
     {

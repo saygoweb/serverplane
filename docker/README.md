@@ -51,7 +51,7 @@ Editing `gui/` on the host changes what the panel serves on the next request.
 `gui/bin/composer.phar`, the tool links under `gui/public/tools/`, and the state
 under `gui/data/` — into the checkout, beside the source.
 
-That is not tidiness; it is required. `gui/include/imscp-lib.php` reaches its
+That is not tidiness; it is required. `gui/include/serverplane-lib.php` reaches its
 autoloader with
 
 ```php
@@ -61,7 +61,7 @@ include __DIR__ . '/../vendor/autoload.php';
 and PHP's `__DIR__` is always the *resolved* path. Link only the source
 directories and leave `vendor/` in the installation, and `__DIR__` becomes
 `/var/www/imscp-git/gui/include`, so the panel looks for the autoloader inside
-the checkout and dies with `Class 'iMSCP\Application' not found`. Source and
+the checkout and dies with `Class 'ServerPlane\Application' not found`. Source and
 generated content have to sit in the same tree, because the code reaches from
 one to the other by relative path — which is also why `gui/` is one link rather
 than a link per entry.
@@ -86,7 +86,7 @@ again.
 
 ### Ownership
 
-Nothing chowns through a link: `iMSCP::Rights::setRights` walks with `File::Find`
+Nothing chowns through a link: `ServerPlane::Rights::setRights` walks with `File::Find`
 without `follow` and uses `lchown`, so a recursive permission fix retags the
 symlink and stops there.
 

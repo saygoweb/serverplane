@@ -155,8 +155,9 @@
   },
   "autoload": {
     "psr-4": {
+      "ServerPlane\\Plugin\\": "plugins/",
       "iMSCP\\Plugin\\": "plugins/",
-      "iMSCP\\": "src/"
+      "ServerPlane\\": "src/"
     },
     "files": [
       "include/BcAutoload.php",

@@ -23,17 +23,17 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Authentication\AuthEvent;
-use iMSCP\Authentication\AuthResult;
-use iMSCP\Authentication\AuthService;
-use iMSCP\Crypt;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventManagerInterface;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Plugin\BruteForce;
-use iMSCP\Registry;
+use ServerPlane\Authentication\AuthEvent;
+use ServerPlane\Authentication\AuthResult;
+use ServerPlane\Authentication\AuthService;
+use ServerPlane\Crypt;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventManagerInterface;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Plugin\BruteForce;
+use ServerPlane\Registry;
 
 /**
  * Initialize login

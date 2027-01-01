@@ -25,24 +25,24 @@ package Servers::sqld::mysql::installer;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Crypt qw/ ALNUM encryptRijndaelCBC decryptRijndaelCBC randomStr /;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dialog::InputValidation qw/
+use ServerPlane::Boolean;
+use ServerPlane::Crypt qw/ ALNUM encryptRijndaelCBC decryptRijndaelCBC randomStr /;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dialog::InputValidation qw/
     $LAST_VALIDATION_ERROR
     isNotEmpty isValidHostname isValidIpAddr
     isNumber isNumberInRange isValidUsername
     isStringNotInList isValidPassword
     isValidDbName isValidSqlUserHostname
 /;
-use iMSCP::Dir;
-use iMSCP::Execute qw/ execute escapeShell /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::ProgramFinder;
-use iMSCP::TemplateParser 'process';
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Dir;
+use ServerPlane::Execute qw/ execute escapeShell /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::ProgramFinder;
+use ServerPlane::TemplateParser 'process';
+use ServerPlane::Umask '$UMASK';
 use Net::LibIDN qw/ idn_to_ascii idn_to_unicode /;
 use Servers::sqld::mysql;
 use version;
@@ -60,7 +60,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -70,12 +70,12 @@ sub registerSetupListeners
     my ( $self, $events ) = @_;
 
     if ( ::setupGetQuestion( 'SQL_SERVER' ) ne 'remote_server'
-        && $::imscpOldConfig{'SQL_SERVER'} eq 'remote_server'
+        && $::serverplaneOldConfig{'SQL_SERVER'} eq 'remote_server'
         && -f "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
     ) {
         # When switching from a remote SQL server to a local SQL server
         # we need remove the imscp.cnf file
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
         )->delFile();
         return $rs if $rs;
@@ -166,7 +166,7 @@ sub _dialogForSqlServerHostname
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isNotEmpty( $dbHost )
         && ( $dbHost eq 'localhost'
             || isValidHostname( $dbHost )
@@ -236,7 +236,7 @@ sub _dialogForSqlServerPort
 
     if ( $databaseHost eq 'localhost'
         || ( ( $dialog->executeRetval != 30
-                || !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+                || !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
             ) 
             && isNumber( $dbPort )
             && isNumberInRange( $dbPort, 1025, 65535 )
@@ -274,7 +274,7 @@ EOF
 
  Dialog for SQL root user
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -291,11 +291,11 @@ sub _dialogForSqlRootUser
     my $dbUser = ::setupGetQuestion( 'DATABASE_USER' );
     my $dbPasswd = ::setupGetQuestion(
         'DATABASE_PASSWORD',
-        iMSCP::Getopt->preseed ? randomStr( 16, iMSCP::Crypt::ALNUM ) : ''
+        ServerPlane::Getopt->preseed ? randomStr( 16, ServerPlane::Crypt::ALNUM ) : ''
     );
     my $firstTry = length $dbPasswd == 0 && length $dbRootPasswd == 0;
 
-    if ( length $dbPasswd && !iMSCP::Getopt->preseed ) {
+    if ( length $dbPasswd && !ServerPlane::Getopt->preseed ) {
         $dbPasswd = decryptRijndaelCBC(
             $::imscpDBKey, $::imscpDBiv, $dbPasswd
         );
@@ -375,7 +375,7 @@ EOF
 
  Dialog for the master SQL username
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -387,7 +387,7 @@ sub _dialogForMasterSqlUsername
     my $dbUser = ::setupGetQuestion( 'DATABASE_USER', 'imscp_user' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isValidUsername( $dbUser )
         && isStringNotInList( $dbUser, qw/ debian-sys-maint mysql.user root / )
     ) {
@@ -422,7 +422,7 @@ EOF
 
  Dialog for the master SQL user password
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -436,7 +436,7 @@ sub _dialogForMasterSqlUserPassword
     );
 
     if ( length $dbPasswd
-        && $dbPasswd eq $::imscpConfig{'DATABASE_PASSWORD'}
+        && $dbPasswd eq $::serverplaneConfig{'DATABASE_PASSWORD'}
     ) {
         $dbPasswd = decryptRijndaelCBC(
             $::imscpDBKey, $::imscpDBiv, $dbPasswd
@@ -446,7 +446,7 @@ sub _dialogForMasterSqlUserPassword
     # If user didn't asked for reconfiguration, and if the currently set data
     # make us able to connect, we skip dialog.
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isValidPassword( $dbPasswd )
     ) {
         ::setupSetQuestion( 'DATABASE_PASSWORD', encryptRijndaelCBC(
@@ -458,7 +458,7 @@ sub _dialogForMasterSqlUserPassword
     my ( $ret, $msg ) = ( 0, $LAST_VALIDATION_ERROR );
     do {
         ( $ret, $dbPasswd ) = $dialog->string(
-            <<"EOF", length $dbPasswd && isValidPassword( $dbPasswd) ? $dbPasswd : randomStr( 16, iMSCP::Crypt::ALNUM ));
+            <<"EOF", length $dbPasswd && isValidPassword( $dbPasswd) ? $dbPasswd : randomStr( 16, ServerPlane::Crypt::ALNUM ));
 ${msg}Please enter a password for the master (@{ [ ::setupGetQuestion( 'DATABASE_USER' ) ] }) SQL user:
 EOF
         if ( $ret != 30 ) {
@@ -479,7 +479,7 @@ EOF
 
  Dialog for i-MSCP database name
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -491,7 +491,7 @@ sub _dialogForDatabaseName
     my $value = ::setupGetQuestion( 'DATABASE_NAME', 'imscp' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isValidDbName( $value )
         && ( !$self->_setupIsDatabase( $value )
         || $self->_setupIsImscpDatabase( $value )
@@ -504,7 +504,7 @@ sub _dialogForDatabaseName
 
     my ( $ret, $msg ) = ( 0, '' );
 
-    if ( iMSCP::Getopt->preseed ) {
+    if ( ServerPlane::Getopt->preseed ) {
         $msg = "\\Z1The '$value' database exists but doesn't look like a ServerPlane database.\\Zn\n\n";
     }
 
@@ -554,7 +554,7 @@ EOF
 
  Dialog for SQL user host
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -563,7 +563,7 @@ sub _dialogForSqlUserHost
 {
     my ( undef, $dialog ) = @_;
 
-    my $isRemoteSqlSrv = $::imscpConfig{'SQL_SERVER'} eq 'remote_server';
+    my $isRemoteSqlSrv = $::serverplaneConfig{'SQL_SERVER'} eq 'remote_server';
     my $value = ::setupGetQuestion(
         'DATABASE_USER_HOST',
         $isRemoteSqlSrv ?
@@ -578,7 +578,7 @@ sub _dialogForSqlUserHost
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isValidSqlUserHostname( $value )
     ) {
         ::setupSetQuestion( 'DATABASE_USER_HOST', idn_to_ascii( $value, 'utf-8' ) );
@@ -616,7 +616,7 @@ EOF
 
  Dialog for customer SQL databases and users prefix/suffix
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -628,7 +628,7 @@ sub _dialogForCustomerSqlDatabasesAndUsersPrefixSuffix
     my $value = ::setupGetQuestion( 'MYSQL_PREFIX', 'none' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ sql servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && grep ( $value eq $_, qw/ behind infront none /)
     ) {
         ::setupSetQuestion( 'MYSQL_PREFIX', $value );
@@ -667,7 +667,7 @@ sub _setTypeAndVersion
 
     local $@;
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my $row = $dbh->selectrow_hashref(
             'SELECT @@version, @@version_comment'
         ) or die(
@@ -719,11 +719,11 @@ sub _buildConf
     # Make sure that the conf.d directory exists
     local $@;
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d"
         )->make( {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_GROUP'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_GROUP'},
             mode  => 0755
         } );
     };
@@ -745,14 +745,14 @@ sub _buildConf
             $cfgTpl .= "!includedir $self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/\n";
         }
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/my.cnf"
         );
         $file->set( $cfgTpl );
 
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
         );
         $rs ||= $file->mode( 0644 );
         return $rs if $rs;
@@ -765,7 +765,7 @@ sub _buildConf
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/imscp.cnf"
             )->get()
         );
@@ -800,7 +800,7 @@ EOF
     # Fix For: The 'INFORMATION_SCHEMA.SESSION_VARIABLES' feature is disabled;
     # see the documentation for 'show_compatibility_56' (3167) - Occurs when
     # executing mysqldump with Percona server 5.7.x
-    if ( $::imscpConfig{'SQL_PACKAGE'} eq 'Servers::sqld::percona'
+    if ( $::serverplaneConfig{'SQL_PACKAGE'} eq 'Servers::sqld::percona'
         && version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
         >= version->parse( '5.7.6' )
     ) {
@@ -811,7 +811,7 @@ EOF
     # TODO Handle mariadb case when ready. See https://mariadb.atlassian.net/browse/MDEV-7597
     if ( version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
         >= version->parse( '5.7.4' )
-        && $::imscpConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
+        && $::serverplaneConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
     ) {
         $cfgTpl .= "default_password_lifetime = 0\n";
     }
@@ -821,14 +821,14 @@ EOF
 
     local $UMASK = 027; # imscp.cnf file must not be created world-readable
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
     );
     $file->set( $cfgTpl );
 
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'SQLD_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'SQLD_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
     $rs ||= $self->{'events'}->trigger( 'afterSqldBuildConf' );
@@ -849,8 +849,8 @@ sub _updateServerConfig
 {
     my ( $self ) = @_;
 
-    if ( iMSCP::ProgramFinder::find( 'dpkg' )
-        && iMSCP::ProgramFinder::find( 'mysql_upgrade' )
+    if ( ServerPlane::ProgramFinder::find( 'dpkg' )
+        && ServerPlane::ProgramFinder::find( 'mysql_upgrade' )
     ) {
         my $rs = execute(
             '/usr/bin/dpkg -l mysql-community* percona-server-* | '
@@ -879,7 +879,7 @@ sub _updateServerConfig
         }
     }
 
-    if ( ( $::imscpConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
+    if ( ( $::serverplaneConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
         || version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
         < version->parse( '10.0' ) )
         || version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
@@ -889,7 +889,7 @@ sub _updateServerConfig
     }
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
 
         # Disable unwanted plugins (bc reasons)
         for my $plugin ( qw/
@@ -923,11 +923,11 @@ sub _setupMasterSqlUser
 
     my $dbUser = ::setupGetQuestion( 'DATABASE_USER' );
     my $dbUserHost = ::setupGetQuestion( 'DATABASE_USER_HOST' );
-    my $oldDbUserHost = $::imscpOldConfig{'DATABASE_USER_HOST'};
+    my $oldDbUserHost = $::serverplaneOldConfig{'DATABASE_USER_HOST'};
     my $dbPasswd = decryptRijndaelCBC(
         $::imscpDBKey, $::imscpDBiv, ::setupGetQuestion( 'DATABASE_PASSWORD' )
     );
-    my $oldDbUser = $::imscpOldConfig{'DATABASE_USER'};
+    my $oldDbUser = $::serverplaneOldConfig{'DATABASE_USER'};
 
     # Remove old user if any
     for my $user ( $oldDbUser, $dbUser ) {
@@ -945,7 +945,7 @@ sub _setupMasterSqlUser
     # Grant all privileges to that user with GRANT option
     local $@;
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->do(
             'GRANT ALL PRIVILEGES ON *.* TO ?@? WITH GRANT OPTION',
             undef,
@@ -987,7 +987,7 @@ sub _setupSecureInstallation
     return $rs if $rs;
 
     eval {
-        my $db = iMSCP::Database->factory();
+        my $db = ServerPlane::Database->factory();
         my $oldDbName = $db->useDatabase( 'mysql' );
         my $dbh = $db->getRawDb();
 
@@ -999,7 +999,7 @@ sub _setupSecureInstallation
         $dbh->do( "DELETE FROM `db` WHERE `Db` = 'test' OR `Db` = 'test\\_%'" );
 
         # Disallow remote root login
-        if ( $::imscpConfig{'SQL_SERVER'} ne 'remote_server' ) {
+        if ( $::serverplaneConfig{'SQL_SERVER'} ne 'remote_server' ) {
             $dbh->do(
                 "
                     DELETE FROM `user`
@@ -1042,7 +1042,7 @@ sub _setupDatabase
         );
         return $rs if $rs;
 
-        my $db = iMSCP::Database->factory();
+        my $db = ServerPlane::Database->factory();
 
         eval {
             my $dbh = $db->getRawDb();
@@ -1061,7 +1061,7 @@ sub _setupDatabase
 
         $rs = execute(
             '/usr/bin/mysql ' . escapeShell( $dbName ) . ' < '
-                . "$::imscpConfig{'CONF_DIR'}/database/database.sql",
+                . "$::serverplaneConfig{'CONF_DIR'}/database/database.sql",
             \my $stdout,
             \my $stderr
         );
@@ -1091,7 +1091,7 @@ sub _setupDatabase
         [
             '/usr/bin/php',
             '-d', 'date.timezone=UTC',
-            "$::imscpConfig{'ROOT_DIR'}/engine/setup/imscp-update-db.php"
+            "$::serverplaneConfig{'ROOT_DIR'}/engine/setup/imscp-update-db.php"
         ],
         \my $stdout,
         \my $stderr
@@ -1099,7 +1099,7 @@ sub _setupDatabase
     debug( $stdout ) if length $stdout;
     error( $stderr || 'Unknown error' ) if $rs;
 
-    $::imscpConfig{'DATABASE_LAST_OPTIMIZATION'} = time() unless $rs;
+    $::serverplaneConfig{'DATABASE_LAST_OPTIMIZATION'} = time() unless $rs;
 
     $rs ||= $self->{'events'}->getInstance()->trigger(
         'afterSetupUpdateDatabase'
@@ -1117,12 +1117,12 @@ sub _setupDatabase
 sub _updateCustomerSqlUsers
 {
     my $newHost = ::setupGetQuestion( 'DATABASE_USER_HOST' );
-    my $oldHost = $::imscpOldConfig{'DATABASE_USER_HOST'};
+    my $oldHost = $::serverplaneOldConfig{'DATABASE_USER_HOST'};
 
     return 0 unless length $oldHost && $newHost ne $oldHost;
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
 
         # Get all customer SQL users
         my $rows = $dbh->selectall_hashref(
@@ -1224,7 +1224,7 @@ sub _setupIsDatabase
         '$dbName parameter is missing or invalid'
     );
 
-    return FALSE unless iMSCP::Database
+    return FALSE unless ServerPlane::Database
         ->factory()
         ->getRawDb()
         ->selectrow_hashref( 'SHOW DATABASES LIKE ?', undef, $dbName );
@@ -1251,7 +1251,7 @@ sub _setupIsImscpDatabase
 
     return FALSE unless $self->_setupIsDatabase( $dbName );
 
-    my $tables = iMSCP::Database->factory()->getDbTables( $dbName );
+    my $tables = ServerPlane::Database->factory()->getDbTables( $dbName );
     return FALSE unless @{ $tables };
 
     for my $table ( qw/ server_ips user_gui_props reseller_props / ) {
@@ -1280,7 +1280,7 @@ sub _setupIsEmptyDatabase
 
     return FALSE unless $self->_setupIsDatabase( $dbName );
 
-    my $tables = iMSCP::Database->factory()->getDbTables( $dbName );
+    my $tables = ServerPlane::Database->factory()->getDbTables( $dbName );
 
     return @{ $tables } ? FALSE : TRUE;
 }
@@ -1316,7 +1316,7 @@ sub _tryDbConnect
         "The '\$password' parameter isn't a string"
     );
 
-    my $db = iMSCP::Database->factory();
+    my $db = ServerPlane::Database->factory();
     $db->set( 'DATABASE_HOST', idn_to_ascii( $hostname, 'utf-8' ));
     $db->set( 'DATABASE_PORT', $port );
     $db->set( 'DATABASE_USER', $username );
@@ -1338,7 +1338,7 @@ sub _oldEngineCompatibility
 
     return 0 unless -f "$self->{'cfgDir'}/mysql.old.data";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/mysql.old.data"
     )->delFile();
 }

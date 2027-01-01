@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Must be documented

@@ -27,8 +27,8 @@ use strict;
 use warnings;
 use Encode 'encode_utf8';
 use File::Spec;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
@@ -175,10 +175,10 @@ sub _getData
     my ( $self, $action ) = @_;
 
     $self->{'_data'} = do {
-        my $groupName = my $userName = $::imscpConfig{'SYSTEM_USER_PREFIX'} .
-            ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
-        my $homeDir = File::Spec->canonpath( "$::imscpConfig{'USER_WEB_DIR'}/$self->{'domain_name'}" );
-        my $pathDir = File::Spec->canonpath( "$::imscpConfig{'USER_WEB_DIR'}/$self->{'domain_name'}/$self->{'path'}" );
+        my $groupName = my $userName = $::serverplaneConfig{'SYSTEM_USER_PREFIX'} .
+            ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
+        my $homeDir = File::Spec->canonpath( "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'domain_name'}" );
+        my $pathDir = File::Spec->canonpath( "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'domain_name'}/$self->{'path'}" );
 
         {
             ACTION          => $action,

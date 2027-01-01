@@ -26,9 +26,9 @@ package Servers::sqld::mariadb;
 use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::sqld::mariadb::installer Servers::sqld::mariadb::uninstaller /;
-use iMSCP::Boolean;
-use iMSCP::Service;
-use iMSCP::Database;
+use ServerPlane::Boolean;
+use ServerPlane::Service;
+use ServerPlane::Database;
 use parent 'Servers::sqld::mysql';
 
 =head1 DESCRIPTION
@@ -71,7 +71,7 @@ sub postinstall
     my $rs = $self->{'events'}->trigger( 'beforeSqldPostInstall', 'mariadb' );
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable( 'mysql' ); };
+    eval { ServerPlane::Service->getInstance()->enable( 'mysql' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -126,7 +126,7 @@ sub createUser
     defined $user or die( '$password parameter is not defined' );
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->do(
             'CREATE USER ?@? IDENTIFIED BY ?',
             undef,

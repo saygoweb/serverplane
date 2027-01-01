@@ -20,9 +20,9 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Filter;
+namespace ServerPlane\Filter;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class GzipFilter
@@ -36,7 +36,7 @@ use iMSCP\Exception\Exception;
  * This filter compresses the data by using the GZIP format specifications
  * according the rfc 1952.
  *
- * @package iMSCP\Filter
+ * @package ServerPlane\Filter
  */
 class GzipFilter
 {

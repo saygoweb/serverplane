@@ -20,14 +20,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Uri;
+namespace ServerPlane\Uri;
 
 use Zend_Uri_Exception;
 use Zend_Uri_Http;
 
 /**
  * Class UriRedirect
- * @package iMSCP\Uri
+ * @package ServerPlane\Uri
  */
 class UriRedirect extends Zend_Uri_Http
 {

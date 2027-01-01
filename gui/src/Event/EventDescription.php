@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
 use ArrayAccess;
 
 /**
  * Interface EventDescription
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 interface EventDescription
 {
@@ -85,7 +85,7 @@ interface EventDescription
     public function setParam($name, $value);
 
     /**
-     * Indicate whether or not the parent iMSCP\\Event\\EventManagerInterface should
+     * Indicate whether or not the parent ServerPlane\\Event\\EventManagerInterface should
      * stop propagating events.
      *
      * @param bool $flag

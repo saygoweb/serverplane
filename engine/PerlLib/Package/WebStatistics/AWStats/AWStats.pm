@@ -25,16 +25,16 @@ package Package::WebStatistics::AWStats::AWStats;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::Ext2Attributes qw( setImmutable clearImmutable );
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
-use iMSCP::TemplateParser qw/ getBloc process replaceBloc /;
+use ServerPlane::Boolean;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::Ext2Attributes qw( setImmutable clearImmutable );
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::TemplateParser qw/ getBloc process replaceBloc /;
 use Servers::cron;
 use Scalar::Defer 'lazy';
 use Servers::httpd;
@@ -118,22 +118,22 @@ sub setEnginePermissions
     my ( $self ) = @_;
 
     my $rs = setRights(
-        "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Scripts/awstats_updateall.pl",
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Scripts/awstats_updateall.pl",
         {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_USER'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_USER'},
             mode  => '0700'
         }
     );
-    $rs ||= setRights( $::imscpConfig{'AWSTATS_CACHE_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
+    $rs ||= setRights( $::serverplaneConfig{'AWSTATS_CACHE_DIR'}, {
+        user      => $::serverplaneConfig{'ROOT_USER'},
         group     => $self->{'httpd'}->getRunningGroup(),
         dirmode   => '02750',
         filemode  => '0640',
         recursive => TRUE
     } );
     $rs ||= setRights( "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats", {
-        user  => $::imscpConfig{'ROOT_USER'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
         group => $self->{'httpd'}->getRunningGroup(),
         mode  => '0640'
     } );
@@ -165,7 +165,7 @@ sub addUser
 {
     my ( $self, $data ) = @_;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -217,7 +217,7 @@ sub addDmn
     $rs ||= clearImmutable( $data->{'HOME_DIR'} );
     return $rs if $rs;
 
-    eval { iMSCP::Dir->new( dirname => "$data->{'HOME_DIR'}/statistics" )->remove(); };
+    eval { ServerPlane::Dir->new( dirname => "$data->{'HOME_DIR'}/statistics" )->remove(); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -240,17 +240,17 @@ sub deleteDmn
 {
     my ( undef, $data ) = @_;
 
-    if ( -f "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf" ) {
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf"
+    if ( -f "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf" ) {
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf"
         )->delFile();
         return $rs if $rs;
     }
 
-    my $awstatsCacheDir = $::imscpConfig{'AWSTATS_CACHE_DIR'};
+    my $awstatsCacheDir = $::serverplaneConfig{'AWSTATS_CACHE_DIR'};
     return 0 unless -d $awstatsCacheDir;
 
-    my @awstatsCacheFiles = iMSCP::Dir->new(
+    my @awstatsCacheFiles = ServerPlane::Dir->new(
         dirname  => $awstatsCacheDir,
         fileType => '^(?:awstats[0-9]+|dnscachelastupdate)' . quotemeta( ".$data->{'DOMAIN_NAME'}.txt" )
     )->getFiles();
@@ -258,7 +258,7 @@ sub deleteDmn
     return 0 unless @awstatsCacheFiles;
 
     for my $cacheFile ( @awstatsCacheFiles ) {
-        my $rs = iMSCP::File->new( filename => "$awstatsCacheDir/$cacheFile" )->delFile();
+        my $rs = ServerPlane::File->new( filename => "$awstatsCacheDir/$cacheFile" )->delFile();
         return $rs if $rs;
     }
 
@@ -316,7 +316,7 @@ sub _init
     my ( $self ) = @_;
 
     $self->{'httpd'} = lazy { Servers::httpd->factory() };
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self;
 }
 
@@ -332,8 +332,8 @@ sub _createCacheDir
 {
     my ( $self ) = @_;
 
-    iMSCP::Dir->new( dirname => $::imscpConfig{'AWSTATS_CACHE_DIR'} )->make( {
-        user  => $::imscpConfig{'ROOT_USER'},
+    ServerPlane::Dir->new( dirname => $::serverplaneConfig{'AWSTATS_CACHE_DIR'} )->make( {
+        user  => $::serverplaneConfig{'ROOT_USER'},
         group => $self->{'httpd'}->getRunningGroup(),
         mode  => 02750
     } );
@@ -353,14 +353,14 @@ sub _setupApache2
 
     # Create Basic authentication file
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
     );
     # Make sure to start with an empty file on update/reconfiguration
     $file->set( '' );
     my $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         $self->{'httpd'}->getRunningGroup()
     );
     $rs ||= $file->mode( 0640 );
@@ -378,12 +378,12 @@ sub _setupApache2
 
     $self->{'httpd'}->setData( {
         AWSTATS_AUTH_USER_FILE_PATH => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats",
-        AWSTATS_ENGINE_DIR          => $::imscpConfig{'AWSTATS_ENGINE_DIR'},
-        AWSTATS_WEB_DIR             => $::imscpConfig{'AWSTATS_WEB_DIR'}
+        AWSTATS_ENGINE_DIR          => $::serverplaneConfig{'AWSTATS_ENGINE_DIR'},
+        AWSTATS_WEB_DIR             => $::serverplaneConfig{'AWSTATS_WEB_DIR'}
     } );
 
     $rs = $self->{'httpd'}->buildConfFile(
-        "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Config/01_awstats.conf"
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Config/01_awstats.conf"
     );
     $rs ||= $self->{'httpd'}->enableSites( '01_awstats.conf' );
 }
@@ -400,17 +400,17 @@ sub _disableDefaultConfig
 {
     my $rs = 0;
 
-    if ( -f "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf" ) {
-        $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf"
+    if ( -f "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf" ) {
+        $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf"
         )->moveFile(
-            "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled"
+            "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled"
         );
         return $rs if $rs;
     }
 
     my $cronDir = Servers::cron->factory()->{'config'}->{'CRON_D_DIR'};
-    $rs = iMSCP::File->new( filename => "$cronDir/awstats" )->moveFile( "$cronDir/awstats.disable" ) if -f "$cronDir/awstats";
+    $rs = ServerPlane::File->new( filename => "$cronDir/awstats" )->moveFile( "$cronDir/awstats.disable" ) if -f "$cronDir/awstats";
     $rs;
 }
 
@@ -431,10 +431,10 @@ sub _addAWStatsCronTask
         DAY     => '*',
         MONTH   => '*',
         DWEEK   => '*',
-        USER    => $::imscpConfig{'ROOT_USER'},
+        USER    => $::serverplaneConfig{'ROOT_USER'},
         COMMAND => 'nice -n 10 ionice -c2 -n5 ' .
-            "perl $::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Scripts/awstats_updateall.pl now " .
-            "-awstatsprog=$::imscpConfig{'AWSTATS_ENGINE_DIR'}/awstats.pl > /dev/null 2>&1"
+            "perl $::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats/Scripts/awstats_updateall.pl now " .
+            "-awstatsprog=$::serverplaneConfig{'AWSTATS_ENGINE_DIR'}/awstats.pl > /dev/null 2>&1"
     } );
 }
 
@@ -451,7 +451,7 @@ sub _deleteFiles
     my $httpd = Servers::httpd->factory();
 
     if ( -f "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
         )->delFile();
         return $rs if $rs;
@@ -459,8 +459,8 @@ sub _deleteFiles
 
     local $@;
     eval {
-        iMSCP::Dir->new(
-            dirname => $::imscpConfig{'AWSTATS_CACHE_DIR'}
+        ServerPlane::Dir->new(
+            dirname => $::serverplaneConfig{'AWSTATS_CACHE_DIR'}
         )->remove();
     };
     if ( $@ ) {
@@ -468,10 +468,10 @@ sub _deleteFiles
         return 1;
     }
 
-    return 0 unless -d $::imscpConfig{'AWSTATS_CONFIG_DIR'};
+    return 0 unless -d $::serverplaneConfig{'AWSTATS_CONFIG_DIR'};
 
     my $rs = execute(
-        "rm -f $::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.*.conf",
+        "rm -f $::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.*.conf",
         \my $stdout,
         \my $stderr
     );
@@ -495,7 +495,7 @@ sub _removeVhost
     return 0 unless -f "$httpd->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/01_awstats.conf";
 
     my $rs = $httpd->disableSites( '01_awstats.conf' );
-    $rs ||= iMSCP::File->new(
+    $rs ||= ServerPlane::File->new(
         filename => "$httpd->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/01_awstats.conf"
     )->delFile();
 }
@@ -510,18 +510,18 @@ sub _removeVhost
 
 sub _restoreDebianConfig
 {
-    if ( -f "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled" ) {
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled"
+    if ( -f "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled" ) {
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf.disabled"
         )->moveFile(
-            "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf"
+            "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.conf"
         );
         return $rs if $rs;
     }
 
     my $cronDir = Servers::cron->factory()->{'config'}->{'CRON_D_DIR'};
     return 0 unless -f "$cronDir/awstats.disable";
-    iMSCP::File->new( filename => "$cronDir/awstats.disable" )->moveFile( "$cronDir/awstats" );
+    ServerPlane::File->new( filename => "$cronDir/awstats.disable" )->moveFile( "$cronDir/awstats" );
 }
 
 =item _addAwstatsSection( \$cfgTpl, $filename, \%data )
@@ -595,15 +595,15 @@ sub _addAwstatsConfig
 {
     my ( $self, $data ) = @_;
 
-    my $awstatsPackageRootDir = "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats";
-    my $tplFileContent = iMSCP::File->new(
+    my $awstatsPackageRootDir = "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats";
+    my $tplFileContent = ServerPlane::File->new(
         filename => "$awstatsPackageRootDir/Config/awstats.imscp_tpl.conf"
     )->get();
     return 1 unless defined $tplFileContent;
 
     local $@;
     my $row = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->selectrow_hashref( 'SELECT admin_name FROM admin WHERE admin_id = ?', undef, $data->{'DOMAIN_ADMIN_ID'} );
     };
     if ( $@ ) {
@@ -615,11 +615,11 @@ sub _addAwstatsConfig
     }
 
     my $tags = {
-        #ALIAS               => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::imscpConfig{'BASE_SERVER_VHOST'}",
+        #ALIAS               => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::serverplaneConfig{'BASE_SERVER_VHOST'}",
         AUTH_USER           => "$row->{'admin_name'}",
-        AWSTATS_CACHE_DIR   => $::imscpConfig{'AWSTATS_CACHE_DIR'},
-        AWSTATS_ENGINE_DIR  => $::imscpConfig{'AWSTATS_ENGINE_DIR'},
-        AWSTATS_WEB_DIR     => $::imscpConfig{'AWSTATS_WEB_DIR'},
+        AWSTATS_CACHE_DIR   => $::serverplaneConfig{'AWSTATS_CACHE_DIR'},
+        AWSTATS_ENGINE_DIR  => $::serverplaneConfig{'AWSTATS_ENGINE_DIR'},
+        AWSTATS_WEB_DIR     => $::serverplaneConfig{'AWSTATS_WEB_DIR'},
         CMD_LOGRESOLVEMERGE => "perl $awstatsPackageRootDir/Scripts/logresolvemerge.pl",
         DOMAIN_NAME         => $data->{'DOMAIN_NAME'},
         LOG_DIR             => "$self->{'httpd'}->{'config'}->{'HTTPD_LOG_DIR'}/$data->{'DOMAIN_NAME'}"
@@ -627,12 +627,12 @@ sub _addAwstatsConfig
 
     $tplFileContent = process( $tags, $tplFileContent );
 
-    my $file = iMSCP::File->new(
-        filename => "$::imscpConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf"
+    my $file = ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'AWSTATS_CONFIG_DIR'}/awstats.$data->{'DOMAIN_NAME'}.conf"
     );
     $file->set( $tplFileContent );
     my $rs = $file->save();
-    $rs ||= $file->owner( $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'} );
+    $rs ||= $file->owner( $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'} );
     $rs ||= $file->mode( 0644 );
 }
 

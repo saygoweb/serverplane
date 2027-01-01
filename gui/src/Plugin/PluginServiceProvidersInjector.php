@@ -25,15 +25,15 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 use Psr\Container\ContainerInterface;
 
 /**
  * Class PluginServiceProvidersInjector
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class PluginServiceProvidersInjector
 {

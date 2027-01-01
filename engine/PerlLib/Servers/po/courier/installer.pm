@@ -27,23 +27,23 @@ use strict;
 use warnings;
 use File::Spec;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error warning /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ execute executeNoWait /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Mount qw/ addMountEntry isMountpoint mount umount /;
-use iMSCP::ProgramFinder;
-use iMSCP::Stepper qw/ startDetail endDetail step /;
-use iMSCP::Service;
-use iMSCP::SystemUser;
-use iMSCP::TemplateParser qw/ process replaceBloc /;
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error warning /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ execute executeNoWait /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Mount qw/ addMountEntry isMountpoint mount umount /;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Stepper qw/ startDetail endDetail step /;
+use ServerPlane::Service;
+use ServerPlane::SystemUser;
+use ServerPlane::TemplateParser qw/ process replaceBloc /;
+use ServerPlane::Umask '$UMASK';
 use Servers::mta::postfix;
 use Servers::po::courier;
 use Servers::sqld;
@@ -61,7 +61,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -132,13 +132,13 @@ sub postinstall
         );
         my @toDisableServices = ();
 
-        if ( $::imscpConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
+        if ( $::serverplaneConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
             push @toEnableServices, 'POPD_SSL_SNAME', 'IMAPD_SSL_SNAME';
         } else {
             push @toDisableServices, 'POPD_SSL_SNAME', 'IMAPD_SSL_SNAME';
         }
 
-        my $serviceMngr = iMSCP::Service->getInstance();
+        my $serviceMngr = ServerPlane::Service->getInstance();
         for my $service ( @toEnableServices ) { ;
             $serviceMngr->enable( $self->{'config'}->{$service} );
         }
@@ -296,7 +296,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'po'} = Servers::po::courier->getInstance();
     $self->{'mta'} = Servers::mta::postfix->getInstance();
     $self->{'cfgDir'} = $self->{'po'}->{'cfgDir'};
@@ -317,7 +317,7 @@ sub _setupSqlUser
     my ( $self ) = @_;
 
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my %config = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `name`, `value`
@@ -383,7 +383,7 @@ sub _setupSqlUser
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             ::setupGetQuestion( 'DATABASE_USER_HOST' )
         ) {
             next unless length $host;
@@ -462,7 +462,7 @@ sub _buildConf
         'quota-warning' => [
             $self->{'config'}->{'QUOTA_WARN_MSG_PATH'},           # Dest path
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'}, # Owner
-            $::imscpConfig{'ROOT_GROUP'},                         # Group
+            $::serverplaneConfig{'ROOT_GROUP'},                         # Group
             0640                                                  # Permissions
         ]
     );
@@ -478,7 +478,7 @@ sub _buildConf
 
             unless ( defined $cfgTpl ) {
                 return 1 unless defined(
-                    $cfgTpl = iMSCP::File->new(
+                    $cfgTpl = ServerPlane::File->new(
                         filename => "$self->{'cfgDir'}/$conffile"
                     )->get()
                 );
@@ -503,7 +503,7 @@ sub _buildConf
             );
             return $rs if $rs;
 
-            my $file = iMSCP::File->new(
+            my $file = ServerPlane::File->new(
                 filename => $cfgFiles{$conffile}->[0]
             );
             $file->set( $cfgTpl );
@@ -519,7 +519,7 @@ sub _buildConf
 
     return 0 unless -f "$self->{'cfgDir'}/imapd.local";
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'COURIER_CONF_DIR'}/imapd"
     );
     return 1 unless defined( my $fileContent = $file->get());
@@ -540,7 +540,7 @@ EOF
     $file->set( $fileContent );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0644 );
 }
@@ -559,7 +559,7 @@ sub _setupSASL
 
     # Add postfix user in `mail' group to make it able to access
     # authdaemon rundir
-    my $rs = iMSCP::SystemUser->new()->addToGroup(
+    my $rs = ServerPlane::SystemUser->new()->addToGroup(
         $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
         $self->{'mta'}->{'config'}->{'POSTFIX_USER'}
     );
@@ -581,7 +581,7 @@ sub _setupSASL
     };
 
     local $@;
-    eval { iMSCP::Dir->new( dirname => $fsFile )->make(); };
+    eval { ServerPlane::Dir->new( dirname => $fsFile )->make(); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -622,7 +622,7 @@ sub _setupSASL
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/sasl/smtpd.conf"
             )->get()
         );
@@ -640,13 +640,13 @@ sub _setupSASL
 
     local $UMASK = 027; # smtpd.conf file must not be created/copied world-readable
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'SASL_CONF_DIR'}/smtpd.conf"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
 }
@@ -664,9 +664,9 @@ sub _buildDHparametersFile
 {
     my ( $self ) = @_;
 
-    return 0 unless iMSCP::ProgramFinder::find(
+    return 0 unless ServerPlane::ProgramFinder::find(
         'certtool'
-    ) || iMSCP::ProgramFinder::find(
+    ) || ServerPlane::ProgramFinder::find(
         'mkdhparams'
     );
 
@@ -687,7 +687,7 @@ sub _buildDHparametersFile
             return 0; # Don't regenerate file if not needed
         }
 
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/dhparams.pem"
         )->delFile();
         return $rs if $rs;
@@ -699,7 +699,7 @@ sub _buildDHparametersFile
         sub {
             my ( $tmpFile, $cmd );
 
-            if ( iMSCP::ProgramFinder::find( 'certtool' ) ) {
+            if ( ServerPlane::ProgramFinder::find( 'certtool' ) ) {
                 $tmpFile = File::Temp->new( UNLINK => FALSE );
                 $tmpFile->close();
                 $cmd = "certtool --generate-dh-params --sec-param medium > $tmpFile";
@@ -720,13 +720,13 @@ EOF
 
             my $rs = executeNoWait(
                 $cmd,
-                ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                     ? undef : $stdRoutine
                 ),
                 $stdRoutine
             );
             error( $output || 'Unknown error' ) if $rs;
-            $rs ||= iMSCP::File->new(
+            $rs ||= ServerPlane::File->new(
                 filename => $tmpFile->filename()
             )->moveFile(
                 "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/dhparams.pem"
@@ -757,7 +757,7 @@ sub _buildAuthdaemonrcFile
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/authdaemonrc"
             )->get()
         );
@@ -775,7 +775,7 @@ sub _buildAuthdaemonrcFile
     );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/authdaemonrc"
     );
     $file->set( $cfgTpl );
@@ -813,7 +813,7 @@ sub _buildSslConfFiles
 
         unless ( defined $cfgTpl ) {
             return 1 unless defined(
-                $cfgTpl = iMSCP::File->new(
+                $cfgTpl = ServerPlane::File->new(
                     filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/$conffile"
                 )->get()
             );
@@ -825,9 +825,9 @@ sub _buildSslConfFiles
         return $rs if $rs;
 
         if ( $cfgTpl =~ /^TLS_CERTFILE=/gm ) {
-            $cfgTpl =~ s!^(TLS_CERTFILE=).*!$1$::imscpConfig{'CONF_DIR'}/imscp_services.pem!gm;
+            $cfgTpl =~ s!^(TLS_CERTFILE=).*!$1$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem!gm;
         } else {
-            $cfgTpl .= "TLS_CERTFILE=$::imscpConfig{'CONF_DIR'}/imscp_services.pem\n";
+            $cfgTpl .= "TLS_CERTFILE=$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem\n";
         }
 
         $rs = $self->{'events'}->trigger(
@@ -835,13 +835,13 @@ sub _buildSslConfFiles
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/$conffile"
         );
         $file->set( $cfgTpl );
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
         );
         $rs ||= $file->mode( 0644 );
         return $rs if $rs;
@@ -862,7 +862,7 @@ sub _migrateFromDovecot
 {
     my ( $self ) = @_;
 
-    return 0 unless $::imscpOldConfig{'PO_SERVER'} eq 'dovecot';
+    return 0 unless $::serverplaneOldConfig{'PO_SERVER'} eq 'dovecot';
 
     my $rs = $self->{'events'}->trigger( 'beforePoMigrateFromDovecot' );
     return $rs if $rs;
@@ -870,7 +870,7 @@ sub _migrateFromDovecot
     $rs = execute(
         [
             'perl',
-            "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlVendor/courier-dovecot-migrate.pl",
+            "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlVendor/courier-dovecot-migrate.pl",
             '--to-courier', '--quiet', '--convert', '--overwrite', '--recursive',
             $self->{'mta'}->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}
         ],
@@ -881,8 +881,8 @@ sub _migrateFromDovecot
     return $rs if $rs;
 
     $self->{'po'}->{'forceMailboxesQuotaRecalc'} = TRUE;
-    $::imscpOldConfig{'PO_SERVER'} = 'courier';
-    $::imscpOldConfig{'PO_PACKAGE'} = 'Servers::po::courier';
+    $::serverplaneOldConfig{'PO_SERVER'} = 'courier';
+    $::serverplaneOldConfig{'PO_PACKAGE'} = 'Servers::po::courier';
     $self->{'events'}->trigger( 'afterPoMigrateFromDovecot' );
 }
 
@@ -899,14 +899,14 @@ sub _oldEngineCompatibility
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/courier.old.data" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$self->{'cfgDir'}/courier.old.data"
         )->delFile();
         return $rs if $rs;
     }
 
     if ( -f "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/userdb" ) {
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'AUTHLIB_CONF_DIR'}/userdb"
         );
         $file->set( '' );
@@ -928,7 +928,7 @@ sub _oldEngineCompatibility
 
     # Remove postfix user from authdaemon group.
     # It is now added in mail group (since 1.5.0)
-    my $rs = iMSCP::SystemUser->new()->removeFromGroup(
+    my $rs = ServerPlane::SystemUser->new()->removeFromGroup(
         $self->{'config'}->{'AUTHDAEMON_GROUP'},
         $self->{'mta'}->{'config'}->{'POSTFIX_USER'}
     );
@@ -943,7 +943,7 @@ sub _oldEngineCompatibility
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Dir->new( dirname => $fsFile )->remove(); };
+    eval { ServerPlane::Dir->new( dirname => $fsFile )->remove(); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -990,12 +990,12 @@ sub _preserveAuthlibMarkers
 
     for my $candidate ( $pristine, $dest ) {
         next unless -f $candidate;
-        my $content = iMSCP::File->new( filename => $candidate )->get();
+        my $content = ServerPlane::File->new( filename => $candidate )->get();
         next unless defined $content && $content =~ /^##NAME:/m;
         $base = $content;
 
         unless ( -f $pristine ) {
-            my $file = iMSCP::File->new( filename => $pristine );
+            my $file = ServerPlane::File->new( filename => $pristine );
             $file->set( $content );
             $file->save() == 0 and $file->mode( 0640 );
             debug( sprintf( 'Kept a marker-bearing copy at %s', $pristine ));
@@ -1069,16 +1069,16 @@ sub _installAuthdaemonMountDropIn
 {
     my ( $self, $fields ) = @_;
 
-    return 0 unless iMSCP::Service->getInstance()->isSystemd();
+    return 0 unless ServerPlane::Service->getInstance()->isSystemd();
 
     my $sname = $self->{'config'}->{'AUTHDAEMON_SNAME'} or return 0;
     my $dir   = "/etc/systemd/system/$sname.service.d";
 
     local $@;
-    eval { iMSCP::Dir->new( dirname => $dir )->make( { mode => 0755 } ); };
+    eval { ServerPlane::Dir->new( dirname => $dir )->make( { mode => 0755 } ); };
     if ( $@ ) { error( $@ ); return 1; }
 
-    my $file = iMSCP::File->new( filename => "$dir/imscp-postfix-chroot.conf" );
+    my $file = ServerPlane::File->new( filename => "$dir/imscp-postfix-chroot.conf" );
     $file->set( <<"EOF" );
 # SYSTEMD.UNIT(5) drop-in - auto-generated by i-MSCP
 #     DO NOT EDIT THIS FILE BY HAND -- YOUR CHANGES WILL BE OVERWRITTEN

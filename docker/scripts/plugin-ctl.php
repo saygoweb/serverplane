@@ -4,7 +4,7 @@
  *
  * The panel's System tools / Plugin management page is the supported way to
  * install a plugin; CI has no browser, so this calls the same
- * iMSCP\Plugin\PluginManager methods the page calls, and a plugin ends up in
+ * ServerPlane\Plugin\PluginManager methods the page calls, and a plugin ends up in
  * exactly the state the page would have left it in.
  *
  * Run as the panel user (it alone may read /etc/imscp/imscp.conf and write the
@@ -22,9 +22,9 @@ if (PHP_SAPI !== 'cli') {
     exit("This script must be run from the command line.\n");
 }
 
-require_once '/var/www/imscp/gui/include/imscp-lib.php';
+require_once '/var/www/imscp/gui/include/serverplane-lib.php';
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 
 $command = $argv[1] ?? '';
 $plugin = $argv[2] ?? '';
@@ -34,7 +34,7 @@ if ($command !== 'sync' && $plugin === '') {
     exit(2);
 }
 
-/** @var \iMSCP\Plugin\PluginManager $pm */
+/** @var \ServerPlane\Plugin\PluginManager $pm */
 $pm = Registry::get('pluginManager');
 
 try {

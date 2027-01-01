@@ -26,16 +26,16 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Registry;
-use iMSCP\Utility\OpcodeCache;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Registry;
+use ServerPlane\Utility\OpcodeCache;
 use Throwable;
 
 /**
  * Class MailExceptionWriter
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class MailExceptionWriter extends AbstractExceptionWriter
 {

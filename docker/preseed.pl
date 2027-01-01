@@ -61,7 +61,7 @@ sub env
     # There is no value that would work better. With BASE_SERVER_IP at
     # 0.0.0.0, dialogForBaseServerPublicIP() will only skip its dialog for an
     # address that is genuinely public, and under --noprompt a dialog it cannot
-    # skip is a hard error ("iMSCP::Dialog::execute: Invalid configuration").
+    # skip is a hard error ("ServerPlane::Dialog::execute: Invalid configuration").
     # Blank is the one input that reaches the lookup and settles it.
     #
     # Set IMSCP_PUBLIC_IP in docker/.env if this machine has no route to those

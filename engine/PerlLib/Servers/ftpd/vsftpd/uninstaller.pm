@@ -26,12 +26,12 @@ package Servers::ftpd::vsftpd::uninstaller;
 use strict;
 use warnings;
 use File::Basename qw/ basename dirname /;
-use iMSCP::Boolean;
-use iMSCP::Crypt 'decryptRijndaelCBC';
-use iMSCP::Database;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::File;
+use ServerPlane::Boolean;
+use ServerPlane::Crypt 'decryptRijndaelCBC';
+use ServerPlane::Database;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::File;
 use Servers::ftpd::vsftpd;
 use parent 'Common::SingletonClass';
 
@@ -107,7 +107,7 @@ sub _uninstall
 
     local $@;
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my ( $vsftpdSqlUser ) = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `value`
@@ -122,8 +122,8 @@ sub _uninstall
             );
 
             for my $host (
-                $::imscpOldConfig{'DATABASE_USER_HOST'},
-                $::imscpConfig{'DATABASE_USER_HOST'}
+                $::serverplaneOldConfig{'DATABASE_USER_HOST'},
+                $::serverplaneConfig{'DATABASE_USER_HOST'}
             ) {
                 next unless length $host;
                 Servers::sqld->factory()->dropUser( $vsftpdSqlUser, $host );
@@ -141,7 +141,7 @@ sub _uninstall
             # case, we simply delete the files
             if ( $::execmode eq 'setup' ) {
                 if ( -f $self->{'config'}->{'FTPD_CONF_FILE'} ) {
-                    my $rs = iMSCP::File->new(
+                    my $rs = ServerPlane::File->new(
                         filename => $self->{'config'}->{'FTPD_CONF_FILE'}
                     )->delFile();
                     return $rs if $rs;
@@ -149,7 +149,7 @@ sub _uninstall
 
                 my $filename = basename( $file );
                 if ( -f "$self->{'bkpDir'}/$filename.system" ) {
-                    my $rs = iMSCP::File->new(
+                    my $rs = ServerPlane::File->new(
                         filename => "$self->{'bkpDir'}/$filename.system"
                     )->delFile();
                     return $rs if $rs;
@@ -162,7 +162,7 @@ sub _uninstall
             my $filename = basename( $_ );
 
             if ( -d $dirname && -f "$self->{'bkpDir'}/$filename.system" ) {
-                my $rs = iMSCP::File->new(
+                my $rs = ServerPlane::File->new(
                     filename => "$self->{'bkpDir'}/$filename.system"
                 )->copyFile(
                     $self->{'config'}->{'FTPD_CONF_FILE'}, { preserve => 'no' }
@@ -171,7 +171,7 @@ sub _uninstall
             }
         }
 
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'config'}->{'FTPD_USER_CONF_DIR'}
         )->remove();
     };

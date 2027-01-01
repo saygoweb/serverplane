@@ -27,12 +27,12 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Handlers;
+namespace ServerPlane\Handlers;
 
-use iMSCP\Exception\BrowserExceptionWriter;
-use iMSCP\Exception\ExceptionEvent;
-use iMSCP\Exception\MailExceptionWriter;
-use iMSCP\Registry;
+use ServerPlane\Exception\BrowserExceptionWriter;
+use ServerPlane\Exception\ExceptionEvent;
+use ServerPlane\Exception\MailExceptionWriter;
+use ServerPlane\Registry;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Handlers\AbstractHandler;
@@ -42,7 +42,7 @@ use UnexpectedValueException;
 
 /**
  * Class ExceptionHandler
- * @package iMSCP\Handlers
+ * @package ServerPlane\Handlers
  */
 class ExceptionHandler extends AbstractHandler
 {

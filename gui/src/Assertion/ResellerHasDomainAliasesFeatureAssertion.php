@@ -22,7 +22,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Assertion;
+namespace ServerPlane\Assertion;
 
 use Zend_Acl;
 use Zend_Acl_Assert_Interface;
@@ -31,7 +31,7 @@ use Zend_Acl_Role_Interface;
 
 /**
  * Class ResellerHasDomainAliasesFeatureAssertion
- * @package iMSCP\Assertion
+ * @package ServerPlane\Assertion
  */
 class ResellerHasDomainAliasesFeatureAssertion
     implements Zend_Acl_Assert_Interface

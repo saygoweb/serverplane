@@ -24,9 +24,9 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Creates a ticket and informs the recipient

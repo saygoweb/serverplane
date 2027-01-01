@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Crypt;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Crypt;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Get mail account data
@@ -356,7 +356,7 @@ function client_generatePage(TemplateEngine $tpl)
     );
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

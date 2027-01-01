@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Generate PHP editor block
@@ -465,7 +465,7 @@ function addHostingPlan()
     return true;
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

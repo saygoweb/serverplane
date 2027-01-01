@@ -27,11 +27,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
 use Throwable;
 
 /**

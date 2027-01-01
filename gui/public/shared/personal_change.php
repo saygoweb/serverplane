@@ -24,10 +24,10 @@
  * PhpUnhandledExceptionInspection
  */
 
-use iMSCP\Authentication\AuthService;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Authentication\AuthService;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 use Zend_Form as Form;
 
 /**

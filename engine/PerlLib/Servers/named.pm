@@ -52,18 +52,18 @@ sub factory
     return $instance if defined $instance;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'NAMED_PACKAGE' ) : $::imscpConfig{'NAMED_PACKAGE'};
+        ? ::setupGetQuestion( 'NAMED_PACKAGE' ) : $::serverplaneConfig{'NAMED_PACKAGE'};
 
-    if ( %::imscpOldConfig
-        && exists $::imscpOldConfig{'NAMED_PACKAGE'}
-        && $::imscpOldConfig{'NAMED_PACKAGE'} ne ''
-        && $::imscpOldConfig{'NAMED_PACKAGE'} ne $package
+    if ( %::serverplaneOldConfig
+        && exists $::serverplaneOldConfig{'NAMED_PACKAGE'}
+        && $::serverplaneOldConfig{'NAMED_PACKAGE'} ne ''
+        && $::serverplaneOldConfig{'NAMED_PACKAGE'} ne $package
     ) {
-        eval "require $::imscpOldConfig{'NAMED_PACKAGE'}";
+        eval "require $::serverplaneOldConfig{'NAMED_PACKAGE'}";
         die( $@ ) if $@;
 
-        my $rs = $::imscpOldConfig{'NAMED_PACKAGE'}->getInstance()->uninstall();
-        die( sprintf( "Couldn't uninstall the '%s' server", $::imscpOldConfig{'NAMED_PACKAGE'} )) if $rs;
+        my $rs = $::serverplaneOldConfig{'NAMED_PACKAGE'}->getInstance()->uninstall();
+        die( sprintf( "Couldn't uninstall the '%s' server", $::serverplaneOldConfig{'NAMED_PACKAGE'} )) if $rs;
     }
 
     eval "require $package";
@@ -98,7 +98,7 @@ sub can
     my ( undef, $method ) = @_;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'NAMED_PACKAGE' ) : $::imscpConfig{'NAMED_PACKAGE'};
+        ? ::setupGetQuestion( 'NAMED_PACKAGE' ) : $::serverplaneConfig{'NAMED_PACKAGE'};
     eval "require $package";
     die( $@ ) if $@;
 

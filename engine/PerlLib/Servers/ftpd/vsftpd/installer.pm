@@ -27,20 +27,20 @@ use strict;
 use warnings;
 use Cwd;
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dialog::InputValidation qw/
+use ServerPlane::Boolean;
+use ServerPlane::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dialog::InputValidation qw/
     $LAST_VALIDATION_ERROR
     isValidNumberRange isNumberInRange
 /;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Service;
-use iMSCP::TemplateParser 'process';
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Service;
+use ServerPlane::TemplateParser 'process';
+use ServerPlane::Umask '$UMASK';
 use Servers::ftpd::vsftpd;
 use Servers::sqld;
 use version;
@@ -58,7 +58,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::events \%em
+ Param ServerPlane::events \%em
  Return int 0 on success, other on failure
 
 =cut
@@ -125,7 +125,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -173,7 +173,7 @@ sub _init
 
  Dialog for passive port range
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -191,7 +191,7 @@ sub _dialogForPassivePortRange
     my ( $startOfRange, $endOfRange );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ ftpd servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ ftpd servers all / )
         && length $value
         && isValidNumberRange( $value, \$startOfRange, \$endOfRange )
         && isNumberInRange( $startOfRange, 32768, 60999 )
@@ -266,7 +266,7 @@ sub _setupDatabase
     my ( $self ) = @_;
 
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my %config = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `name`, `value`
@@ -320,7 +320,7 @@ sub _setupDatabase
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             ::setupGetQuestion( 'DATABASE_USER_HOST' )
         ) {
             next unless length $host;
@@ -402,15 +402,15 @@ sub _buildConfigFile
         DATABASE_USER          => $self->{'_vsftpd_sql_user'},
         DATABASE_PASS          => $self->{'_vsftpd_sql_user_passwd'},
         FTPD_BANNER            => $self->{'config'}->{'FTPD_BANNER'},
-        FRONTEND_USER_SYS_NAME => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
+        FRONTEND_USER_SYS_NAME => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
         PASSV_ENABLE           => $self->{'config'}->{'PASSV_ENABLE'},
         PASSV_MIN_PORT         => $passvMinPort,
         PASSV_MAX_PORT         => $passvMaxPort,
         FTP_MAX_CLIENTS        => $self->{'config'}->{'FTP_MAX_CLIENTS'},
         MAX_PER_IP             => $self->{'config'}->{'MAX_PER_IP'},
         LOCAL_MAX_RATE         => $self->{'config'}->{'LOCAL_MAX_RATE'},
-        USER_WEB_DIR           => $::imscpConfig{'USER_WEB_DIR'},
+        USER_WEB_DIR           => $::serverplaneConfig{'USER_WEB_DIR'},
         FTPD_USER_CONF_DIR     => $self->{'config'}->{'FTPD_USER_CONF_DIR'}
     };
 
@@ -424,7 +424,7 @@ sub _buildConfigFile
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/vsftpd.conf"
             )->get()
         );
@@ -445,7 +445,7 @@ EOF
     }
 
     my $baseServerPublicIp = ::setupGetQuestion( 'BASE_SERVER_PUBLIC_IP' );
-    if ( $::imscpConfig{'BASE_SERVER_IP'} ne $baseServerPublicIp ) {
+    if ( $::serverplaneConfig{'BASE_SERVER_IP'} ne $baseServerPublicIp ) {
         $cfgTpl .= <<"EOF";
 
 # Server behind NAT - Advertise public IP address
@@ -468,25 +468,25 @@ ssl_tlsv1_1=NO
 ssl_TLSv1_2=YES
 require_ssl_reuse=NO
 ssl_ciphers=HIGH
-rsa_cert_file=$::imscpConfig{'CONF_DIR'}/imscp_services.pem
-rsa_private_key_file=$::imscpConfig{'CONF_DIR'}/imscp_services.pem
+rsa_cert_file=$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+rsa_private_key_file=$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
 EOF
     }
 
-    $cfgTpl = iMSCP::TemplateParser::process( $data, $cfgTpl );
+    $cfgTpl = ServerPlane::TemplateParser::process( $data, $cfgTpl );
 
     $rs = $self->{'events'}->trigger(
         'afterFtpdBuildConf', \$cfgTpl, 'vsftpd.conf'
     );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'FTPD_CONF_FILE'}
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
     return $rs if $rs;
@@ -504,7 +504,7 @@ EOF
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/vsftpd.pam"
             )->get()
         );
@@ -515,20 +515,20 @@ EOF
     );
     return $rs if $rs;
 
-    $cfgTpl = iMSCP::TemplateParser::process( $data, $cfgTpl );
+    $cfgTpl = ServerPlane::TemplateParser::process( $data, $cfgTpl );
 
     $rs = $self->{'events'}->trigger(
         'afterFtpdBuildConf', \$cfgTpl, 'vsftpd.pam'
     );
     return $rs if $rs;
 
-    $file = iMSCP::File->new(
+    $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'FTPD_PAM_CONF_FILE'}
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
 }
@@ -549,7 +549,7 @@ sub _bkpConfFile
     return $rs if $rs;
 
     if ( -f $cfgFile ) {
-        my $file = iMSCP::File->new( filename => $cfgFile );
+        my $file = ServerPlane::File->new( filename => $cfgFile );
         my $basename = basename( $cfgFile );
 
         unless ( -f "$self->{'bkpDir'}/$basename.system" ) {
@@ -610,7 +610,7 @@ sub _oldEngineCompatibility
 
     return 0 unless -f "$self->{'cfgDir'}/vsftpd.old.data";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/vsftpd.old.data"
     )->delFile();
 

@@ -25,7 +25,7 @@ package Servers::sqld::mysql::uninstaller;
 
 use strict;
 use warnings;
-use iMSCP::File;
+use ServerPlane::File;
 use Servers::sqld::mysql;
 use parent 'Common::SingletonClass';
 
@@ -88,7 +88,7 @@ sub _removeConfig
 
     return 0 unless -f "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
     )->delFile();
 }

@@ -26,7 +26,7 @@ package Servers::sqld::percona;
 use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::sqld::percona::installer Servers::sqld::percona::uninstaller /;
-use iMSCP::Service;
+use ServerPlane::Service;
 use parent 'Servers::sqld::mysql';
 
 =head1 DESCRIPTION
@@ -69,7 +69,7 @@ sub postinstall
     my $rs = $self->{'events'}->trigger( 'beforeSqldPostInstall', 'percona' );
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable( 'mysql' ); };
+    eval { ServerPlane::Service->getInstance()->enable( 'mysql' ); };
     if ( $@ ) {
         error( $@ );
         return 1;

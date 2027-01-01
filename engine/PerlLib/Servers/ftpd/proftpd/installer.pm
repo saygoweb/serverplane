@@ -26,20 +26,20 @@ package Servers::ftpd::proftpd::installer;
 use strict;
 use warnings;
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dialog::InputValidation qw/
+use ServerPlane::Boolean;
+use ServerPlane::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dialog::InputValidation qw/
     $LAST_VALIDATION_ERROR
     isValidNumberRange isNumberInRange
 /;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Service;
-use iMSCP::TemplateParser 'process';
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Service;
+use ServerPlane::TemplateParser 'process';
+use ServerPlane::Umask '$UMASK';
 use Servers::ftpd::proftpd;
 use Servers::sqld;
 use version;
@@ -57,7 +57,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::events \%events
+ Param ServerPlane::events \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -125,7 +125,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -174,7 +174,7 @@ sub _init
 
  Dialog for passive port range
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -192,7 +192,7 @@ sub _dialogForPassivePortRange
     my ( $startOfRange, $endOfRange );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ ftpd servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ ftpd servers all / )
         && length $value
         && isValidNumberRange( $value, \$startOfRange, \$endOfRange )
         && isNumberInRange( $startOfRange, 32768, 60999 )
@@ -242,7 +242,7 @@ sub _bkpConfFile
     return $rs if $rs;
 
     if ( -f $cfgFile ) {
-        my $file = iMSCP::File->new( filename => $cfgFile );
+        my $file = ServerPlane::File->new( filename => $cfgFile );
         my ( $filename, undef, $suffix ) = fileparse( $cfgFile );
 
         unless ( -f "$self->{'bkpDir'}/$filename$suffix.system" ) {
@@ -303,7 +303,7 @@ sub _setupDatabase
     my ( $self ) = @_;
 
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my %config = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `name`, `value`
@@ -359,7 +359,7 @@ sub _setupDatabase
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             ::setupGetQuestion( 'DATABASE_USER_HOST' )
         ) {
             next unless length $host;
@@ -441,7 +441,7 @@ sub _buildConfigFile
         FTPD_MIN_UID            => $self->{'config'}->{'MIN_UID'},
         FTPD_MIN_GID            => $self->{'config'}->{'MIN_GID'},
         FTPD_PASSIVE_PORT_RANGE => $self->{'config'}->{'FTPD_PASSIVE_PORT_RANGE'},
-        CONF_DIR                => $::imscpConfig{'CONF_DIR'},
+        CONF_DIR                => $::serverplaneConfig{'CONF_DIR'},
         CERTIFICATE             => 'imscp_services',
         SERVER_IDENT_MESSAGE    => '"[' . ::setupGetQuestion( 'SERVER_HOSTNAME' ) . '] ServerPlane FTP server."',
         TLSOPTIONS              => join( ' ', (
@@ -462,7 +462,7 @@ sub _buildConfigFile
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/proftpd.conf"
             )->get()
         );
@@ -524,20 +524,20 @@ EOF
 
     local $UMASK = 027; # proftpd.conf file must not be created/copied world-readable
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'wrkDir'}/proftpd.conf"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
     $rs ||= $file->copyFile( $self->{'config'}->{'FTPD_CONF_FILE'} );
     return $rs if $rs;
 
     if ( -f "$self->{'config'}->{'FTPD_CONF_DIR'}/modules.conf" ) {
-        $file = iMSCP::File->new(
+        $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'FTPD_CONF_DIR'}/modules.conf"
         );
         return 1 unless defined( my $cfgTplRef = $file->getAsRef());
@@ -563,7 +563,7 @@ sub _oldEngineCompatibility
 
     return 0 unless -f "$self->{'cfgDir'}/proftpd.old.data";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/proftpd.old.data"
     )->delFile();
 }

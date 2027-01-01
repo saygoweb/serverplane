@@ -29,10 +29,10 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 use Slim\App;
@@ -42,7 +42,7 @@ use Slim\App;
  *
  * This class provides configuration-driven routing for i-MSCP plugins.
  *
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class PluginRoutesInjector
 {

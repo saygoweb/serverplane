@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
 /**
  * Version and build of the Git checkout the panel runs from

@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Get data from previous step
@@ -162,7 +162,7 @@ function addCustomer(Zend_Form $form)
                 )
             ",
             [
-                $adminName, iMSCP\Crypt::apr1MD5($form->getValue('admin_pass')),
+                $adminName, ServerPlane\Crypt::apr1MD5($form->getValue('admin_pass')),
                 'user', $_SESSION['user_id'], $form->getValue('fname'),
                 $form->getValue('lname'), $form->getValue('firm'),
                 $form->getValue('zip'), $form->getValue('city'),
@@ -323,7 +323,7 @@ function generatePage(TemplateEngine $tpl, Zend_Form $form)
     $_SESSION['local_data'] = "$dmnName;$hpId";
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

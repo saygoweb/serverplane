@@ -24,7 +24,7 @@ package Listener::Postfix::Transport::Table;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Servers::mta;
 
 #
@@ -45,7 +45,7 @@ my %TRANSPORT_TABLE_ENTRIES = (
 #
 
 # Listener responsible to add entries in the Postfix transport(5) table
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterCreatePostfixMaps',
     sub
     {

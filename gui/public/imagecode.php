@@ -25,7 +25,7 @@
  * i-MSCP - internet Multi Server Control Panel. All Rights Reserved.
  */
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 require_once 'LostPassword.php';
 
 createImage('capcode');

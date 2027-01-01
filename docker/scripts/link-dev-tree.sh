@@ -13,7 +13,7 @@
 # ------------------------------------------------------------
 # Linking only the source entries — src/, include/, themes/ — and leaving the
 # generated ones (vendor/, library/, data/) in the installation looks tidier and
-# does not work. gui/include/imscp-lib.php reaches its autoloader with
+# does not work. gui/include/serverplane-lib.php reaches its autoloader with
 #
 #   include __DIR__ . '/../vendor/autoload.php';
 #
@@ -22,7 +22,7 @@
 # Composer autoloader at /var/www/imscp-git/gui/vendor — inside the checkout,
 # which would not have one — and dies with
 #
-#   Fatal error: Uncaught Error: Class 'iMSCP\Application' not found
+#   Fatal error: Uncaught Error: Class 'ServerPlane\Application' not found
 #
 # Source and generated content have to sit in the same tree, because the code
 # reaches from one to the other by relative path. So the whole of gui/ becomes
@@ -34,7 +34,7 @@
 #
 # OWNERSHIP
 # ---------
-# Nothing chowns through a link: iMSCP::Rights::setRights walks with File::Find
+# Nothing chowns through a link: ServerPlane::Rights::setRights walks with File::Find
 # (no `follow`) and uses lchown, so a recursive permission fix retags the link
 # and stops there. That also means the panel's own permissions never reach
 # gui/data/, which the panel must be able to write to — hence the chmod at the

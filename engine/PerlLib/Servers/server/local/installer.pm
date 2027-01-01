@@ -25,19 +25,19 @@ package Servers::server::local::installer;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Database;
+use ServerPlane::Boolean;
+use ServerPlane::Database;
 use DateTime::TimeZone;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dialog::InputValidation qw/
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dialog::InputValidation qw/
     $LAST_VALIDATION_ERROR
     isValidHostname isValidIpAddr isValidTimezone
 /;
-use iMSCP::Execute 'execute';
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Net;
+use ServerPlane::Execute 'execute';
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Net;
 use Net::LibIDN qw/ idn_to_ascii idn_to_unicode /;
 use LWP::Simple 'get';
 use parent 'Common::SingletonClass';
@@ -54,7 +54,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -87,7 +87,7 @@ sub registerSetupListeners
 
  Dialog for server hostname
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -101,7 +101,7 @@ sub dialogForServerHostname
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local_server system_hostname hostnames all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server system_hostname hostnames all / )
         && isValidHostname( $value )
     ) {
         ::setupSetQuestion( 'SERVER_HOSTNAME', $value );
@@ -131,7 +131,7 @@ EOF
 
  Dialog for base server IP
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -142,7 +142,7 @@ sub dialogForBaseServerIP
 
     my @ipList = grep ( isValidIpAddr(
         $_, qr/(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)/ ),
-        iMSCP::Net->getInstance()->getAddresses()
+        ServerPlane::Net->getInstance()->getAddresses()
     );
     @ipList or die(
         "Couldn't retrieve list of server IP addresses. At least one IP address must be configured."
@@ -151,7 +151,7 @@ sub dialogForBaseServerIP
     my $value = ::setupGetQuestion( 'BASE_SERVER_IP' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local server primary_ip all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local server primary_ip all / )
         && isValidIpAddr( $value )
         && ( $value eq '0.0.0.0' || grep( $_ eq $value, @ipList) )
     ) {
@@ -178,7 +178,7 @@ EOF
 
  Dialog for base server public IP
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -202,7 +202,7 @@ sub dialogForBaseServerPublicIP
         # If the WAN IP has been guessed and the user didn't asked for
         # reconfiguration, we skip dialog
         if ( length $value
-            && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local_server primary_ip all / )
+            && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server primary_ip all / )
         ) {
             ::setupSetQuestion( 'BASE_SERVER_PUBLIC_IP', $value );
             return 20;
@@ -213,7 +213,7 @@ sub dialogForBaseServerPublicIP
     # equal to the base server IP, but not equal to the INADDR_ANY IP, we
     # skip the dialog for the server public IP
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local_server primary_ip all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server primary_ip all / )
         && ( $value eq $baseServerIp && $baseServerIp ne '0.0.0.0' )
     ) {
         return 20;
@@ -226,12 +226,12 @@ sub dialogForBaseServerPublicIP
     # IP inside private IP range?
     if ( $dialog->executeRetval == 30
         ||  $wanNotSetOrInsidePrivateRange
-        || grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local_server primary_ip all / )
+        || grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server primary_ip all / )
     ) {
         chomp( $value = get( 'https://ipinfo.io/ip' )
             || get( 'https://api.ipify.org/?format=txt' ) || ''
         ) unless length $value || grep (
-            $_ eq iMSCP::Getopt->reconfigure, qw/ local_server primary_ip all /
+            $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server primary_ip all /
         );
 
         my ( $ret, $msg ) = ( 0, '' );
@@ -278,7 +278,7 @@ EOF
 
  Dialog for server timezone
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -292,7 +292,7 @@ sub dialogForServerTimezone
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ local_server timezone all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ local_server timezone all / )
         && isValidTimezone( $value )
     ) {
         ::setupSetQuestion( 'TIMEZONE', $value );
@@ -331,13 +331,13 @@ sub preinstall
     my $rs = $self->{'events'}->trigger( 'beforeSetupKernel' );
     return $rs if $rs;
 
-    if ( -f "$::imscpConfig{'SYSCTL_CONF_DIR'}/imscp.conf" ) {
+    if ( -f "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/imscp.conf" ) {
         # Don't catch any error here to avoid permission denied error on some
         # vps due to restrictions set by provider
         $rs = execute(
             [
-                $::imscpConfig{'CMD_SYSCTL'},
-                '-p', "$::imscpConfig{'SYSCTL_CONF_DIR'}/imscp.conf"
+                $::serverplaneConfig{'CMD_SYSCTL'},
+                '-p', "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/imscp.conf"
             ],
             \my $stdout,
             \my $stderr
@@ -385,7 +385,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self;
 }
 
@@ -439,7 +439,7 @@ sub _setupHostname
     if ( $self->_cloudInitManagesHosts() ) {
         debug( 'cloud-init manages /etc/hosts; leaving it alone' );
     } else {
-        my $file = iMSCP::File->new( filename => '/etc/hosts' );
+        my $file = ServerPlane::File->new( filename => '/etc/hosts' );
         $rs = $file->copyFile( '/etc/hosts.bkp' ) unless -f '/etc/hosts.bkp';
         return $rs if $rs;
 
@@ -459,28 +459,28 @@ EOF
 
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
         );
         $rs ||= $file->mode( 0644 );
         return $rs if $rs;
     }
 
-    my $file = iMSCP::File->new( filename => '/etc/hostname' );
+    my $file = ServerPlane::File->new( filename => '/etc/hostname' );
     $file->set( $host );
 
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0644 );
     return $rs if $rs;
 
-    $file = iMSCP::File->new( filename => '/etc/mailname' );
+    $file = ServerPlane::File->new( filename => '/etc/mailname' );
     $file->set( $hostname );
 
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0644 );
     return $rs if $rs;
@@ -511,18 +511,18 @@ sub _setupPrimaryIP
     local $@;
     eval {
         my $ipNetmask = $ipAddr eq '0.0.0.0'
-            ? 24 : iMSCP::Net->getInstance()->getAddrNetmask( $ipAddr );
+            ? 24 : ServerPlane::Net->getInstance()->getAddrNetmask( $ipAddr );
         defined $ipNetmask or die( sprintf(
             "Couldn't find netmask for the '%s' IP address", $ipAddr
         ));
 
         my $nic = $ipAddr eq '0.0.0.0'
-            ? 'any' : iMSCP::Net->getInstance()->getAddrDevice( $ipAddr );
+            ? 'any' : ServerPlane::Net->getInstance()->getAddrDevice( $ipAddr );
         defined $nic or die( sprintf(
             "Couldn't find network card for the '%s' IP address", $ipAddr
         ));
 
-        my $db = iMSCP::Database->factory();
+        my $db = ServerPlane::Database->factory();
         my $oldDbName = $db->useDatabase(
             ::setupGetQuestion( 'DATABASE_NAME' )
         );

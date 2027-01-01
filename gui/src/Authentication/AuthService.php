@@ -26,11 +26,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Authentication;
+namespace ServerPlane\Authentication;
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventManagerInterface;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventManagerInterface;
+use ServerPlane\Event\Events;
 use PDO;
 use stdClass;
 
@@ -44,7 +44,7 @@ use stdClass;
  * Any authentication handler should set the appropriate AuthResult on the
  * AuthEvent.
  *
- * @package iMSCP\Authentication
+ * @package ServerPlane\Authentication
  */
 class AuthService
 {

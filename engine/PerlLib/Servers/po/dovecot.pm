@@ -28,15 +28,15 @@ use warnings;
 use Class::Autouse qw/ :nostat Servers::po::dovecot::installer Servers::po::dovecot::uninstaller /;
 use File::Spec;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
 use List::MoreUtils 'uniq';
 use Servers::mta;
 use Sort::Naturally;
@@ -55,7 +55,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -137,7 +137,7 @@ sub uninstall
     $rs ||= $self->{'events'}->trigger( 'afterPoUninstall', 'dovecot' );
     return $rs if $rs;
 
-    if ( iMSCP::Service->getInstance()->hasService(
+    if ( ServerPlane::Service->getInstance()->hasService(
         $self->{'config'}->{'DOVECOT_SNAME'}
     ) ) {
         $self->{'restart'} = TRUE;
@@ -174,21 +174,21 @@ sub addMail
     local $@;
     eval {
         for my $mailbox ( qw/ .Drafts .Junk .Sent .Trash sieve / ) {
-            iMSCP::Dir->new( dirname => "$mailDir/$mailbox" )->make( {
+            ServerPlane::Dir->new( dirname => "$mailDir/$mailbox" )->make( {
                 user           => $mailUidName,
                 group          => $mailGidName,
                 mode           => 0750,
-                fixpermissions => iMSCP::Getopt->fixPermissions
+                fixpermissions => ServerPlane::Getopt->fixPermissions
             } );
 
             next if $mailbox eq 'sieve';
 
             for my $dir ( qw/ cur new tmp / ) {
-                iMSCP::Dir->new( dirname => "$mailDir/$mailbox/$dir" )->make( {
+                ServerPlane::Dir->new( dirname => "$mailDir/$mailbox/$dir" )->make( {
                     user           => $mailUidName,
                     group          => $mailGidName,
                     mode           => 0750,
-                    fixpermissions => iMSCP::Getopt->fixPermissions
+                    fixpermissions => ServerPlane::Getopt->fixPermissions
                 } );
             }
         }
@@ -201,7 +201,7 @@ sub addMail
     # Subscriptions
 
     my @subscribedFolders = qw/ Drafts Junk Sent Trash /;
-    my $subscriptionsFile = iMSCP::File->new(
+    my $subscriptionsFile = ServerPlane::File->new(
         filename => "$mailDir/subscriptions"
     );
 
@@ -235,7 +235,7 @@ sub addMail
     # managesieve plugin and that's not acceptable for beginners, mostly for SPAM
     # filtering...
     unless ( -f "$mailDir/sieve/managesieve.sieve" ) {
-        my $file = iMSCP::File->new( filename => "$self->{'cfgDir'}/sieve.default" );
+        my $file = ServerPlane::File->new( filename => "$self->{'cfgDir'}/sieve.default" );
         $rs = $file->copyFile( "$mailDir/sieve/managesieve.sieve", { preserve => 'no' } );
         $rs ||= $file->owner( $mailUidName, $mailGidName );
         $rs ||= $file->mode( 0600 );
@@ -248,7 +248,7 @@ sub addMail
     # '.dovecot.sieve'. We need remove it if present...
     for my $lnk ( qw/ .dovecot.sieve dovecot.sieve / ) {
         next unless -l "$mailDir/$lnk";
-        $rs = iMSCP::File->new( filename => "$mailDir/$lnk" )->delFile();
+        $rs = ServerPlane::File->new( filename => "$mailDir/$lnk" )->delFile();
         return $rs if $rs;
     }
 
@@ -260,7 +260,7 @@ sub addMail
         return 1;
     }
 
-    $rs = iMSCP::File->new( filename => "$mailDir/.dovecot.sieve" )->owner(
+    $rs = ServerPlane::File->new( filename => "$mailDir/.dovecot.sieve" )->owner(
         $mailUidName, $mailGidName
     );
     return $rs if $rs;
@@ -275,7 +275,7 @@ sub addMail
             # TODO create maildirsize file manually (set quota definition and
             # recalculate byte and file counts)
             if ( -f "$mailDir/maildirsize" ) {
-                $rs = iMSCP::File->new(
+                $rs = ServerPlane::File->new(
                     filename => "$mailDir/maildirsize"
                 )->delFile();
                 return $rs if $rs;
@@ -286,7 +286,7 @@ sub addMail
     }
 
     if ( -f "$mailDir/maildirsize" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$mailDir/maildirsize"
         )->delFile();
         return $rs if $rs;
@@ -309,14 +309,14 @@ sub setEnginePermissions
 
     my $rs = $self->{'events'}->trigger( 'beforePoSetEnginePermissions' );
     $rs ||= setRights( $self->{'config'}->{'DOVECOT_CONF_DIR'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0755'
     } );
     $rs ||= setRights(
         "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot.conf",
         {
-            user  => $::imscpConfig{'ROOT_USER'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
             group => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             mode  => '0640'
         }
@@ -324,13 +324,13 @@ sub setEnginePermissions
     $rs ||= setRights(
         "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-sql.conf",
         {
-            user  => $::imscpConfig{'ROOT_USER'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
             group => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             mode  => '0640'
         }
     );
     $rs ||= setRights(
-        "$::imscpConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
         {
             user  => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
             group => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
@@ -356,7 +356,7 @@ sub start
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->start(
+    eval { ServerPlane::Service->getInstance()->start(
         $self->{'config'}->{'DOVECOT_SNAME'}
     ); };
     if ( $@ ) {
@@ -383,7 +383,7 @@ sub stop
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->stop(
+    eval { ServerPlane::Service->getInstance()->stop(
         $self->{'config'}->{'DOVECOT_SNAME'}
     ); };
     if ( $@ ) {
@@ -410,7 +410,7 @@ sub restart
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart(
+    eval { ServerPlane::Service->getInstance()->restart(
         $self->{'config'}->{'DOVECOT_SNAME'}
     ); };
     if ( $@ ) {
@@ -436,13 +436,13 @@ sub getTraffic
 {
     my ( $self, $trafficDb, $logFile, $trafficIndexDb ) = @_;
 
-    $logFile ||= "$::imscpConfig{'TRAFF_LOG_DIR'}/$::imscpConfig{'MAIL_TRAFF_LOG'}";
+    $logFile ||= "$::serverplaneConfig{'TRAFF_LOG_DIR'}/$::serverplaneConfig{'MAIL_TRAFF_LOG'}";
 
     if ( -f -s $logFile ) {
         # We use an index database file to keep trace of the last processed log
         $trafficIndexDb or tie %{ $trafficIndexDb },
-            'iMSCP::Config',
-            fileName => "$::imscpConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
+            'ServerPlane::Config',
+            fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
             nodie    => TRUE;
 
         my ( $idx, $idxContent ) = (
@@ -452,7 +452,7 @@ sub getTraffic
 
         # Create a snapshot of current log file state
         my $snapshotFH = File::Temp->new();
-        iMSCP::File->new(
+        ServerPlane::File->new(
             filename => $logFile
         )->copyFile(
             $snapshotFH->filename(), { preserve => 'no' }
@@ -552,14 +552,14 @@ sub _init
     $self->{'forceMailboxesQuotaRecalc'} = FALSE;
     $self->{'execMode'} = ( defined $::execmode && $::execmode eq 'setup' )
         ? 'setup' : 'backend';
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'mta'} = Servers::mta->factory();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/dovecot";
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/dovecot";
     $self->{'bkpDir'} = "$self->{'cfgDir'}/backup";
     $self->{'wrkDir'} = "$self->{'cfgDir'}/working";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/dovecot.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/dovecot.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -579,9 +579,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/dovecot.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/dovecot.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/dovecot.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -597,7 +597,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/dovecot.data.dist"
     )->moveFile(
         "$self->{'cfgDir'}/dovecot.data"

@@ -32,14 +32,14 @@ use warnings;
 use FindBin;
 use lib '/var/www/imscp/engine/PerlLib', '/var/www/imscp/engine/PerlVendor';
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/
     debug error getMessageByType getLastError newDebug setDebug setVerbose
 /;
-use iMSCP::Getopt;
-use iMSCP::Servers;
-use iMSCP::Packages;
+use ServerPlane::Getopt;
+use ServerPlane::Servers;
+use ServerPlane::Packages;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH IMSCP_SETUP /} = (
@@ -55,22 +55,22 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 # in configuration files which are readonly in default (backend) context.
 $::execmode = 'setup';
 
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
 
 Execute dpkg(1) post-invoke tasks from ServerPlane servers and packages
 
 OPTIONS:
  -d,    --debug         Enable debug mode.
  -v,    --verbose       Enable verbose mode.},
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
 newDebug( 'imscp-dpkg-post-invoke.log' );
-setDebug( iMSCP::Getopt->debug );
-setVerbose( iMSCP::Getopt->verbose );
+setDebug( ServerPlane::Getopt->debug );
+setVerbose( ServerPlane::Getopt->verbose );
 
-iMSCP::Bootstrapper->getInstance()->boot( {
+ServerPlane::Bootstrapper->getInstance()->boot( {
     config_readonly => FALSE,
     mode            => $::execmode,
     nodatabase      => TRUE,
@@ -90,7 +90,7 @@ eval {
     }
 
     TRUE;
-} or error( $@ ) for iMSCP::Servers->getInstance()->getList();
+} or error( $@ ) for ServerPlane::Servers->getInstance()->getList();
 
 eval {
     my $package = $_;
@@ -102,7 +102,7 @@ eval {
         ));
     }
     TRUE;
-} or error( $@ ) for iMSCP::Packages->getInstance()->getList();
+} or error( $@ ) for ServerPlane::Packages->getInstance()->getList();
 
 exit 1 if getLastError();
 

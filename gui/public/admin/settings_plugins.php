@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Plugin\PluginActionStoppedException;
-use iMSCP\Plugin\PluginException;
-use iMSCP\Plugin\PluginManager;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Plugin\PluginActionStoppedException;
+use ServerPlane\Plugin\PluginException;
+use ServerPlane\Plugin\PluginManager;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Execute the given action on the given plugin
@@ -217,7 +217,7 @@ function generatePage(TemplateEngine $tpl, PluginManager $pm)
     $tpl->assign('PLUGINS_LIST_EMPTY_BLOCK', '');
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

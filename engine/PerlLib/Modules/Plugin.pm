@@ -26,11 +26,11 @@ package Modules::Plugin;
 use strict;
 use warnings;
 use autouse 'Hash::Merge' => qw/ merge /;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Database;
-use iMSCP::EventManager;
-use iMSCP::Plugins;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Database;
+use ServerPlane::EventManager;
+use ServerPlane::Plugins;
 use JSON;
 use version;
 use parent 'Common::Object';
@@ -156,8 +156,8 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'dbh'} = iMSCP::Database->factory()->getRawDb();
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'dbh'} = ServerPlane::Database->factory()->getRawDb();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'pluginAction'} = undef;
     $self->{'pluginData'} = {};
     $self->{'pluginInstance'} = undef;
@@ -461,7 +461,7 @@ sub _executePluginAction
         $self->{'pluginInstance'} = eval {
             # Turn any warning from plugin into exception
             local $SIG{'__WARN__'} = sub { die shift };
-            my $pluginClass = iMSCP::Plugins->getInstance()->getClass(
+            my $pluginClass = ServerPlane::Plugins->getInstance()->getClass(
                 $self->{'pluginData'}->{'plugin_name'}
             );
             # Do not instantiate plugin when not necessary

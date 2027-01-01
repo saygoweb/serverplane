@@ -27,9 +27,9 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Handlers;
+namespace ServerPlane\Handlers;
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Handlers\AbstractHandler;
@@ -38,7 +38,7 @@ use UnexpectedValueException;
 
 /**
  * Class NotFoundHandler
- * @package iMSCP\Handlers
+ * @package ServerPlane\Handlers
  */
 class NotFoundHandler extends AbstractHandler
 {

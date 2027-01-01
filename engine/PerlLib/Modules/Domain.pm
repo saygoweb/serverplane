@@ -28,12 +28,12 @@ use warnings;
 use File::Basename;
 use File::Spec;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Crypt 'randomStr';
-use iMSCP::Debug qw/ debug error getLastError warning /;
-use iMSCP::Dir;
-use iMSCP::Ext2Attributes 'clearImmutable';
-use iMSCP::Execute qw/ execute escapeShell /;
+use ServerPlane::Boolean;
+use ServerPlane::Crypt 'randomStr';
+use ServerPlane::Debug qw/ debug error getLastError warning /;
+use ServerPlane::Dir;
+use ServerPlane::Ext2Attributes 'clearImmutable';
+use ServerPlane::Execute qw/ execute escapeShell /;
 use Net::LibIDN 'idn_to_unicode';
 use Servers::httpd;
 use Servers::sqld;
@@ -217,7 +217,7 @@ sub restore
 {
     my ( $self ) = @_;
 
-    my $homeDir = "$::imscpConfig{'USER_WEB_DIR'}/$self->{'domain_name'}";
+    my $homeDir = "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'domain_name'}";
     my $bkpDir = "$homeDir/backups";
 
     local $@;
@@ -241,7 +241,7 @@ sub restore
         }
 
         # Restore first Web backup found
-        for ( iMSCP::Dir->new( dirname => $bkpDir )->getFiles() ) {
+        for ( ServerPlane::Dir->new( dirname => $bkpDir )->getFiles() ) {
             next if -l "$bkpDir/$_"; # Don't follow symlinks (See #IP-990)
             next unless /^web-backup-.+?\.tar(?:\.(bz2|gz|lzma|xz))?$/;
 
@@ -383,15 +383,15 @@ sub _getData
 
     $self->{'_data'} = do {
         my $httpd = Servers::httpd->factory();
-        my $groupName = my $userName = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
-        my $homeDir = File::Spec->canonpath( "$::imscpConfig{'USER_WEB_DIR'}/$self->{'domain_name'}" );
+        my $groupName = my $userName = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
+        my $homeDir = File::Spec->canonpath( "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'domain_name'}" );
         my $documentRoot = File::Spec->canonpath( "$homeDir/$self->{'document_root'}" );
         my $phpini = $self->{'_dbh'}->selectrow_hashref(
             "SELECT * FROM php_ini WHERE domain_id = ? AND domain_type = 'dmn'", undef, $self->{'domain_id'}
         ) || {};
 
-        my $haveCert = defined $self->{'certificate'} && -f "$::imscpConfig{'GUI_ROOT_DIR'}/data/certs/$self->{'domain_name'}.pem";
+        my $haveCert = defined $self->{'certificate'} && -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs/$self->{'domain_name'}.pem";
         my $allowHSTS = $haveCert && $self->{'allow_hsts'} eq 'on';
         my $hstsMaxAge = $allowHSTS ? $self->{'hsts_max_age'} : 0;
         my $hstsIncludeSubDomains = $allowHSTS && $self->{'hsts_include_subdomains'} eq 'on'
@@ -401,9 +401,9 @@ sub _getData
         {
             ACTION                  => $action,
             STATUS                  => $self->{'domain_status'},
-            BASE_SERVER_VHOST       => $::imscpConfig{'BASE_SERVER_VHOST'},
-            BASE_SERVER_IP          => $::imscpConfig{'BASE_SERVER_IP'},
-            BASE_SERVER_PUBLIC_IP   => $::imscpConfig{'BASE_SERVER_PUBLIC_IP'},
+            BASE_SERVER_VHOST       => $::serverplaneConfig{'BASE_SERVER_VHOST'},
+            BASE_SERVER_IP          => $::serverplaneConfig{'BASE_SERVER_IP'},
+            BASE_SERVER_PUBLIC_IP   => $::serverplaneConfig{'BASE_SERVER_PUBLIC_IP'},
             DOMAIN_ADMIN_ID         => $self->{'domain_admin_id'},
             DOMAIN_ID               => $self->{'domain_id'},
             DOMAIN_NAME             => $self->{'domain_name'},
@@ -418,7 +418,7 @@ sub _getData
             DOCUMENT_ROOT           => $documentRoot,
             SHARED_MOUNT_POINT      => 0,
             PEAR_DIR                => $httpd->{'phpConfig'}->{'PHP_PEAR_DIR'},
-            TIMEZONE                => $::imscpConfig{'TIMEZONE'},
+            TIMEZONE                => $::serverplaneConfig{'TIMEZONE'},
             USER                    => $userName,
             GROUP                   => $groupName,
             PHP_SUPPORT             => $self->{'domain_php'},

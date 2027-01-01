@@ -23,17 +23,17 @@ package Listener::Nginx::HSTS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser qw/ getBloc replaceBloc /;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser qw/ getBloc replaceBloc /;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterFrontEndBuildConfFile',
     sub
     {
         my ( $tplContent, $tplName ) = @_;
 
         return 0 unless $tplName eq '00_master_ssl.nginx'
-            && $::imscpConfig{'PANEL_SSL_ENABLED'} eq 'yes';
+            && $::serverplaneConfig{'PANEL_SSL_ENABLED'} eq 'yes';
 
         ${ $tplContent } = replaceBloc(
             "# SECTION custom BEGIN.\n",

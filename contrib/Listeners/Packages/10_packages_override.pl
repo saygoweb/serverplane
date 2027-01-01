@@ -24,14 +24,14 @@ package Listener::Packages::Override;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
 # Path to your own package file
 my $DISTRO_PACKAGES_FILE = '';
 
 # Please don't edit anything below this line
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'onLoadPackagesFile',
     sub {
         my $packagesFile = shift;

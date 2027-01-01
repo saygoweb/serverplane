@@ -20,13 +20,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\I18n;
+namespace ServerPlane\I18n;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class ParserException
- * @package iMSCP\I18n
+ * @package ServerPlane\I18n
  */
 class ParserException extends Exception
 {

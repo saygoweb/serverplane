@@ -27,18 +27,18 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Database;
+namespace ServerPlane\Database;
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventManagerInterface;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventManagerInterface;
+use ServerPlane\Event\Events;
 use PDO;
 use PDOException;
 use PDOStatement;
 
 /**
  * Class DatabaseMySQL
- * @package iMSCP\Database
+ * @package ServerPlane\Database
  */
 class DatabaseMySQL
 {

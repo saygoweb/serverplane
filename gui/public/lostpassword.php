@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Plugin\BruteForce;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Plugin\BruteForce;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 require_once 'LostPassword.php';
 
 EventAggregator::getInstance()->dispatch(Events::onLostPasswordScriptStart);

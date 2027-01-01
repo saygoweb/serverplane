@@ -24,16 +24,16 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Assertion\CallbackAssertion;
-use iMSCP\Assertion\ClientHasFtpFeatureAssertion;
-use iMSCP\Assertion\ClientHasMailFeatureAssertion;
-use iMSCP\Assertion\ClientHasSqlFeatureAssertion;
-use iMSCP\Assertion\ClientHasWebstatsFeatureAssertion;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Assertion\CallbackAssertion;
+use ServerPlane\Assertion\ClientHasFtpFeatureAssertion;
+use ServerPlane\Assertion\ClientHasMailFeatureAssertion;
+use ServerPlane\Assertion\ClientHasSqlFeatureAssertion;
+use ServerPlane\Assertion\ClientHasWebstatsFeatureAssertion;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 // Common
 

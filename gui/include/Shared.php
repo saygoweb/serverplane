@@ -25,14 +25,14 @@
  */
 
 use Algo26\IdnaConvert\IdnaConvert;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Database\DatabaseResultSet;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Database\DatabaseException;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Database\DatabaseResultSet;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 // Available mail types
 define('MT_NORMAL_MAIL', 'normal_mail');
@@ -1274,7 +1274,7 @@ function imscp_getResellerProperties($resellerId, $forceReload = false)
  * @param int $resellerId Reseller unique identifier.
  * @param string $props String containing new properties, each semicolon
  *                       separated
- * @return iMSCP\Database\DatabaseResultSet|null
+ * @return ServerPlane\Database\DatabaseResultSet|null
  */
 function update_reseller_props($resellerId, $props)
 {
@@ -2317,7 +2317,7 @@ function send_request()
  *
  * Note: You may pass additional parameters. They will be treated as though you
  * called PDOStatement::setFetchMode() on the resultant statement object that is
- * wrapped by the iMSCP\Database\DatabaseResultSet object.
+ * wrapped by the ServerPlane\Database\DatabaseResultSet object.
  *
  * @param string $query Sql statement to be executed
  * @param array|int|string $parameters OPTIONAL parameters - See Database::execute()

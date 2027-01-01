@@ -29,9 +29,9 @@ package Listener::Named::Global::NS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser qw/ getBloc process replaceBloc /;
-use iMSCP::Net;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser qw/ getBloc process replaceBloc /;
+use ServerPlane::Net;
 
 #
 ## Configuration variables
@@ -62,7 +62,7 @@ my @NAME_SERVERS = (
 ## Please don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register( 'beforeNamedAddDmnDb', sub
+ServerPlane::EventManager->getInstance()->register( 'beforeNamedAddDmnDb', sub
 {
     my ( $tplFileC, $data ) = @_;
 
@@ -91,7 +91,7 @@ iMSCP::EventManager->getInstance()->register( 'beforeNamedAddDmnDb', sub
     );
 
     my ( $nsRRs, $glueRRs ) = ( '', '' );
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
 
     for my $nameserver ( @NAME_SERVERS ) {
         $nsRRs .= process( { NS_NAME => $nameserver->[0] . '.' }, $nsTpl );

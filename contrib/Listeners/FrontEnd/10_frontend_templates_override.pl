@@ -25,25 +25,25 @@ package Listener::FrontEnd::Templates::Override;
 
 use strict;
 use warnings;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::EventManager;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
 
 # Path to your own ServerPlane theme directory
 my $CUSTOM_THEME_PATH = '';
 
 # Please don't edit anything below this line
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterSetupInstallFiles',
     sub
     {
         local $@;
         eval {
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => $CUSTOM_THEME_PATH
             )->rcopy(
-                "$::imscpConfig{'GUI_ROOT_DIR'}/themes/default",
+                "$::serverplaneConfig{'GUI_ROOT_DIR'}/themes/default",
                 { preserve => 'no' }
             );
         };

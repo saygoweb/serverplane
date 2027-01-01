@@ -23,9 +23,9 @@ package Listener::Bind9::DualStack;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser;
-use iMSCP::Net;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser;
+use ServerPlane::Net;
 use List::MoreUtils qw/ uniq /;
 
 #
@@ -49,13 +49,13 @@ my @ADDITIONAL_IPS = ( 'IP1', 'IP2' );
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterNamedAddDmnDb',
     sub
     {
         my ( $tplDbFileContent, $data ) = @_;
 
-        my $net = iMSCP::Net->getInstance();
+        my $net = ServerPlane::Net->getInstance();
         my @ipList = uniq(
             map $net->normalizeAddr( $_ ), grep {
                 $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/
@@ -93,13 +93,13 @@ iMSCP::EventManager->getInstance()->register(
     }
 );
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterNamedAddSub',
     sub
     {
         my ( $wrkDbFileContent, $data ) = @_;
 
-        my $net = iMSCP::Net->getInstance();
+        my $net = ServerPlane::Net->getInstance();
         my @ipList = uniq(
             map $net->normalizeAddr( $_ ), grep {
                 $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/

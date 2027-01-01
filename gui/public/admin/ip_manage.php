@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventDescription;
-use iMSCP\Event\Events;
-use iMSCP\Net;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventDescription;
+use ServerPlane\Event\Events;
+use ServerPlane\Net;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Send Json response
@@ -363,7 +363,7 @@ function addIpAddr()
     redirectTo('ip_manage.php');
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

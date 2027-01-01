@@ -16,7 +16,7 @@
             }
         }
 
-        if(imscp_i18n.core.mail_add_forward_only) {
+        if(serverplane_i18n.core.mail_add_forward_only) {
             $("#forward").prop('checked', true).closest('tr').hide();
             $("#tr_forward_list").show();
             $("#tr_password, #tr_password_rep, #tr_quota").hide();

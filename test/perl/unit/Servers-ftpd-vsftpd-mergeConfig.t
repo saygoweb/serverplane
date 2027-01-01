@@ -10,7 +10,7 @@ use warnings;
 use File::Copy qw/ copy /;
 use File::Temp qw/ tempdir /;
 use FindBin;
-use iMSCP::Config;
+use ServerPlane::Config;
 use Servers::ftpd::vsftpd;
 use Test::More;
 
@@ -33,7 +33,7 @@ sub merge
     my $server = bless { cfgDir => $dir, oldConfig => {} }, 'Servers::ftpd::vsftpd';
     $server->_mergeConfig();
 
-    tie my %config, 'iMSCP::Config', fileName => "$dir/vsftpd.data", readonly => 1;
+    tie my %config, 'ServerPlane::Config', fileName => "$dir/vsftpd.data", readonly => 1;
     [ @config{qw/ FTPD_BANNER MAX_PER_IP /}, $server->{'oldConfig'}->{'FTPD_BANNER'} ];
 }
 

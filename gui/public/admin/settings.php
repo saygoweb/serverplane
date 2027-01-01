@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Application;
-use iMSCP\Config\DbConfig;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Application;
+use ServerPlane\Config\DbConfig;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);
@@ -112,7 +112,7 @@ if (!empty($_POST)) {
         $domainRowsPerPage = 1;
     } else {
         /** @var Application $app */
-        $app = Registry::get('iMSCP_Application');
+        $app = Registry::get('ServerPlane_Application');
         $dbCfg = $app->getDbConfig();
 
         $dbCfg['CHECK_FOR_UPDATES'] = $checkForUpdate;

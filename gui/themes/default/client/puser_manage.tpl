@@ -1,7 +1,7 @@
 
 <script>
     function action_delete(url, subject) {
-        return jQuery.imscp.confirm(sprintf("{TR_MESSAGE_DELETE}", subject), function(ret) {
+        return jQuery.serverplane.confirm(sprintf("{TR_MESSAGE_DELETE}", subject), function(ret) {
             if(ret) {
                 window.location.href = url;
             }

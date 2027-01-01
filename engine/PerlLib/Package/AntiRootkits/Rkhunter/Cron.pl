@@ -21,12 +21,12 @@ use strict;
 use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../../../../PerlLib", "$FindBin::Bin/../../../../PerlVendor";
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/ debug newDebug setDebug setVerbose /;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::ProgramFinder;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ debug newDebug setDebug setVerbose /;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::ProgramFinder;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH /} = (
@@ -40,20 +40,20 @@ newDebug( 'imscp-rkhunter-cron.log' );
 setDebug( TRUE );
 setVerbose( TRUE );
 
-iMSCP::Bootstrapper->getInstance()->boot( {
+ServerPlane::Bootstrapper->getInstance()->boot( {
     nolock          => TRUE,
     nokeys          => TRUE,
     nodatabase      => TRUE,
     config_readonly => TRUE
 } );
 
-exit unless iMSCP::ProgramFinder::find(
+exit unless ServerPlane::ProgramFinder::find(
     'rkhunter'
-) && iMSCP::Bootstrapper->getInstance()->lock(
+) && ServerPlane::Bootstrapper->getInstance()->lock(
     '/var/lock/imscp-rkhunter-cron.lock', 'nowait'
 );
 
-my $logFile = $::imscpConfig{'RKHUNTER_LOG'} || '/var/log/rkhunter.log';
+my $logFile = $::serverplaneConfig{'RKHUNTER_LOG'} || '/var/log/rkhunter.log';
 
 execute(
     [ '/usr/bin/rkhunter', '--cronjob', '--logfile', $logFile ],
@@ -65,7 +65,7 @@ debug( $stderr ) if length $stderr;
 
 exit 0 unless -f $logFile;
 
-my $file = iMSCP::File->new( filename => $logFile );
-my $rs = $file->owner( $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'IMSCP_GROUP'} );
+my $file = ServerPlane::File->new( filename => $logFile );
+my $rs = $file->owner( $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'IMSCP_GROUP'} );
 $rs ||= $file->mode( 0640 );
 exit $rs;

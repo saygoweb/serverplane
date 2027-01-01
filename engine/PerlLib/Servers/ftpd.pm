@@ -52,18 +52,18 @@ sub factory
     return $instance if defined $instance;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'FTPD_PACKAGE' ) : $::imscpConfig{'FTPD_PACKAGE'};
+        ? ::setupGetQuestion( 'FTPD_PACKAGE' ) : $::serverplaneConfig{'FTPD_PACKAGE'};
 
-    if ( %::imscpOldConfig
-        && exists $::imscpOldConfig{'FTPD_PACKAGE'}
-        && $::imscpOldConfig{'FTPD_PACKAGE'} ne ''
-        && $::imscpOldConfig{'FTPD_PACKAGE'} ne $package
+    if ( %::serverplaneOldConfig
+        && exists $::serverplaneOldConfig{'FTPD_PACKAGE'}
+        && $::serverplaneOldConfig{'FTPD_PACKAGE'} ne ''
+        && $::serverplaneOldConfig{'FTPD_PACKAGE'} ne $package
     ) {
-        eval "require $::imscpOldConfig{'FTPD_PACKAGE'}";
+        eval "require $::serverplaneOldConfig{'FTPD_PACKAGE'}";
         die( $@ ) if $@;
 
-        my $rs = $::imscpOldConfig{'FTPD_PACKAGE'}->getInstance()->uninstall();
-        die( sprintf( "Couldn't uninstall the '%s' server", $::imscpOldConfig{'FTPD_PACKAGE'} )) if $rs;
+        my $rs = $::serverplaneOldConfig{'FTPD_PACKAGE'}->getInstance()->uninstall();
+        die( sprintf( "Couldn't uninstall the '%s' server", $::serverplaneOldConfig{'FTPD_PACKAGE'} )) if $rs;
     }
 
     eval "require $package";
@@ -98,7 +98,7 @@ sub can
     my ( undef, $method ) = @_;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'FTPD_PACKAGE' ) : $::imscpConfig{'FTPD_PACKAGE'};
+        ? ::setupGetQuestion( 'FTPD_PACKAGE' ) : $::serverplaneConfig{'FTPD_PACKAGE'};
     eval "require $package";
     die( $@ ) if $@;
     $package->can( $method );

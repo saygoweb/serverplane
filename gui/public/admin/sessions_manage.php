@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Authentication\AuthService;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Authentication\AuthService;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Kill user session
@@ -117,7 +117,7 @@ function client_generatePage(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

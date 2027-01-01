@@ -1,6 +1,6 @@
 <?php
 
-namespace iMSCP\Composer;
+namespace ServerPlane\Composer;
 
 use Composer\Composer;
 use Composer\IO\IOInterface;

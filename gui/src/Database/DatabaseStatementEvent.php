@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Database;
+namespace ServerPlane\Database;
 
 use PDOStatement;
 
 /**
  * Class DatabaseStatementEvent
- * @package iMSCP\Database
+ * @package ServerPlane\Database
  */
 class DatabaseStatementEvent extends DatabaseEvent
 {

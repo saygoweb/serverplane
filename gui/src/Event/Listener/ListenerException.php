@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event\Listener;
+namespace ServerPlane\Event\Listener;
 
-use iMSCP\Event\EventException;
+use ServerPlane\Event\EventException;
 
 /**
  * Class Exception
- * @package iMSCP\Event\Listener
+ * @package ServerPlane\Event\Listener
  */
 class ListenerException extends EventException
 {

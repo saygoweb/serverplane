@@ -27,10 +27,10 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Exception\Exception;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Exception\Exception;
 use PDO;
 
 /**

@@ -27,16 +27,16 @@ use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::po::courier::installer Servers::po::courier::uninstaller /;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
 use List::MoreUtils 'uniq';
 use Servers::mta;
 use Sort::Naturally;
@@ -55,7 +55,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -137,7 +137,7 @@ sub uninstall
     $rs ||= $self->{'events'}->trigger( 'afterPoUninstall', 'courier' );
     return $rs if $rs;
 
-    if ( iMSCP::Service->getInstance()->hasService(
+    if ( ServerPlane::Service->getInstance()->hasService(
         $self->{'config'}->{'AUTHDAEMON_SNAME'}
     ) ) {
         $self->{'restart'} = TRUE;
@@ -179,7 +179,7 @@ sub setEnginePermissions
     } );
     $rs ||= setRights( $self->{'config'}->{'QUOTA_WARN_MSG_PATH'}, {
         user  => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0640'
     } );
     return $rs if $rs;
@@ -221,19 +221,19 @@ sub addMail
     local $@;
     eval {
         for my $mailbox ( qw/ .Drafts .Junk .Sent .Trash / ) {
-            iMSCP::Dir->new( dirname => "$mailDir/$mailbox" )->make( {
+            ServerPlane::Dir->new( dirname => "$mailDir/$mailbox" )->make( {
                 user           => $mailUidName,
                 group          => $mailGidName,
                 mode           => 0750,
-                fixpermissions => iMSCP::Getopt->fixPermissions
+                fixpermissions => ServerPlane::Getopt->fixPermissions
             } );
 
             for my $dir ( qw/ cur new tmp / ) {
-                iMSCP::Dir->new( dirname => "$mailDir/$mailbox/$dir" )->make( {
+                ServerPlane::Dir->new( dirname => "$mailDir/$mailbox/$dir" )->make( {
                     user           => $mailUidName,
                     group          => $mailGidName,
                     mode           => 0750,
-                    fixpermissions => iMSCP::Getopt->fixPermissions
+                    fixpermissions => ServerPlane::Getopt->fixPermissions
                 } );
             }
         }
@@ -246,7 +246,7 @@ sub addMail
     my @subscribedFolders = qw/
         INBOX.Drafts INBOX.Junk INBOX.Sent INBOX.Trash
     /;
-    my $subscriptionsFile = iMSCP::File->new(
+    my $subscriptionsFile = ServerPlane::File->new(
         filename => "$mailDir/courierimapsubscribed"
     );
 
@@ -282,7 +282,7 @@ sub addMail
             error( $stderr || 'Unknown error' ) if $rs;
             return $rs if $rs;
 
-            my $file = iMSCP::File->new( filename => "$mailDir/maildirsize" );
+            my $file = ServerPlane::File->new( filename => "$mailDir/maildirsize" );
             $rs ||= $file->owner( $mailUidName, $mailGidName );
             $rs = $file->mode( 0640 );
             return $rs if $rs;
@@ -292,7 +292,7 @@ sub addMail
     }
 
     if ( -f "$mailDir/maildirsize" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$mailDir/maildirsize"
         )->delFile();
         return $rs if $rs;
@@ -318,7 +318,7 @@ sub start
 
     local $@;
     eval {
-        my $serviceMngr = iMSCP::Service->getInstance();
+        my $serviceMngr = ServerPlane::Service->getInstance();
 
         for my $service ( qw/
             AUTHDAEMON_SNAME
@@ -328,7 +328,7 @@ sub start
             $serviceMngr->start( $self->{'config'}->{$service} );
         }
 
-        if ( $::imscpConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
+        if ( $::serverplaneConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
             for my $service ( qw/
                 POPD_SSL_SNAME
                 IMAPD_SSL_SNAME
@@ -362,7 +362,7 @@ sub stop
 
     local $@;
     eval {
-        my $serviceMngr = iMSCP::Service->getInstance();
+        my $serviceMngr = ServerPlane::Service->getInstance();
         for my $service ( qw/
             AUTHDAEMON_SNAME
             POPD_SNAME
@@ -399,11 +399,11 @@ sub restart
     local $@;
     eval {
         my @toRestartServices = qw/ AUTHDAEMON_SNAME POPD_SNAME IMAPD_SNAME /;
-        if ( $::imscpConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
+        if ( $::serverplaneConfig{'SERVICES_SSL_ENABLED'} eq 'yes' ) {
             push @toRestartServices, 'POPD_SSL_SNAME', 'IMAPD_SSL_SNAME';
         }
 
-        my $serviceMngr = iMSCP::Service->getInstance();
+        my $serviceMngr = ServerPlane::Service->getInstance();
         for my $service ( @toRestartServices ) {
             $serviceMngr->restart( $self->{'config'}->{$service} );
         }
@@ -431,13 +431,13 @@ sub getTraffic
 {
     my ( $self, $trafficDb, $logFile, $trafficIndexDb ) = @_;
 
-    $logFile ||= "$::imscpConfig{'TRAFF_LOG_DIR'}/$::imscpConfig{'MAIL_TRAFF_LOG'}";
+    $logFile ||= "$::serverplaneConfig{'TRAFF_LOG_DIR'}/$::serverplaneConfig{'MAIL_TRAFF_LOG'}";
 
     if ( -f -s $logFile ) {
         # We use an index database file to keep trace of the last processed log
         $trafficIndexDb or tie %{ $trafficIndexDb },
-            'iMSCP::Config',
-            fileName => "$::imscpConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
+            'ServerPlane::Config',
+            fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
             nodie    => TRUE;
 
         my ( $idx, $idxContent ) = (
@@ -447,7 +447,7 @@ sub getTraffic
 
         # Create a snapshot of current log file state
         my $snapshotFH = File::Temp->new();
-        iMSCP::File->new(
+        ServerPlane::File->new(
             filename => $logFile
         )->copyFile(
             $snapshotFH->filename(), { preserve => 'no' }
@@ -551,12 +551,12 @@ sub _init
     $self->{'forceMailboxesQuotaRecalc'} = FALSE;
     $self->{'execMode'} = ( defined $::execmode && $::execmode eq 'setup' )
         ? 'setup' : 'backend';
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'mta'} = Servers::mta->factory();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/courier";
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/courier";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/courier.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/courier.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -576,9 +576,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/courier.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/courier.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/courier.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -594,7 +594,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/courier.data.dist"
     )->moveFile(
         "$self->{'cfgDir'}/courier.data"

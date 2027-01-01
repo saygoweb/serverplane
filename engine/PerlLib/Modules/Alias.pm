@@ -25,8 +25,8 @@ package Modules::Alias;
 use strict;
 use warnings;
 use File::Spec;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
 use Net::LibIDN 'idn_to_unicode';
 use Servers::httpd;
 use parent 'Modules::Abstract';
@@ -268,9 +268,9 @@ sub _getData
 
     $self->{'_data'} = do {
         my $httpd = Servers::httpd->factory();
-        my $groupName = my $userName = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
-        my $homeDir = File::Spec->canonpath( "$::imscpConfig{'USER_WEB_DIR'}/$self->{'user_home'}" );
+        my $groupName = my $userName = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
+        my $homeDir = File::Spec->canonpath( "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'user_home'}" );
         my $webDir = File::Spec->canonpath( "$homeDir/$self->{'alias_mount'}" );
         my $documentRoot = File::Spec->canonpath( "$webDir/$self->{'alias_document_root'}" );
         my $confLevel = $httpd->{'phpConfig'}->{'PHP_CONFIG_LEVEL'} eq 'per_user' ? 'dmn' : 'als';
@@ -279,7 +279,7 @@ sub _getData
             ( $confLevel eq 'dmn' ? $self->{'domain_id'} : $self->{'alias_id'} ), $confLevel
         ) || {};
 
-        my $haveCert = defined $self->{'certificate'} && -f "$::imscpConfig{'GUI_ROOT_DIR'}/data/certs/$self->{'alias_name'}.pem";
+        my $haveCert = defined $self->{'certificate'} && -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs/$self->{'alias_name'}.pem";
         my $allowHSTS = $haveCert && $self->{'allow_hsts'} eq 'on';
         my $hstsMaxAge = $allowHSTS ? $self->{'hsts_max_age'} : 0;
         my $hstsIncludeSubDomains =
@@ -290,9 +290,9 @@ sub _getData
         {
             ACTION                  => $action,
             STATUS                  => $self->{'alias_status'},
-            BASE_SERVER_VHOST       => $::imscpConfig{'BASE_SERVER_VHOST'},
-            BASE_SERVER_IP          => $::imscpConfig{'BASE_SERVER_IP'},
-            BASE_SERVER_PUBLIC_IP   => $::imscpConfig{'BASE_SERVER_PUBLIC_IP'},
+            BASE_SERVER_VHOST       => $::serverplaneConfig{'BASE_SERVER_VHOST'},
+            BASE_SERVER_IP          => $::serverplaneConfig{'BASE_SERVER_IP'},
+            BASE_SERVER_PUBLIC_IP   => $::serverplaneConfig{'BASE_SERVER_PUBLIC_IP'},
             DOMAIN_ADMIN_ID         => $self->{'domain_admin_id'},
             DOMAIN_ID               => $self->{'alias_id'},
             DOMAIN_NAME             => $self->{'alias_name'},
@@ -307,7 +307,7 @@ sub _getData
             DOCUMENT_ROOT           => $documentRoot,
             SHARED_MOUNT_POINT      => $self->_sharedMountPoint(),
             PEAR_DIR                => $httpd->{'phpConfig'}->{'PHP_PEAR_DIR'},
-            TIMEZONE                => $::imscpConfig{'TIMEZONE'},
+            TIMEZONE                => $::serverplaneConfig{'TIMEZONE'},
             USER                    => $userName,
             GROUP                   => $groupName,
             PHP_SUPPORT             => $self->{'domain_php'},

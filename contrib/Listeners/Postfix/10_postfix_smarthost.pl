@@ -23,8 +23,8 @@ package Listener::Postfix::Smarthost;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::File;
+use ServerPlane::EventManager;
+use ServerPlane::File;
 use Servers::mta;
 
 #
@@ -43,7 +43,7 @@ my $SASL_PASSWD_MAP_PATH = '/etc/postfix/relay_passwd';
 
 # Add the libsasl2-modules distribution package to the list of distribution
 # packages to install
-iMSCP::EventManager->getInstance()->registerOne(
+ServerPlane::EventManager->getInstance()->registerOne(
     'beforeInstallPackages',
     sub {
         push @{ $_[0] }, 'libsasl2-modules';
@@ -52,7 +52,7 @@ iMSCP::EventManager->getInstance()->registerOne(
 );
 
 # We must prevent uninstallation of the libsasl2-modules distribution package
-iMSCP::EventManager->getInstance()->registerOne(
+ServerPlane::EventManager->getInstance()->registerOne(
     'beforeUninstallPackages',
     sub {
         @{ $_[0] } = grep { $_ ne 'libsasl2-modules' } @{ $_[0] };
@@ -60,7 +60,7 @@ iMSCP::EventManager->getInstance()->registerOne(
     }
 );
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {

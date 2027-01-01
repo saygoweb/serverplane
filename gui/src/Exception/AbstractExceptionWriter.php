@@ -26,11 +26,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
 /**
  * Class AbstractExceptionWriter
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 abstract class AbstractExceptionWriter
 {

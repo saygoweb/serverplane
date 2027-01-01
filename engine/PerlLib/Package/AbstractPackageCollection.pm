@@ -27,12 +27,12 @@ use strict;
 use warnings;
 use Array::Utils qw/ array_diff array_minus intersect /;
 use File::Basename 'dirname';
-use iMSCP::Boolean;
-use iMSCP::Debug 'error';
-use iMSCP::Dialog;
-use iMSCP::Dir;
-use iMSCP::Execute 'execute';
-use iMSCP::Getopt;
+use ServerPlane::Boolean;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dialog;
+use ServerPlane::Dir;
+use ServerPlane::Execute 'execute';
+use ServerPlane::Getopt;
 use parent 'Common::SingletonClass';
 use subs qw/
     registerSetupListeners
@@ -83,7 +83,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -169,13 +169,13 @@ sub preinstall
             return $rs if $rs;
         }
 
-        unless ( iMSCP::Getopt->skipDistPackages ) {
+        unless ( ServerPlane::Getopt->skipDistPackages ) {
             ( my $sub = $packageInstance->can( 'getDistributionPackages' ) ) or next;
             push @distributionPackages, $sub->( $packageInstance );
         }
     }
 
-    return 0 if iMSCP::Getopt->skipDistPackages;
+    return 0 if ServerPlane::Getopt->skipDistPackages;
 
     $self->_installDistributionPackages( @distributionPackages );
 }
@@ -253,7 +253,7 @@ sub AUTOLOAD
     my $self = shift;
     ( my $method = our $AUTOLOAD ) =~ s/.*:://;
 
-    for my $package ( split ',', $::imscpConfig{ $self->getConfVarname() } ) {
+    for my $package ( split ',', $::serverplaneConfig{ $self->getConfVarname() } ) {
         next if $package eq 'No';
 
         local $@;
@@ -288,7 +288,7 @@ sub _init
     my ( $self ) = @_;
 
     @{ $self->{'PACKAGES'} } = (
-        iMSCP::Dir->new( dirname => "@{ [ dirname __FILE__ ] }/@{ [ ( ref $self ) =~ s/.*:://r ] }" )->getDirs()
+        ServerPlane::Dir->new( dirname => "@{ [ dirname __FILE__ ] }/@{ [ ( ref $self ) =~ s/.*:://r ] }" )->getDirs()
     );
     $self;
 }
@@ -297,7 +297,7 @@ sub _init
 
  Dialog for packages
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -315,7 +315,7 @@ sub _dialogForPackages
     FIRST_DIALOG:
 
     if ( $dialog->executeRetval == 30
-        || grep ( $_ eq iMSCP::Getopt->reconfigure, $self->getOptName(), 'addons', 'all' )
+        || grep ( $_ eq ServerPlane::Getopt->reconfigure, $self->getOptName(), 'addons', 'all' )
         || !@selectedPackages
         || array_minus( @selectedPackages, @availablePackages )
     ) {
@@ -366,7 +366,7 @@ sub _installDistributionPackages
 
     return unless @packages;
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
     local $ENV{'UCF_FORCE_CONFFNEW'} = TRUE;
     local $ENV{'UCF_FORCE_CONFFMISS'} = TRUE;
@@ -375,7 +375,7 @@ sub _installDistributionPackages
     my $stdout;
     my $rs = execute(
         [
-            ( !iMSCP::Getopt->noprompt
+            ( !ServerPlane::Getopt->noprompt
                 ? ( 'debconf-apt-progress', '--logstderr', '--' ) : ()
             ),
             '/usr/bin/apt-get',
@@ -391,8 +391,8 @@ sub _installDistributionPackages
             ),
             'install', @packages
         ],
-        ( iMSCP::Getopt->noprompt
-            && !iMSCP::Getopt->verbose ? \$stdout : undef
+        ( ServerPlane::Getopt->noprompt
+            && !ServerPlane::Getopt->verbose ? \$stdout : undef
         ),
         \my $stderr
     );
@@ -422,14 +422,14 @@ sub _purgeDistributionPackages
     @packages = split /\n/, $stdout;
     return 0 unless @packages;
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
     $rs = execute(
         [
-            ( !iMSCP::Getopt->noprompt ? ( 'debconf-apt-progress', '--logstderr', '--' ) : () ),
+            ( !ServerPlane::Getopt->noprompt ? ( 'debconf-apt-progress', '--logstderr', '--' ) : () ),
             '/usr/bin/apt-get', '--assume-yes', '--auto-remove', '--purge', '--no-install-recommends', 'remove', @packages
         ],
-        ( iMSCP::Getopt->noprompt && !iMSCP::Getopt->verbose ? \$stdout : undef ),
+        ( ServerPlane::Getopt->noprompt && !ServerPlane::Getopt->verbose ? \$stdout : undef ),
         \my $stderr
     );
     error( sprintf( "Couldn't purge packages: %s", $stderr || 'Unknown error' )) if $rs;

@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Tells whether or not the status of the given domain
@@ -352,7 +352,7 @@ function generatePage(TemplateEngine $tpl, PhpEditor $phpini, FileConfig $config
     ]);
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

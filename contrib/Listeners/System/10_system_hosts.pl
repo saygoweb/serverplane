@@ -23,8 +23,8 @@ package Listener::System::Hosts;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::File;
+use ServerPlane::EventManager;
+use ServerPlane::File;
 
 #
 ## Configuration variables
@@ -45,13 +45,13 @@ my @HOST_ENTRIES = (
 #
 
 # Listener responsible to add host entries in the system hosts file, once it was built by i-MSCP
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterSetupServerHostname',
     sub
     {
         return 0 unless -f $HOST_FILE_PATH;
 
-        my $file = iMSCP::File->new( filename => $HOST_FILE_PATH );
+        my $file = ServerPlane::File->new( filename => $HOST_FILE_PATH );
         return 1 unless defined( my $fileContent = $file->get());
 
         $file->set( $fileContent . ( join "\n", @HOST_ENTRIES ) . "\n" );

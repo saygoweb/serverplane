@@ -32,13 +32,13 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug;
-use iMSCP::Getopt;
-use iMSCP::Rights;
-use iMSCP::Servers;
-use iMSCP::Packages;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug;
+use ServerPlane::Getopt;
+use ServerPlane::Rights;
+use ServerPlane::Servers;
+use ServerPlane::Packages;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH /} = (
@@ -51,7 +51,7 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 newDebug( 'imscp-set-engine-permissions.log' );
 
 $::execmode = 'backend';
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
 Set ServerPlane engine permissions.
 
@@ -61,14 +61,14 @@ OPTIONS:
  -v,    --verbose         Enable verbose mode.
  -x,    --fix-permissions Fix permissions recursively.},
     'setup|s'           => sub { $::execmode = 'setup'; },
-    'debug|d'           => \&iMSCP::Getopt::debug,
-    'verbose|v'         => \&iMSCP::Getopt::verbose,
-    'fix-permissions|x' => \&iMSCP::Getopt::fixPermissions
+    'debug|d'           => \&ServerPlane::Getopt::debug,
+    'verbose|v'         => \&ServerPlane::Getopt::verbose,
+    'fix-permissions|x' => \&ServerPlane::Getopt::fixPermissions
 );
 
-setVerbose( iMSCP::Getopt->verbose );
+setVerbose( ServerPlane::Getopt->verbose );
 
-my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
 exit unless $bootstrapper->lock( '/var/lock/imscp-set-engine-permissions.lock', 'nowait' );
 
 $bootstrapper->boot( {
@@ -82,12 +82,12 @@ $bootstrapper->boot( {
 my $rs = 0;
 my @items = ();
 
-for my $server( iMSCP::Servers->getInstance()->getList() ) {
+for my $server( ServerPlane::Servers->getInstance()->getList() ) {
     ( my $sub = $server->can( 'setEnginePermissions' ) ) or next;
     push @items, [ $server, sub { $sub->( $server->factory()); } ];
 }
 
-for my $package( iMSCP::Packages->getInstance()->getList() ) {
+for my $package( ServerPlane::Packages->getInstance()->getList() ) {
     ( my $sub = $package->can( 'setEnginePermissions' ) ) or next;
     push @items, [ $package, sub { $sub->( $package->getInstance()); } ];
 }
@@ -98,11 +98,11 @@ my $count = 1;
 debug( 'Setting base (engine) permissions' );
 printf( "Setting base (engine) permissions\t%s\t%s\n", $totalItems, $count ) if $::execmode eq 'setup';
 
-my $rootUName = $::imscpConfig{'ROOT_USER'};
-my $rootGName = $::imscpConfig{'ROOT_GROUP'};
-my $imscpGName = $::imscpConfig{'IMSCP_GROUP'};
-my $confDir = $::imscpConfig{'CONF_DIR'};
-my $rootDir = $::imscpConfig{'ROOT_DIR'};
+my $rootUName = $::serverplaneConfig{'ROOT_USER'};
+my $rootGName = $::serverplaneConfig{'ROOT_GROUP'};
+my $imscpGName = $::serverplaneConfig{'IMSCP_GROUP'};
+my $confDir = $::serverplaneConfig{'CONF_DIR'};
+my $rootDir = $::serverplaneConfig{'ROOT_DIR'};
 
 # e.g: /etc/imscp
 $rs = setRights(
@@ -145,13 +145,13 @@ $rs |= setRights(
     }
 );
 # e.g: /var/www/virtual
-$rs |= setRights( $::imscpConfig{'USER_WEB_DIR'}, {
+$rs |= setRights( $::serverplaneConfig{'USER_WEB_DIR'}, {
     user  => $rootUName,
     group => $rootGName,
     mode  => '0755'
 } );
 # e.g: /var/log/imscp
-$rs |= setRights( $::imscpConfig{'LOG_DIR'}, {
+$rs |= setRights( $::serverplaneConfig{'LOG_DIR'}, {
     user  => $rootUName,
     group => $imscpGName,
     mode  => '0750'

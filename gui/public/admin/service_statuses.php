@@ -25,11 +25,11 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Services;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Services;
+use ServerPlane\TemplateEngine;
 
 /**
  * Generate page
@@ -69,7 +69,7 @@ function generatePage(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

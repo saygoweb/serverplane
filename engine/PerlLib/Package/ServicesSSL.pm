@@ -25,11 +25,11 @@ package Package::ServicesSSL;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug 'getMessageByType';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::OpenSSL;
+use ServerPlane::Boolean;
+use ServerPlane::Debug 'getMessageByType';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::OpenSSL;
 use Net::LibIDN 'idn_to_unicode';
 use parent 'Common::SingletonClass';
 
@@ -58,7 +58,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -89,9 +89,9 @@ sub preinstall
     # SSL is disabled. We need remove the SSL certificate if any and
     # return early
     if ( $sslEnabled eq 'no' ) {
-        if ( -f "$::imscpConfig{'CONF_DIR'}/imscp_services.pem" ) {
-            return iMSCP::File->new(
-                filename => "$::imscpConfig{'CONF_DIR'}/imscp_services.pem"
+        if ( -f "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ) {
+            return ServerPlane::File->new(
+                filename => "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
             )->delFile();
         }
 
@@ -106,8 +106,8 @@ sub preinstall
     # If no SSL certificate has been provided, we need generate a self-signed
     # SSL certificate
     if ( ::setupGetQuestion( 'SERVICES_SSL_SELFSIGNED_CERTIFICATE' ) eq 'yes' ) {
-        return iMSCP::OpenSSL->new(
-            certificate_chains_storage_dir => $::imscpConfig{'CONF_DIR'},
+        return ServerPlane::OpenSSL->new(
+            certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
             certificate_chain_name         => 'imscp_services'
         )->createSelfSignedCertificate( {
             common_name => ::setupGetQuestion( 'SERVER_HOSTNAME' ),
@@ -115,8 +115,8 @@ sub preinstall
         } ) ? 0 : 1;
     }
 
-    iMSCP::OpenSSL->new(
-        certificate_chains_storage_dir => $::imscpConfig{'CONF_DIR'},
+    ServerPlane::OpenSSL->new(
+        certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
         certificate_chain_name         => 'imscp_services',
         private_key_container_path     =>
             ::setupGetQuestion( 'SERVICES_SSL_PRIVATE_KEY_PATH' ),
@@ -139,7 +139,7 @@ sub preinstall
 
  Dialog for services (FTP, IMAP/POP, SMTP) SSL
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
 
 =cut
@@ -157,29 +157,29 @@ sub _dialogForServicesSSL
     );
     my $pkPath = ::setupGetQuestion(
         'SERVICES_SSL_PRIVATE_KEY_PATH',
-        iMSCP::Getopt->preseed
+        ServerPlane::Getopt->preseed
             ? ''
-            : "$::imscpConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
     );
     my $passphrase = ::setupGetQuestion(
         'SERVICES_SSL_PRIVATE_KEY_PASSPHRASE'
     );
     my $crtPath = ::setupGetQuestion(
         'SERVICES_SSL_CERTIFICATE_PATH',
-        iMSCP::Getopt->preseed
+        ServerPlane::Getopt->preseed
             ? ''
-            : "$::imscpConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
     );
     my $caPath = ::setupGetQuestion(
         'SERVICES_SSL_CA_BUNDLE_PATH',
-        iMSCP::Getopt->preseed
+        ServerPlane::Getopt->preseed
             ? ''
-            : "$::imscpConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
     );
-    my $openSSL = iMSCP::OpenSSL->new();
+    my $openSSL = ServerPlane::OpenSSL->new();
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ services_ssl ssl all / ) ) {
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ services_ssl ssl all / ) ) {
         goto CHECK_SSL_CHAIN if $ssl eq 'yes';
         return 20 if $ssl eq 'no';
     }

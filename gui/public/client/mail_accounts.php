@@ -25,11 +25,11 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Get count of default mail accounts
@@ -377,7 +377,7 @@ function generatePage($tpl)
     set_page_message(tr('Mail accounts list is empty.'), 'static_info');
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

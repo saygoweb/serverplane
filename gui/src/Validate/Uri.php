@@ -20,16 +20,16 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Validate;
+namespace ServerPlane\Validate;
 
-use iMSCP\Uri\UriRedirect;
+use ServerPlane\Uri\UriRedirect;
 use Zend_Exception;
 use Zend_Uri;
 use Zend_Validate_Abstract;
 
 /**
  * Class Uri
- * @package iMSCP\Validate
+ * @package ServerPlane\Validate
  */
 class Uri extends Zend_Validate_Abstract
 {

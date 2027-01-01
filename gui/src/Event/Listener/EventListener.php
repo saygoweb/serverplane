@@ -26,14 +26,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event\Listener;
+namespace ServerPlane\Event\Listener;
 
 use ReflectionClass;
 use ReflectionException;
 
 /**
  * Class EventListener
- * @package iMSCP\Event\Listener
+ * @package ServerPlane\Event\Listener
  */
 class EventListener
 {

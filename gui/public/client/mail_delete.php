@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 
 /**
  * Schedule deletion of the given mail account
@@ -125,7 +125,7 @@ function deleteMailAccount($mailId, $domainId, FileConfig $config, FileConfig $m
     $nbDeletedMails++;
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

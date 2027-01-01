@@ -27,15 +27,15 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
-use iMSCP\Event\EventManager;
-use iMSCP\Event\EventManagerInterface;
+use ServerPlane\Event\EventManager;
+use ServerPlane\Event\EventManagerInterface;
 use Throwable;
 
 /**
  * Class ExceptionHandler
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class ExceptionHandler
 {
@@ -46,8 +46,8 @@ class ExceptionHandler
      * @var array Exception writers class names
      */
     protected $writers = [
-        'iMSCP\\Exception\\BrowserExceptionWriter',
-        'iMSCP\\Exception\\MailExceptionWriter'
+        'ServerPlane\\Exception\\BrowserExceptionWriter',
+        'ServerPlane\\Exception\\MailExceptionWriter'
     ];
 
     /**

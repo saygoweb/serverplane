@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
-use iMSCP\VirtualFileSystem;
+use ServerPlane\Crypt;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\VirtualFileSystem;
 
 /**
  * Update Ftp account
@@ -155,7 +155,7 @@ function generatePage(TemplateEngine $tpl, $ftpUserId)
 }
 
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

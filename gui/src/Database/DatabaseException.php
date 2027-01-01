@@ -26,14 +26,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Database;
+namespace ServerPlane\Database;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 use Throwable;
 
 /**
  * Class DatabaseException
- * @package iMSCP\Database
+ * @package ServerPlane\Database
  */
 class DatabaseException extends Exception
 {

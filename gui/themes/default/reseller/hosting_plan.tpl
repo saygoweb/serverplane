@@ -1,7 +1,7 @@
 <!-- BDP: hosting_plans -->
 <script>
     function action_delete(link) {
-        return jQuery.imscp.confirmOnclick(link, imscp_i18n.core.hp_delete_confirmation);
+        return jQuery.serverplane.confirmOnclick(link, serverplane_i18n.core.hp_delete_confirmation);
     }
 </script>
 <table>

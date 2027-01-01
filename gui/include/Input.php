@@ -24,11 +24,11 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 use Zend\Escaper\Escaper;
-use iMSCP\Validate\CommonValidation as CommonValidation;
+use ServerPlane\Validate\CommonValidation as CommonValidation;
 
 global $ESCAPER;
 $ESCAPER = new Escaper('UTF-8');

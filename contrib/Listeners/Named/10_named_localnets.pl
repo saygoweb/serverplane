@@ -23,9 +23,9 @@ package Listener::Bind9::Localnets;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeNamedBuildConf',
     sub
     {

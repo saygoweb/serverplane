@@ -20,11 +20,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
 /**
  * Class PluginActionStoppedException
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class PluginActionStoppedException extends PluginException
 {

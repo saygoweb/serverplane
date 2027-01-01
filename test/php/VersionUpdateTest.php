@@ -1,6 +1,6 @@
 <?php
 
-use iMSCP\Update\VersionUpdate;
+use ServerPlane\Update\VersionUpdate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -129,11 +129,11 @@ final class VersionUpdateTest extends TestCase
     public function testIsAvailableUpdate(string $tag, string $installed, bool $expected): void
     {
         // The real registry needs Zend, which these tests do not load
-        class_exists('iMSCP\\Registry', false) || eval(
-            'namespace iMSCP; class Registry { public static $config;'
+        class_exists('ServerPlane\\Registry', false) || eval(
+            'namespace ServerPlane; class Registry { public static $config;'
             . ' public static function get($index) { return self::$config; } }'
         );
-        \iMSCP\Registry::$config = ['Version' => $installed];
+        \ServerPlane\Registry::$config = ['Version' => $installed];
         file_put_contents($this->cacheFile, json_encode(['tag_name' => $tag]));
 
         $this->assertSame($expected, VersionUpdate::getInstance()->isAvailableUpdate());

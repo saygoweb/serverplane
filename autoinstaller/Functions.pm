@@ -25,24 +25,24 @@ package autoinstaller::Functions;
 
 use strict;
 use warnings;
-use autouse 'iMSCP::Stepper' => qw/ step /;
+use autouse 'ServerPlane::Stepper' => qw/ step /;
 use Digest::SHA;
 use File::Basename qw/ dirname fileparse /;
 use File::Find 'find';
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Config;
-use iMSCP::Cwd '$CWD';
-use iMSCP::Debug qw/ debug error output /;
-use iMSCP::Dialog;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::LsbRelease;
-use iMSCP::Umask '$UMASK';
-use iMSCP::Rights 'setRights';
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Config;
+use ServerPlane::Cwd '$CWD';
+use ServerPlane::Debug qw/ debug error output /;
+use ServerPlane::Dialog;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::LsbRelease;
+use ServerPlane::Umask '$UMASK';
+use ServerPlane::Rights 'setRights';
 use version;
 use parent 'Exporter';
 
@@ -69,59 +69,59 @@ our @EXPORT_OK = qw/
 
 sub loadConfig
 {
-    my $lsb = iMSCP::LsbRelease->getInstance();
+    my $lsb = ServerPlane::LsbRelease->getInstance();
     my $distConf = "$FindBin::Bin/configs/" . lc( $lsb->getId( TRUE ))
         . '/default/imscp.conf';
     my $defaultConf = "$FindBin::Bin/configs/debian/default/imscp.conf";
     my $newConf = -f $distConf ? $distConf : $defaultConf;
 
     # Load new configuration
-    tie %::imscpConfig, 'iMSCP::Config',
+    tie %::serverplaneConfig, 'ServerPlane::Config',
         fileName  => $newConf,
         readonly  => TRUE,
         temporary => TRUE;
 
     # Load old configuration
-    if ( -f "$::imscpConfig{'CONF_DIR'}/imscpOld.conf" ) {
+    if ( -f "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf" ) {
         # Recovering following an installation or upgrade failure
-        tie %::imscpOldConfig,
-            'iMSCP::Config',
-            fileName  => "$::imscpConfig{'CONF_DIR'}/imscpOld.conf",
+        tie %::serverplaneOldConfig,
+            'ServerPlane::Config',
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf",
             readonly  => TRUE,
             temporary => TRUE;
-    } elsif ( -f "$::imscpConfig{'CONF_DIR'}/imscp.conf" ) {
+    } elsif ( -f "$::serverplaneConfig{'CONF_DIR'}/imscp.conf" ) {
         # Upgrade case
-        tie %::imscpOldConfig,
-            'iMSCP::Config',
-            fileName  => "$::imscpConfig{'CONF_DIR'}/imscp.conf",
+        tie %::serverplaneOldConfig,
+            'ServerPlane::Config',
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscp.conf",
             readonly  => TRUE,
             temporary => TRUE;
     } else { # Fresh installation case
-        %::imscpOldConfig = %::imscpConfig;
+        %::serverplaneOldConfig = %::serverplaneConfig;
     }
 
-    if ( tied( %::imscpOldConfig ) ) {
+    if ( tied( %::serverplaneOldConfig ) ) {
         debug( 'Merging old configuration with new configuration...' );
         # Merge old configuration in new configuration, excluding upstream defined values
-        while ( my ( $key, $value ) = each( %::imscpOldConfig ) ) {
-            next unless exists $::imscpConfig{$key};
+        while ( my ( $key, $value ) = each( %::serverplaneOldConfig ) ) {
+            next unless exists $::serverplaneConfig{$key};
             next if $key =~ /^(?:Build|Version|PluginApi|THEME_ASSETS_VERSION|COMPOSER_VERSION)$/;
-            $::imscpConfig{$key} = $value;
+            $::serverplaneConfig{$key} = $value;
         }
 
         # Make sure that all configuration parameters exist
-        while ( my ( $param, $value ) = each( %::imscpConfig ) ) {
-            next if exists $::imscpOldConfig{$param};
-            $::imscpOldConfig{$param} = $value;
+        while ( my ( $param, $value ) = each( %::serverplaneConfig ) ) {
+            next if exists $::serverplaneOldConfig{$param};
+            $::serverplaneOldConfig{$param} = $value;
         }
     }
 
     # Version and build of the Git checkout or release archive the installer runs from, when it is one
     my @gitVersion = getGitVersion( $FindBin::Bin );
-    @{main::imscpConfig}{qw/ Version Build /} = @gitVersion if @gitVersion;
+    @{main::serverplaneConfig}{qw/ Version Build /} = @gitVersion if @gitVersion;
 
     # Set system based values
-    @{main::imscpConfig}{qw/ DISTRO_ID DISTRO_CODENAME DISTRO_RELEASE /} = (
+    @{main::serverplaneConfig}{qw/ DISTRO_ID DISTRO_CODENAME DISTRO_RELEASE /} = (
         lc $lsb->getId( TRUE ), lc $lsb->getCodename( TRUE ),
         $lsb->getRelease( TRUE, TRUE )
     );
@@ -191,7 +191,7 @@ sub install
 {
     #@type autoinstaller::Adapter::AbstractAdapter
     my $distAdapter = eval {
-        my $distID = ucfirst $::imscpConfig{'DISTRO_ID'};
+        my $distID = ucfirst $::serverplaneConfig{'DISTRO_ID'};
         my $file = "$FindBin::Bin/autoinstaller/Adapter/${distID}Adapter.pm";
         my $distAdapter = "autoinstaller::Adapter::${distID}Adapter";
         require $file;
@@ -207,9 +207,9 @@ sub install
     my $rs = $distAdapter->preinstall();
     return $rs if $rs;
 
-    iMSCP::Requirements->new()->all();
+    ServerPlane::Requirements->new()->all();
 
-    my $events = iMSCP::EventManager->getInstance();
+    my $events = ServerPlane::EventManager->getInstance();
     $rs = $events->trigger( 'beforeInstall' );
     $rs ||= $distAdapter->install();
     $rs ||= $events->trigger( 'afterInstall' );
@@ -221,12 +221,12 @@ sub install
     require Net::LibIDN;
     Net::LibIDN->import( 'idn_to_unicode' );
 
-    if ( iMSCP::Getopt->noprompt ) {
-        if ( iMSCP::Getopt->verbose ) {
+    if ( ServerPlane::Getopt->noprompt ) {
+        if ( ServerPlane::Getopt->verbose ) {
             print output( 'ServerPlane has been successfully installed/updated.', 'ok' );
         }
     } else {
-        my $dialog = iMSCP::Dialog->getInstance();
+        my $dialog = ServerPlane::Dialog->getInstance();
 
         # Disable backup feature for last dialog
         $dialog->backup( FALSE );
@@ -260,7 +260,7 @@ EOF
 
  Show welcome dialog
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back), 50 (Abort)
 
 =cut
@@ -269,7 +269,7 @@ sub showWelcomeDialog
 {
     my ( $dialog ) = @_;
 
-    return 20 if iMSCP::Getopt->noprompt;
+    return 20 if ServerPlane::Getopt->noprompt;
 
     # Override default button labels
     local @{ $dialog->{'_opts'} }{
@@ -279,7 +279,7 @@ sub showWelcomeDialog
     } = qw/ Continue Abort /;
 
     exit 50 if $dialog->boolean( <<"EOF" );
-Welcome to the \\Z1\\ZbServerPlane $::imscpConfig{'Version'}\\Zn installer.
+Welcome to the \\Z1\\ZbServerPlane $::serverplaneConfig{'Version'}\\Zn installer.
 
 ServerPlane is an open source control panel for shared hosting environments management on Linux servers. It comes with a large choice of modules for various services such as Apache2, ProFTPd, Dovecot, Courier, Bind9, and can be easily extended through plugins, or listener files using its events-based API.
 
@@ -306,7 +306,7 @@ sub showGitVersionWarnDialog
 {
     my ( $dialog ) = @_;
 
-    return 20 if iMSCP::Getopt->noprompt || index( lc $::imscpConfig{'Version'}, 'git' ) == -1;
+    return 20 if ServerPlane::Getopt->noprompt || index( lc $::serverplaneConfig{'Version'}, 'git' ) == -1;
 
     # Override default button labels
     local @{ $dialog->{'_opts'} }{
@@ -318,7 +318,7 @@ sub showGitVersionWarnDialog
     my $ret = $dialog->boolean( <<"EOF", TRUE );
 \\Zb\\Z1ServerPlane Git (unstable) version has been detected\\Zn\\ZB
 
-The installer detected that you intends to @{ [ !%::imscpOldConfig ? 'install' : 'update your installation to' ]} the ServerPlane \\ZbGit\\ZB version.
+The installer detected that you intends to @{ [ !%::serverplaneOldConfig ? 'install' : 'update your installation to' ]} the ServerPlane \\ZbGit\\ZB version.
 
 We would remind you that the Git version can be \\Zuhighly unstable\\ZU and that the ServerPlane team \\Zudoesn't provide any support\\ZU for it.
 EOF
@@ -330,7 +330,7 @@ EOF
 
  Distribution check dialog
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return 20 (Skip), 50 (Abort)
 
 =cut
@@ -339,22 +339,22 @@ sub distributionCheckDialog
 {
     my ( $dialog ) = @_;
 
-    if ( $::imscpConfig{'DISTRO_ID'} ne 'n/a'
-        && $::imscpConfig{'DISTRO_CODENAME'} ne 'n/a'
-        && $::imscpConfig{'DISTRO_ID'} =~ /^(?:de(?:bi|vu)an|ubuntu)$/
+    if ( $::serverplaneConfig{'DISTRO_ID'} ne 'n/a'
+        && $::serverplaneConfig{'DISTRO_CODENAME'} ne 'n/a'
+        && $::serverplaneConfig{'DISTRO_ID'} =~ /^(?:de(?:bi|vu)an|ubuntu)$/
     ) {
         unless ( -f "$FindBin::Bin/autoinstaller/Packages/"
-            . $::imscpConfig{'DISTRO_ID'} . '-'
-            . $::imscpConfig{'DISTRO_CODENAME'} . '.xml'
+            . $::serverplaneConfig{'DISTRO_ID'} . '-'
+            . $::serverplaneConfig{'DISTRO_CODENAME'} . '.xml'
         ) {
             $dialog->error( <<"EOF" );
 \\Z1Distribution not supported\\Zn
 
-We are sorry but your \\Zb@{ [ ucfirst $::imscpConfig{'DISTRO_ID'} ] }\\ZB version is not supported. This can be due to one of the following reasons:
+We are sorry but your \\Zb@{ [ ucfirst $::serverplaneConfig{'DISTRO_ID'} ] }\\ZB version is not supported. This can be due to one of the following reasons:
 
- - Your @{ [ ucfirst $::imscpConfig{'DISTRO_ID'} ] } version has reached its end of life and its support has been dropped
- - Your @{ [ ucfirst $::imscpConfig{'DISTRO_ID'} ] } version has not been released yet and its support hasn't been added yet
- - Your @{ [ ucfirst $::imscpConfig{'DISTRO_ID'} ] } version is a non-LTS Ubuntu version
+ - Your @{ [ ucfirst $::serverplaneConfig{'DISTRO_ID'} ] } version has reached its end of life and its support has been dropped
+ - Your @{ [ ucfirst $::serverplaneConfig{'DISTRO_ID'} ] } version has not been released yet and its support hasn't been added yet
+ - Your @{ [ ucfirst $::serverplaneConfig{'DISTRO_ID'} ] } version is a non-LTS Ubuntu version
 EOF
             return 50;
         }
@@ -423,20 +423,20 @@ sub writeMasterConfigFile
 {
     eval {
         my %confMap = (
-            imscp    => \%::imscpConfig,
-            imscpOld => \%::imscpOldConfig
+            imscp    => \%::serverplaneConfig,
+            imscpOld => \%::serverplaneOldConfig
         );
 
         # Write configuration
         while ( my ( $name, $config ) = each %confMap ) {
             if ( $name eq 'imscpOld' ) {
                 local $UMASK = 027;
-                iMSCP::File->new(
+                ServerPlane::File->new(
                     filename => "$::{'SYSTEM_CONF'}/$name.conf"
                 )->save();
             }
 
-            tie my %config, 'iMSCP::Config', fileName => "$::{'SYSTEM_CONF'}/$name.conf";
+            tie my %config, 'ServerPlane::Config', fileName => "$::{'SYSTEM_CONF'}/$name.conf";
             @config{ keys %{ $config } } = values %{ $config };
             untie %config;
         }
@@ -466,7 +466,7 @@ sub writeMasterConfigFile
 sub _buildLayout
 {
     my $distroLayout = "$FindBin::Bin/autoinstaller/Layout/"
-        . $::imscpConfig{'DISTRO_ID'} . '.xml';
+        . $::serverplaneConfig{'DISTRO_ID'} . '.xml';
     my $defaultLayout = "$FindBin::Bin/autoinstaller/Layout/Debian.xml";
 
     _processXmlFile( -f $distroLayout ? $distroLayout : $defaultLayout );
@@ -482,9 +482,9 @@ sub _buildLayout
 
 sub _buildConfigFiles
 {
-    my $distroConfigDir = -d "$FindBin::Bin/configs/$::imscpConfig{'DISTRO_ID'}/$::imscpConfig{'DISTRO_CODENAME'}"
-        ? "$FindBin::Bin/configs/$::imscpConfig{'DISTRO_ID'}/$::imscpConfig{'DISTRO_CODENAME'}"
-        : "$FindBin::Bin/configs/$::imscpConfig{'DISTRO_ID'}/default";
+    my $distroConfigDir = -d "$FindBin::Bin/configs/$::serverplaneConfig{'DISTRO_ID'}/$::serverplaneConfig{'DISTRO_CODENAME'}"
+        ? "$FindBin::Bin/configs/$::serverplaneConfig{'DISTRO_ID'}/$::serverplaneConfig{'DISTRO_CODENAME'}"
+        : "$FindBin::Bin/configs/$::serverplaneConfig{'DISTRO_ID'}/default";
     my $defaultConfigDir = "$FindBin::Bin/configs/debian/default";
     my $confDir = -d $distroConfigDir ? $distroConfigDir : $defaultConfigDir;
 
@@ -494,7 +494,7 @@ sub _buildConfigFiles
     my $rs = _processXmlFile( $file );
     return $rs if $rs;
 
-    for my $dir ( iMSCP::Dir->new(
+    for my $dir ( ServerPlane::Dir->new(
         dirname => $defaultConfigDir
     )->getDirs() ) {
         # Override sub config dir path if it is available in selected distro,
@@ -533,7 +533,7 @@ sub _buildEngineFiles
     return $rs if $rs;
 
     for my $dir (
-        iMSCP::Dir->new( dirname => "$FindBin::Bin/engine" )->getDirs()
+        ServerPlane::Dir->new( dirname => "$FindBin::Bin/engine" )->getDirs()
     ) {
         next unless -f "$FindBin::Bin/engine/$dir/install.xml";
         local $CWD = "$FindBin::Bin/engine/$dir";
@@ -554,7 +554,7 @@ sub _buildEngineFiles
 
 sub _buildFrontendFiles
 {
-    iMSCP::Dir->new(
+    ServerPlane::Dir->new(
         dirname => "$FindBin::Bin/gui"
     )->rcopy(
         "$::{'SYSTEM_ROOT'}/gui", { preserve => 'no' }
@@ -578,16 +578,16 @@ sub _compileDaemon
     error( $stderr || 'Unknown error' ) if $rs;
     return $rs if $rs;
 
-    iMSCP::Dir->new( dirname => "$::{'SYSTEM_ROOT'}/daemon" )->make();
+    ServerPlane::Dir->new( dirname => "$::{'SYSTEM_ROOT'}/daemon" )->make();
 
-    $rs = iMSCP::File->new( filename => 'imscp_daemon' )->copyFile(
+    $rs = ServerPlane::File->new( filename => 'imscp_daemon' )->copyFile(
         "$::{'SYSTEM_ROOT'}/daemon", { preserve => 'no' }
     );
-    $rs ||= iMSCP::Rights::setRights(
+    $rs ||= ServerPlane::Rights::setRights(
         "$::{'SYSTEM_ROOT'}/daemon/imscp_daemon",
         {
-            user  => $::imscpConfig{'ROOT_GROUP'},
-            group => $::imscpConfig{'ROOT_GROUP'},
+            user  => $::serverplaneConfig{'ROOT_GROUP'},
+            group => $::serverplaneConfig{'ROOT_GROUP'},
             mode  => '0750'
         }
     )
@@ -605,27 +605,27 @@ sub _savePersistentData
 {
     my $destdir = $::{'INST_PREF'};
 
-    my $skelDir = "$::imscpConfig{'CONF_DIR'}/skel";
+    my $skelDir = "$::serverplaneConfig{'CONF_DIR'}/skel";
 
     # Copy old skeleton directory to new location. It is left where it was, so
     # only the first time: it must not overwrite the skeleton in use.
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'CONF_DIR'}/apache/skel"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'CONF_DIR'}/apache/skel"
     )->rcopy(
         $skelDir, { preserve => 'no' }
-    ) if -d "$::imscpConfig{'CONF_DIR'}/apache/skel" && !-d $skelDir;
+    ) if -d "$::serverplaneConfig{'CONF_DIR'}/apache/skel" && !-d $skelDir;
 
     if ( -d $skelDir ) {
         my @obsolete = _mergeSkeleton(
             $skelDir, "$destdir$skelDir", _getShippedSkeletonChecksums()
         );
         # Not before the new pages are there, as the old ones show these logos
-        my $rs = !@obsolete ? 0 : iMSCP::EventManager->getInstance()->registerOne(
+        my $rs = !@obsolete ? 0 : ServerPlane::EventManager->getInstance()->registerOne(
             'afterSetupInstallFiles',
             sub {
                 for my $file ( @obsolete ) {
                     next unless -f "$skelDir/$file";
-                    my $rs = iMSCP::File->new( filename => "$skelDir/$file" )->delFile();
+                    my $rs = ServerPlane::File->new( filename => "$skelDir/$file" )->delFile();
                     return $rs if $rs;
                 }
                 0;
@@ -635,116 +635,116 @@ sub _savePersistentData
     }
 
     # Move old listener files to new location
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'CONF_DIR'}/hooks.d"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'CONF_DIR'}/hooks.d"
     )->rcopy(
-        "$::imscpConfig{'CONF_DIR'}/listeners.d", { preserve => 'no' }
-    ) if -d "$::imscpConfig{'CONF_DIR'}/hooks.d";
+        "$::serverplaneConfig{'CONF_DIR'}/listeners.d", { preserve => 'no' }
+    ) if -d "$::serverplaneConfig{'CONF_DIR'}/hooks.d";
 
     # Save ISP logos (older location)
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/themes/user_logos"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/themes/user_logos"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/ispLogos",
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/ispLogos",
         { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/themes/user_logos";
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/themes/user_logos";
 
     # Save ISP logos (new location)
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/data/ispLogos"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/ispLogos"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/ispLogos",
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/ispLogos",
         { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/data/ispLogos";
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/ispLogos";
 
     # Save GUI logs
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/data/logs"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/logs"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/logs",
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/logs",
         { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/data/logs";
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/logs";
 
     # Save persistent data
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent",
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent",
         { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent";
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent";
 
     # Save RainLoop data directory to new location if any
-    if ( !-l "$::imscpConfig{'GUI_ROOT_DIR'}/public/tools/rainloop" &&
-        -d "$::imscpConfig{'GUI_ROOT_DIR'}/public/tools/rainloop/data"
+    if ( !-l "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop" &&
+        -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop/data"
     ) {
-        iMSCP::Dir->new(
-            dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/public/tools/rainloop/data"
+        ServerPlane::Dir->new(
+            dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop/data"
         )->rcopy(
-            "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop",
+            "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop",
             { preserve => 'no' }
         );
 
         my $dataDir;
-        if ( -d "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_11c052c218cd2a2febbfb268624efdc1" ) {
-            $dataDir = "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_11c052c218cd2a2febbfb268624efdc1";
+        if ( -d "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_11c052c218cd2a2febbfb268624efdc1" ) {
+            $dataDir = "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_11c052c218cd2a2febbfb268624efdc1";
         } else {
-            $dataDir = "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_";
+            $dataDir = "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/_data_";
         }
 
         if ( -d "$dataDir/_default_" ) {
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$dataDir/_default_"
             )->moveDir(
-                "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp"
+                "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp"
             );
         }
 
-        iMSCP::Dir->new( dirname => $dataDir )->remove();
+        ServerPlane::Dir->new( dirname => $dataDir )->remove();
     }
 
     # Save vendor data
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/vendor"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/vendor", { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/vendor";
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor", { preserve => 'no' }
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor";
 
     # Save GUI bin directory
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/bin"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/bin"
     )->rcopy(
-        "$destdir$::imscpConfig{'GUI_ROOT_DIR'}/bin", { preserve => 'no' }
-    ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/bin";
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/bin", { preserve => 'no' }
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/bin";
 
     # Save plugins
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'PLUGINS_DIR'}"
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'PLUGINS_DIR'}"
     )->rcopy(
-        "$destdir$::imscpConfig{'PLUGINS_DIR'}", { preserve => 'no' }
-    ) if -d $::imscpConfig{'PLUGINS_DIR'};
+        "$destdir$::serverplaneConfig{'PLUGINS_DIR'}", { preserve => 'no' }
+    ) if -d $::serverplaneConfig{'PLUGINS_DIR'};
 
     # Save package handlers if any
-    if ( -d "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package" ) {
+    if ( -d "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package" ) {
         for my $packageTypeDir (
-            iMSCP::Dir->new(
-                dirname => "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package"
+            ServerPlane::Dir->new(
+                dirname => "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package"
             )->getDirs()
         ) {
             for my $packageDir (
-                iMSCP::Dir->new(
-                    dirname => "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir"
+                ServerPlane::Dir->new(
+                    dirname => "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir"
                 )->getDirs()
             ) {
                 for my $handlerFile (
-                    iMSCP::Dir->new(
-                        dirname  => "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir",
+                    ServerPlane::Dir->new(
+                        dirname  => "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir",
                         fileType => qr/^Handler\.pm/
                     )->getFiles()
                 ) {
-                    my $rs = iMSCP::File->new(
-                        filename => "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir/$handlerFile"
+                    my $rs = ServerPlane::File->new(
+                        filename => "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir/$handlerFile"
                     )->copyFile(
-                        "$destdir$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir/$handlerFile"
+                        "$destdir$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/$packageTypeDir/$packageDir/$handlerFile"
                     );
                     return $rs if $rs;
                 }
@@ -813,8 +813,8 @@ sub _mergeSkeleton
         my ( $file ) = @_;
         my ( $src, $dst ) = ( "$installedDir/$file", "$stagedDir/$file" );
         # A file or a symlink can stand where the new skeleton has a directory
-        -d $dst ? iMSCP::Dir->new( dirname => $dst )->remove() : unlink $dst;
-        iMSCP::File->new( filename => $src )->copyFile(
+        -d $dst ? ServerPlane::Dir->new( dirname => $dst )->remove() : unlink $dst;
+        ServerPlane::File->new( filename => $src )->copyFile(
             $dst, { preserve => 'no' }
         ) == 0 or die( sprintf( "Couldn't copy %s to %s", $src, $dst ));
     };
@@ -822,7 +822,7 @@ sub _mergeSkeleton
     while ( defined( my $dir = shift @dirs ) ) {
         my $dst = "$stagedDir/$dir";
         unlink $dst or die( sprintf( "Couldn't remove %s: %s", $dst, $! )) if -f $dst;
-        iMSCP::Dir->new( dirname => $dst )->make();
+        ServerPlane::Dir->new( dirname => $dst )->make();
 
         opendir my $dh, "$installedDir/$dir" or die( sprintf(
             "Couldn't open %s: %s", "$installedDir/$dir", $!
@@ -901,67 +901,67 @@ sub _mentions
 
 sub _removeObsoleteFiles
 {
-    for my $dir ( "$::imscpConfig{'CACHE_DATA_DIR'}/addons",
-        "$::imscpConfig{'CONF_DIR'}/apache/backup",
-        "$::imscpConfig{'CONF_DIR'}/apache/skel/alias/phptmp",
-        "$::imscpConfig{'CONF_DIR'}/apache/skel/subdomain/phptmp",
-        "$::imscpConfig{'CONF_DIR'}/apache/working",
-        "$::imscpConfig{'CONF_DIR'}/cron.d",
-        "$::imscpConfig{'CONF_DIR'}/fcgi",
-        "$::imscpConfig{'CONF_DIR'}/hooks.d",
-        "$::imscpConfig{'CONF_DIR'}/init.d",
-        "$::imscpConfig{'CONF_DIR'}/nginx",
-        "$::imscpConfig{'CONF_DIR'}/php-fpm",
-        "$::imscpConfig{'CONF_DIR'}/courier/backup",
-        "$::imscpConfig{'CONF_DIR'}/courier/working",
-        "$::imscpConfig{'CONF_DIR'}/postfix/backup",
-        "$::imscpConfig{'CONF_DIR'}/postfix/imscp",
-        "$::imscpConfig{'CONF_DIR'}/postfix/parts",
-        "$::imscpConfig{'CONF_DIR'}/postfix/working",
-        "$::imscpConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
-        "$::imscpConfig{'IMSCP_HOMEDIR'}/packages/.composer",
-        "$::imscpConfig{'LOG_DIR'}/imscp-arpl-msgr",
+    for my $dir ( "$::serverplaneConfig{'CACHE_DATA_DIR'}/addons",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/backup",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/skel/alias/phptmp",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/skel/subdomain/phptmp",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/working",
+        "$::serverplaneConfig{'CONF_DIR'}/cron.d",
+        "$::serverplaneConfig{'CONF_DIR'}/fcgi",
+        "$::serverplaneConfig{'CONF_DIR'}/hooks.d",
+        "$::serverplaneConfig{'CONF_DIR'}/init.d",
+        "$::serverplaneConfig{'CONF_DIR'}/nginx",
+        "$::serverplaneConfig{'CONF_DIR'}/php-fpm",
+        "$::serverplaneConfig{'CONF_DIR'}/courier/backup",
+        "$::serverplaneConfig{'CONF_DIR'}/courier/working",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/backup",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/imscp",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/parts",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/working",
+        "$::serverplaneConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
+        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
+        "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr",
         '/var/local/imscp/.composer',
         '/var/local/imscp/packages',
-        "$::imscpConfig{'CONF_DIR'}/pma",
-        "$::imscpConfig{'CONF_DIR'}/roundcube",
-        "$::imscpConfig{'CONF_DIR'}/rainloop",
-        "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/softwares"
+        "$::serverplaneConfig{'CONF_DIR'}/pma",
+        "$::serverplaneConfig{'CONF_DIR'}/roundcube",
+        "$::serverplaneConfig{'CONF_DIR'}/rainloop",
+        "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/softwares"
     ) {
-        iMSCP::Dir->new( dirname => $dir )->remove();
+        ServerPlane::Dir->new( dirname => $dir )->remove();
     }
 
-    for my $file ( "$::imscpConfig{'CONF_DIR'}/apache/parts/domain_disabled_ssl.tpl",
-        "$::imscpConfig{'CONF_DIR'}/apache/parts/domain_redirect.tpl",
-        "$::imscpConfig{'CONF_DIR'}/apache/parts/domain_redirect_ssl.tpl",
-        "$::imscpConfig{'CONF_DIR'}/apache/parts/domain_ssl.tpl",
-        "$::imscpConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch",
-        "$::imscpConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch",
-        "$::imscpConfig{'CONF_DIR'}/apache/parts/php5.itk.ini",
-        "$::imscpConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.0",
-        "$::imscpConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.1",
+    for my $file ( "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_disabled_ssl.tpl",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect.tpl",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect_ssl.tpl",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_ssl.tpl",
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch",
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch",
+        "$::serverplaneConfig{'CONF_DIR'}/apache/parts/php5.itk.ini",
+        "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.0",
+        "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.1",
         '/etc/default/imscp_panel',
-        "$::imscpConfig{'CONF_DIR'}/frontend/00_master.conf",
-        "$::imscpConfig{'CONF_DIR'}/frontend/00_master_ssl.conf",
-        "$::imscpConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf",
-        "$::imscpConfig{'CONF_DIR'}/frontend/imscp_php.conf",
-        "$::imscpConfig{'CONF_DIR'}/frontend/nginx.conf",
-        "$::imscpConfig{'CONF_DIR'}/frontend/php-fcgi-starter",
-        "$::imscpConfig{'CONF_DIR'}/listeners.d/README",
-        "$::imscpConfig{'CONF_DIR'}/skel/domain/.htgroup",
-        "$::imscpConfig{'CONF_DIR'}/skel/domain/.htpasswd",
-        "$::imscpConfig{'IMSCP_HOMEDIR'}/packages/composer.phar",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master_ssl.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_php.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/nginx.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/php-fcgi-starter",
+        "$::serverplaneConfig{'CONF_DIR'}/listeners.d/README",
+        "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htgroup",
+        "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htpasswd",
+        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/composer.phar",
         '/usr/sbin/maillogconvert.pl',
         # Due to a mistake in previous i-MSCP versions (Upstart conffile copied
         # into systemd confdir)
         "/etc/systemd/system/php5-fpm.override",
         "/etc/init/php5-fpm.override", # Removed in 1.4.x
-        "$::imscpConfig{'CONF_DIR'}/imscp.old.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf",
         '/usr/local/lib/imscp_panel/imscp_panel_checkconf', # Removed in 1.4.x,
         '/var/local/imscp/composer.phar'
     ) {
         next unless -f $file;
-        my $rs = iMSCP::File->new( filename => $file )->delFile();
+        my $rs = ServerPlane::File->new( filename => $file )->delFile();
         return $rs if $rs;
     }
 
@@ -1064,8 +1064,8 @@ sub _expandVars
     while ( my ( $var ) = $string =~ /\$\{([^\}]+)\}/g ) {
         if ( defined $::{$var} ) {
             $string =~ s/\$\{$var\}/$::{$var}/g;
-        } elsif ( defined $::imscpConfig{$var} ) {
-            $string =~ s/\$\{$var\}/$::imscpConfig{$var}/g;
+        } elsif ( defined $::serverplaneConfig{$var} ) {
+            $string =~ s/\$\{$var\}/$::serverplaneConfig{$var}/g;
         } else {
             die( "Couldn't expand variable \${$var}. Variable not found." );
         }
@@ -1089,7 +1089,7 @@ sub _processFolder
 {
     my ( $data ) = @_;
 
-    my $dir = iMSCP::Dir->new( dirname => $data->{'content'} );
+    my $dir = ServerPlane::Dir->new( dirname => $data->{'content'} );
 
     # Needed to be sure to not keep any file from a previous build that has failed
     if ( defined $::{'INST_PREF'} && $::{'INST_PREF'} eq $data->{'content'} ) {
@@ -1123,20 +1123,20 @@ sub _copyConfig
         return 0 if $data->{'kept'};
         ( my $sysPath = $data->{'content'} ) =~ s/^$::{'INST_PREF'}//;
         return 0 unless $sysPath ne '/' && -f $sysPath;
-        return iMSCP::File->new( filename => $sysPath )->delFile();
+        return ServerPlane::File->new( filename => $sysPath )->delFile();
     }
 
     my ( $name, $path ) = fileparse( $data->{'content'} );
-    my $distribution = $::imscpConfig{'DISTRO_ID'};
+    my $distribution = $::serverplaneConfig{'DISTRO_ID'};
     ( my $alternativeFolder = $CWD ) =~ s/$distribution/debian/;
     my $source = -f $name ? $name : "$alternativeFolder/$name";
 
     if ( -d $source ) {
-        iMSCP::Dir->new( dirname => $source )->rcopy(
+        ServerPlane::Dir->new( dirname => $source )->rcopy(
             "$path/$name", { preserve => 'no' }
         );
     } else {
-        my $rs = iMSCP::File->new( filename => $source )->copyFile(
+        my $rs = ServerPlane::File->new( filename => $source )->copyFile(
             $path, { preserve => 'no' }
         );
         return $rs if $rs;
@@ -1145,7 +1145,7 @@ sub _copyConfig
     return 0 unless defined $data->{'user'}
         || defined $data->{'group'} || defined $data->{'mode'};
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => -e "$path/$name" ? "$path/$name" : $path
     );
 
@@ -1178,11 +1178,11 @@ sub _copy
     my ( $name, $path ) = fileparse( $data->{'content'} );
 
     if ( -d $name ) {
-        iMSCP::Dir->new( dirname => $name )->rcopy(
+        ServerPlane::Dir->new( dirname => $name )->rcopy(
             "$path/$name", { preserve => 'no' }
         );
     } else {
-        my $rs = iMSCP::File->new( filename => $name )->copyFile(
+        my $rs = ServerPlane::File->new( filename => $name )->copyFile(
             $path, { preserve => 'no' }
         );
         return $rs if $rs;
@@ -1191,7 +1191,7 @@ sub _copy
     return 0 unless defined $data->{'user'}
         || defined $data->{'group'} || defined $data->{'mode'};
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => -e "$path/$name" ? "$path/$name" : $path
     );
 
@@ -1221,7 +1221,7 @@ sub _createFile
 {
     my ( $data ) = @_;
 
-    iMSCP::File->new( filename => $data->{'content'} )->save();
+    ServerPlane::File->new( filename => $data->{'content'} )->save();
 }
 
 =item _chownFile( )

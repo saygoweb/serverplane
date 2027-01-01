@@ -1,6 +1,6 @@
 <?php
 
-namespace iMSCP\Composer;
+namespace ServerPlane\Composer;
 
 class ImscpInstaller extends AbstractInstaller
 {

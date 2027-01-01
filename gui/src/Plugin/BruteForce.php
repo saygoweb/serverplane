@@ -24,13 +24,13 @@
  * PhpDocMissingThrowsInspection
  */
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
-use iMSCP\Event\Event;
-use iMSCP\Event\EventDescription;
-use iMSCP\Event\EventManagerInterface;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventDescription;
+use ServerPlane\Event\EventManagerInterface;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
 
 /**
  * Class BruteForce
@@ -40,7 +40,7 @@ use iMSCP\Registry;
  *    triggered by authentication service class
  *  - As a simple component
  *
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class BruteForce extends AbstractPlugin
 {

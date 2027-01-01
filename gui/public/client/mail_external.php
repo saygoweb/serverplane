@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Activate or deactivate external mail feature for the given domain
@@ -187,7 +187,7 @@ function generatePage(TemplateEngine $tpl)
     generateItemList($tpl, $domainId, $domainName);
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

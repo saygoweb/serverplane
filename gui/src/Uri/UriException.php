@@ -20,13 +20,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Uri;
+namespace ServerPlane\Uri;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class UriException
- * @package iMSCP\Uri
+ * @package ServerPlane\Uri
  */
 class UriException extends Exception
 {

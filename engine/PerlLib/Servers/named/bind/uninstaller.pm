@@ -26,9 +26,9 @@ package Servers::named::bind::uninstaller;
 use strict;
 use warnings;
 use File::Basename qw/ basename dirname /;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::File;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::File;
 use Servers::named::bind;
 use parent 'Common::SingletonClass';
 
@@ -102,19 +102,19 @@ sub _removeConfig
             );
 
             if ( -f "$self->{'bkpDir'}/$filename.system" ) {
-                my $rs = iMSCP::File->new(
+                my $rs = ServerPlane::File->new(
                     filename => "$self->{'bkpDir'}/$filename.system"
                 )->copyFile(
                     $self->{'config'}->{'BIND_CONF_DEFAULT_FILE'}, { preserve => 'no' }
                 );
                 return $rs if $rs;
 
-                my $file = iMSCP::File->new(
+                my $file = ServerPlane::File->new(
                     filename => $self->{'config'}->{'BIND_CONF_DEFAULT_FILE'}
                 );
                 $rs = $file->mode( 0640 );
                 $rs ||= $file->owner(
-                    $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
+                    $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
                 );
                 return $rs if $rs;
             }
@@ -134,29 +134,29 @@ sub _removeConfig
         my $filename = basename( $self->{'config'}->{$_} );
         next unless -f "$self->{'bkpDir'}/$filename.system";
 
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$self->{'bkpDir'}/$filename.system"
         )->copyFile(
             $self->{'config'}->{$_}, { preserve => 'no' }
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new( filename => $self->{'config'}->{$_} );
+        my $file = ServerPlane::File->new( filename => $self->{'config'}->{$_} );
         $rs = $file->mode( 0640 );
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
         );
         return $rs if $rs;
     }
 
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'config'}->{'BIND_DB_MASTER_DIR'}
         )->remove();
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'config'}->{'BIND_DB_SLAVE_DIR'}
         )->remove();
-        iMSCP::Dir->new( dirname => $self->{'wrkDir'} )->clear();
+        ServerPlane::Dir->new( dirname => $self->{'wrkDir'} )->clear();
     };
     if ( $@ ) {
         error( $@ );

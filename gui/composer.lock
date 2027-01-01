@@ -126,11 +126,11 @@
             },
             "type": "composer-plugin",
             "extra": {
-                "class": "iMSCP\\Composer\\Plugin"
+                "class": "ServerPlane\\Composer\\Plugin"
             },
             "autoload": {
                 "psr-4": {
-                    "iMSCP\\Composer\\": "src/"
+                    "ServerPlane\\Composer\\": "src/"
                 }
             },
             "license": [

@@ -8,7 +8,7 @@
         });
 
         $(".datatable").dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             pagingType: "simple"
         });
     });
@@ -35,7 +35,7 @@
         <td>
             <a href="custom_menus.php?edit_id={MENU_ID}" class="icon i_edit">{TR_EDIT}</a>
             <a href="custom_menus.php?delete_id={MENU_ID}" class="icon i_delete"
-               onclick="return jQuery.imscp.confirmOnclick(this, sprintf('{TR_MESSAGE_DELETE_JS}', '{MENU_NAME_JS}'))">{TR_DELETE}</a>
+               onclick="return jQuery.serverplane.confirmOnclick(this, sprintf('{TR_MESSAGE_DELETE_JS}', '{MENU_NAME_JS}'))">{TR_DELETE}</a>
         </td>
     </tr>
     <!-- EDP: menu_block -->

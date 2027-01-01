@@ -30,23 +30,23 @@ use Class::Autouse qw/ :nostat Servers::httpd::apache_php_fpm::installer Servers
 use File::Basename qw/ dirname fileparse /;
 use File::Spec;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::Ext2Attributes qw/ setImmutable clearImmutable isImmutable /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Mount qw/ mount umount isMountpoint addMountEntry removeMountEntry /;
-use iMSCP::Net;
-use iMSCP::ProgramFinder;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
-use iMSCP::TemplateParser qw/ process replaceBloc /;
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::Ext2Attributes qw/ setImmutable clearImmutable isImmutable /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Mount qw/ mount umount isMountpoint addMountEntry removeMountEntry /;
+use ServerPlane::Net;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
+use ServerPlane::TemplateParser qw/ process replaceBloc /;
+use ServerPlane::Umask '$UMASK';
 use List::MoreUtils 'uniq';
 use version;
 use parent 'Common::SingletonClass';
@@ -63,7 +63,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::events \%events
+ Param ServerPlane::events \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -169,7 +169,7 @@ sub uninstall
     );
     return $rs if $rs;
 
-    if ( iMSCP::Service->getInstance()->hasService(
+    if ( ServerPlane::Service->getInstance()->hasService(
         $self->{'config'}->{'HTTPD_SNAME'}
     ) ) {
         $self->{'restart'} = TRUE;
@@ -194,27 +194,27 @@ sub setEnginePermissions
 
     my $rs = $self->{'events'}->trigger( 'beforeHttpdSetEnginePermissions' );
     $rs ||= setRights( '/usr/local/sbin/vlogger', {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0750'
     } );
     # Fix permissions on root log dir (e.g: /var/log/apache2) in any cases
     # Fix permissions on root log dir (e.g: /var/log/apache2) content only with --fix-permissions option
     $rs ||= setRights( $self->{'config'}->{'HTTPD_LOG_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'ROOT_GROUP'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'ROOT_GROUP'},
         dirmode   => '0755',
         filemode  => '0644',
         recursive => TRUE
     } );
     $rs ||= setRights( $self->{'config'}->{'HTTPD_LOG_DIR'}, {
-        group => $::imscpConfig{'ADM_GROUP'},
+        group => $::serverplaneConfig{'ADM_GROUP'},
         mode  => '0750'
     } );
     $rs ||= setRights(
-        "$::imscpConfig{'USER_WEB_DIR'}/domain_disabled_pages",
+        "$::serverplaneConfig{'USER_WEB_DIR'}/domain_disabled_pages",
         {
-            user      => $::imscpConfig{'ROOT_USER'},
+            user      => $::serverplaneConfig{'ROOT_USER'},
             group     => $self->{'config'}->{'HTTPD_GROUP'},
             dirmode   => '0550',
             filemode  => '0440',
@@ -241,7 +241,7 @@ sub addUser
 
     my $rs = $self->{'events'}->trigger( 'beforeHttpdAddUser', $data );
     $self->setData( $data ) unless $rs;
-    $rs ||= iMSCP::SystemUser->new(
+    $rs ||= ServerPlane::SystemUser->new(
         username => $self->{'config'}->{'HTTPD_USER'}
     )->addToGroup(
         $data->{'GROUP'}
@@ -266,7 +266,7 @@ sub deleteUser
     my ( $self, $data ) = @_;
 
     my $rs = $self->{'events'}->trigger( 'beforeHttpdDelUser', $data );
-    $rs ||= iMSCP::SystemUser->new(
+    $rs ||= ServerPlane::SystemUser->new(
         username => $self->{'config'}->{'HTTPD_USER'}
     )->removeFromGroup(
         $data->{'GROUP'}
@@ -339,7 +339,7 @@ sub disableDmn
     eval {
         # Ensure that all needed directories are present
         for my $dir ( $self->_dmnFolders( $data ) ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user  => $dir->[1],
                 group => $dir->[2],
                 mode  => $dir->[3]
@@ -353,10 +353,10 @@ sub disableDmn
 
     $self->setData( $data );
 
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
     my @domainIPs = (
         $data->{'DOMAIN_IP'},
-        ( $::imscpConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes'
+        ( $::serverplaneConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes'
             ? $data->{'BASE_SERVER_IP'} : ()
         )
     );
@@ -379,7 +379,7 @@ sub disableDmn
         } @domainIPs ),
         HTTP_URI_SCHEME => 'http://',
         HTTPD_LOG_DIR   => $self->{'config'}->{'HTTPD_LOG_DIR'},
-        USER_WEB_DIR    => $::imscpConfig{'USER_WEB_DIR'},
+        USER_WEB_DIR    => $::serverplaneConfig{'USER_WEB_DIR'},
         SERVER_ALIASES         => ( $data->{'WILDCARD_ALIAS'} eq 'yes' ? '*.' : 'www.' )
             . $data->{'DOMAIN_NAME'}
     } );
@@ -408,7 +408,7 @@ sub disableDmn
 
     if ( $data->{'SSL_SUPPORT'} ) {
         $self->setData( {
-            CERTIFICATE     => "$::imscpConfig{'GUI_ROOT_DIR'}/data/certs/$data->{'DOMAIN_NAME'}.pem",
+            CERTIFICATE     => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs/$data->{'DOMAIN_NAME'}.pem",
             DOMAIN_IPS      => join( ' ', map {
                 ( $_ eq '*' || $net->getAddrVersion( $_ ) eq 'ipv4'
                     ? $_ : "[$_]"
@@ -426,7 +426,7 @@ sub disableDmn
         return $rs if $rs;
     } elsif ( -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$data->{'DOMAIN_NAME'}_ssl.conf" ) {
         $rs = $self->disableSites( "$data->{'DOMAIN_NAME'}_ssl.conf" );
-        $rs ||= iMSCP::File->new(
+        $rs ||= ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$data->{'DOMAIN_NAME'}_ssl.conf"
         )->delFile();
         return $rs if $rs;
@@ -448,7 +448,7 @@ sub disableDmn
         local $@;
         eval {
             clearImmutable( $data->{'WEB_DIR'} );
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$data->{'WEB_DIR'}/domain_disable_page"
             )->remove();
 
@@ -494,7 +494,7 @@ sub deleteDmn
             "$self->{'phpConfig'}->{'PHP_FPM_POOL_DIR_PATH'}/$data->{'DOMAIN_NAME'}.conf"
         ) {
             next unless -f $file;
-            $rs = iMSCP::File->new( filename => $file )->delFile();
+            $rs = ServerPlane::File->new( filename => $file )->delFile();
             return $rs if $rs;
         }
 
@@ -502,16 +502,16 @@ sub deleteDmn
         return $rs if $rs;
 
         unless ( $data->{'SHARED_MOUNT_POINT'} || !-d $data->{'WEB_DIR'} ) {
-            ( my $userWebDir = $::imscpConfig{'USER_WEB_DIR'} ) =~ s%/+$%%;
+            ( my $userWebDir = $::serverplaneConfig{'USER_WEB_DIR'} ) =~ s%/+$%%;
             my $parentDir = dirname( $data->{'WEB_DIR'} );
 
             clearImmutable( $parentDir );
             clearImmutable( $data->{'WEB_DIR'}, TRUE );
 
-            iMSCP::Dir->new( dirname => $data->{'WEB_DIR'} )->remove();
+            ServerPlane::Dir->new( dirname => $data->{'WEB_DIR'} )->remove();
 
             if ( $parentDir ne $userWebDir ) {
-                my $dir = iMSCP::Dir->new( dirname => $parentDir );
+                my $dir = ServerPlane::Dir->new( dirname => $parentDir );
                 if ( $dir->isEmpty() ) {
                     clearImmutable( dirname( $parentDir ));
                     $dir->remove();
@@ -527,10 +527,10 @@ sub deleteDmn
             }
         }
 
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$data->{'HOME_DIR'}/logs/$data->{'DOMAIN_NAME'}"
         )->remove();
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'HTTPD_LOG_DIR'}/$data->{'DOMAIN_NAME'}"
         )->remove();
 
@@ -643,7 +643,7 @@ sub addHtpasswd
 
     clearImmutable( $data->{'WEB_DIR'} );
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = -f $filePath ? $file->get() : '';
 
     my $rs = $self->{'events'}->trigger(
@@ -665,7 +665,7 @@ sub addHtpasswd
 
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         $self->{'config'}->{'HTTPD_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
@@ -698,7 +698,7 @@ sub deleteHtpasswd
 
     clearImmutable( $data->{'WEB_DIR'} );
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = $file->get() // '';
 
     my $rs = $self->{'events'}->trigger(
@@ -716,7 +716,7 @@ sub deleteHtpasswd
     $file->set( $fileContent );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         $self->{'config'}->{'HTTPD_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
@@ -747,7 +747,7 @@ sub addHtgroup
 
     clearImmutable( $data->{'WEB_DIR'} );
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = -f $filePath ? $file->get() : '';
 
     my $rs = $self->{'events'}->trigger(
@@ -767,7 +767,7 @@ sub addHtgroup
     $file->set( $fileContent );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         $self->{'config'}->{'HTTPD_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
@@ -800,7 +800,7 @@ sub deleteHtgroup
 
     clearImmutable( $data->{'WEB_DIR'} );
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = $file->get() // '';
 
     my $rs = $self->{'events'}->trigger(
@@ -818,7 +818,7 @@ sub deleteHtgroup
     $file->set( $fileContent );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         $self->{'config'}->{'HTTPD_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
@@ -855,7 +855,7 @@ sub addHtaccess
     my $isImmutable = isImmutable( $data->{'AUTH_PATH'} );
     clearImmutable( $data->{'AUTH_PATH'} ) if $isImmutable;
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = -f $filePath ? $file->get() : '';
 
     my $rs = $self->{'events'}->trigger(
@@ -916,7 +916,7 @@ sub deleteHtaccess
     my $isImmutable = isImmutable( $data->{'AUTH_PATH'} );
     clearImmutable( $data->{'AUTH_PATH'} ) if $isImmutable;
 
-    my $file = iMSCP::File->new( filename => $filePath );
+    my $file = ServerPlane::File->new( filename => $filePath );
     my $fileContent = $file->get() // '';
     $fileContent = '' unless defined $fileContent;
 
@@ -1071,7 +1071,7 @@ sub buildConfFile
         }
 
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new( filename => $file )->get()
+            $cfgTpl = ServerPlane::File->new( filename => $file )->get()
         );
     }
 
@@ -1087,15 +1087,15 @@ sub buildConfFile
     );
     return $rs if $rs;
 
-    $file = iMSCP::File->new(
+    $file = ServerPlane::File->new(
         filename => $options->{'destination'}
             // "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$filename"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $options->{'user'} // $::imscpConfig{'ROOT_USER'},
-        $options->{'group'} // $::imscpConfig{'ROOT_GROUP'}
+        $options->{'user'} // $::serverplaneConfig{'ROOT_USER'},
+        $options->{'group'} // $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( $options->{'mode'} // 0644 );
 }
@@ -1160,7 +1160,7 @@ sub getTraffic
     my $trafficDb = $_[1];
 
     my $date = time2str( '%Y%m%d', time());
-    my $dbh = iMSCP::Database->factory()->getRawDb();
+    my $dbh = ServerPlane::Database->factory()->getRawDb();
 
     debug( sprintf( 'Collecting HTTP traffic data' ));
 
@@ -1433,7 +1433,7 @@ sub start
 
     local $@;
     eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         $service->start( sprintf(
             'php%s-fpm', $self->{'phpConfig'}->{'PHP_VERSION'}
         ));
@@ -1464,7 +1464,7 @@ sub stop
 
     local $@;
     eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         $service->stop( sprintf(
             'php%s-fpm', $self->{'phpConfig'}->{'PHP_VERSION'}
         ));
@@ -1495,7 +1495,7 @@ sub restart
 
     local $@;
     eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
 
         if ( $self->{'forceRestart'} ) {
             $service->restart( sprintf(
@@ -1548,7 +1548,7 @@ sub mountLogsFolder
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Dir->new( dirname => $fsFile )->make(); };
+    eval { ServerPlane::Dir->new( dirname => $fsFile )->make(); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -1616,8 +1616,8 @@ sub _init
     my ( $self ) = @_;
 
     @{ $self }{qw/ start restart forceRestart /} = ( FALSE, FALSE, FALSE );
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'apacheCfgDir'} = "$::imscpConfig{'CONF_DIR'}/apache";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'apacheCfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/apache";
     $self->{'apacheTplDir'} = "$self->{'apacheCfgDir'}/parts";
 
     if ( -f "$self->{'apacheCfgDir'}/apache.data.dist" ) {
@@ -1625,19 +1625,19 @@ sub _init
     }
 
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'apacheCfgDir'}/apache.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
 
-    $self->{'phpCfgDir'} = "$::imscpConfig{'CONF_DIR'}/php";
+    $self->{'phpCfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/php";
 
     if ( -f "$self->{'phpCfgDir'}/php.data.dist" ) {
         $self->_mergeConfig( $self->{'phpCfgDir'}, 'php.data' );
     }
 
     tie %{ $self->{'phpConfig'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'phpCfgDir'}/php.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -1663,9 +1663,9 @@ sub _mergeConfig
     my ( $self, $confDir, $confFile ) = @_;
 
     if ( -f "$confDir/$confFile" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$confDir/$confFile.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$confDir/$confFile", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -1683,7 +1683,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$confDir/$confFile.dist"
     )->moveFile( "$confDir/$confFile" ) == 0 or die( getMessageByType(
         'error', { amount => 1, remove => TRUE }
@@ -1720,11 +1720,11 @@ sub _addCfg
         $confLevel = $data->{'DOMAIN_NAME'};
     }
 
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
     my $phpVersion = $self->{'phpConfig'}->{'PHP_VERSION'};
     my @domainIPs = (
         $data->{'DOMAIN_IP'},
-        ( $::imscpConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes'
+        ( $::serverplaneConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes'
             ? $data->{'BASE_SERVER_IP'} : ()
         )
     );
@@ -1793,7 +1793,7 @@ sub _addCfg
 
     if ( $data->{'SSL_SUPPORT'} ) {
         $self->setData( {
-            CERTIFICATE   => "$::imscpConfig{'GUI_ROOT_DIR'}/data/certs/$data->{'DOMAIN_NAME'}.pem",
+            CERTIFICATE   => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs/$data->{'DOMAIN_NAME'}.pem",
             DOMAIN_IPS    => join( ' ', map {
                 ( $_ eq '*' || $net->getAddrVersion( $_ ) eq 'ipv4'
                     ? $_ : "[$_]"
@@ -1829,7 +1829,7 @@ sub _addCfg
         return $rs if $rs;
     } elsif ( -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$data->{'DOMAIN_NAME'}_ssl.conf" ) {
         $rs = $self->disableSites( "$data->{'DOMAIN_NAME'}_ssl.conf" );
-        $rs ||= iMSCP::File->new(
+        $rs ||= ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$data->{'DOMAIN_NAME'}_ssl.conf"
         )->delFile();
         return $rs if $rs;
@@ -1869,8 +1869,8 @@ sub _dmnFolders
         @folders,
         [
             "$self->{'config'}->{'HTTPD_LOG_DIR'}/$data->{'DOMAIN_NAME'}",
-            $::imscpConfig{'ROOT_USER'},
-            $::imscpConfig{'ADM_GROUP'},
+            $::serverplaneConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ADM_GROUP'},
             0755
         ]
     );
@@ -1897,7 +1897,7 @@ sub _addFiles
         return $rs if $rs;
 
         for my $dir ( $self->_dmnFolders( $data ) ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user  => $dir->[1],
                 group => $dir->[2],
                 mode  => $dir->[3]
@@ -1905,28 +1905,28 @@ sub _addFiles
         }
 
         # Whether or not permissions must be fixed recursively
-        my $fixPermissions = iMSCP::Getopt->fixPermissions
+        my $fixPermissions = ServerPlane::Getopt->fixPermissions
             || $data->{'ACTION'} =~ /^restore(?:Dmn|Sub)$/;
 
         # Prepare Web folder
         my $skelDir;
         if ( $data->{'DOMAIN_TYPE'} eq 'dmn' ) {
-            $skelDir = "$::imscpConfig{'CONF_DIR'}/skel/domain";
+            $skelDir = "$::serverplaneConfig{'CONF_DIR'}/skel/domain";
         } elsif ( $data->{'DOMAIN_TYPE'} eq 'als' ) {
-            $skelDir = "$::imscpConfig{'CONF_DIR'}/skel/alias";
+            $skelDir = "$::serverplaneConfig{'CONF_DIR'}/skel/alias";
         } else {
-            $skelDir = "$::imscpConfig{'CONF_DIR'}/skel/subdomain";
+            $skelDir = "$::serverplaneConfig{'CONF_DIR'}/skel/subdomain";
         }
 
         # Copy skeleton in tmp dir
         my $tmpDir = File::Temp->newdir();
-        iMSCP::Dir->new( dirname => $skelDir )->rcopy(
+        ServerPlane::Dir->new( dirname => $skelDir )->rcopy(
             $tmpDir, { preserve => 'no' }
         );
 
         # Build default page if needed (if htdocs doesn't exists or is empty)
         if ( !-d "$data->{'WEB_DIR'}/htdocs"
-            || iMSCP::Dir->new( dirname => "$data->{'WEB_DIR'}/htdocs" )->isEmpty()
+            || ServerPlane::Dir->new( dirname => "$data->{'WEB_DIR'}/htdocs" )->isEmpty()
         ) {
             if ( -d "$tmpDir/htdocs" ) {
                 # Test needed in case admin removed the index.html file from the skeleton
@@ -1946,14 +1946,14 @@ sub _addFiles
             # Force recursive permissions for newly created Web folders
             $fixPermissions = TRUE;
         } else {
-            iMSCP::Dir->new( dirname => "$tmpDir/htdocs" )->remove();
+            ServerPlane::Dir->new( dirname => "$tmpDir/htdocs" )->remove();
         }
 
         if ( $data->{'DOMAIN_TYPE'} eq 'dmn' ) {
             if ( -d "$data->{'WEB_DIR'}/errors"
-                && !iMSCP::Dir->new( dirname => "$data->{'WEB_DIR'}/errors" )->isEmpty()
+                && !ServerPlane::Dir->new( dirname => "$data->{'WEB_DIR'}/errors" )->isEmpty()
             ) {
-                iMSCP::Dir->new( dirname => "$tmpDir/errors" )->remove();
+                ServerPlane::Dir->new( dirname => "$tmpDir/errors" )->remove();
             } elsif ( !-d "$tmpDir/errors" ) {
                 error( "The 'domain' Web folder skeleton must provides the 'errors' directory." );
                 return 1;
@@ -1967,7 +1967,7 @@ sub _addFiles
         # Fix #IP-1327 - Ensure that parent Web folder exists
         unless ( -d $parentDir ) {
             clearImmutable( dirname( $parentDir ));
-            iMSCP::Dir->new( dirname => $parentDir )->make( {
+            ServerPlane::Dir->new( dirname => $parentDir )->make( {
                 user  => $data->{'USER'},
                 group => $data->{'GROUP'},
                 mode  => 0750
@@ -1984,30 +1984,30 @@ sub _addFiles
             $rs = $self->umountLogsFolder( $data );
             return $rs if $rs;
 
-            iMSCP::Dir->new( dirname => "$data->{'WEB_DIR'}/logs" )->remove();
-            iMSCP::Dir->new( dirname => "$tmpDir/logs" )->remove();
+            ServerPlane::Dir->new( dirname => "$data->{'WEB_DIR'}/logs" )->remove();
+            ServerPlane::Dir->new( dirname => "$tmpDir/logs" )->remove();
         } elsif ( $data->{'DOMAIN_TYPE'} eq 'dmn' && !-d "$tmpDir/logs" ) {
             error( "Web folder skeleton must provides the 'logs' directory." );
             return 1;
         }
 
         # Copy Web folder
-        iMSCP::Dir->new( dirname => $tmpDir )->rcopy(
+        ServerPlane::Dir->new( dirname => $tmpDir )->rcopy(
             $data->{'WEB_DIR'}, { preserve => 'no' }
         );
 
         # Cleanup (Transitional)
         if ( $data->{'DOMAIN_TYPE'} eq 'dmn' ) {
             # Remove deprecated 'domain_disable_page' directory if any
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$data->{'WEB_DIR'}/domain_disable_page"
             )->remove();
         } elsif ( !$data->{'SHARED_MOUNT_POINT'} ) {
             # Remove deprecated phptmp directory if any
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => "$data->{'WEB_DIR'}/phptmp"
             )->remove();
-            iMSCP::Dir->new( dirname => "$tmpDir/phptmp" )->remove();
+            ServerPlane::Dir->new( dirname => "$tmpDir/phptmp" )->remove();
         }
 
         # Set ownership and permissions
@@ -2022,7 +2022,7 @@ sub _addFiles
         return $rs if $rs;
 
         # Get list of files inside Web folder root
-        my @files = iMSCP::Dir->new( dirname => $skelDir )->getAll();
+        my @files = ServerPlane::Dir->new( dirname => $skelDir )->getAll();
 
         # Set ownership for first Web folder depth, e.g:
         # 00_private vuxxx:vuxxx (recursive with --fix-permissions) -- main domain Web folder only
@@ -2049,7 +2049,7 @@ sub _addFiles
             for my $file ( qw/ .htgroup .htpasswd / ) {
                 next unless -f "$data->{'WEB_DIR'}/$file";
                 $rs = setRights( "$data->{'WEB_DIR'}/$file", {
-                    user  => $::imscpConfig{'ROOT_USER'},
+                    user  => $::serverplaneConfig{'ROOT_USER'},
                     group => $self->{'config'}->{'HTTPD_GROUP'},
                     mode  => '0640'
                 } );
@@ -2060,7 +2060,7 @@ sub _addFiles
             # logs root:vuxxx (no recursive)
             if ( -d "$data->{'WEB_DIR'}/logs" ) {
                 $rs = setRights( "$data->{'WEB_DIR'}/logs", {
-                    user  => $::imscpConfig{'ROOT_USER'},
+                    user  => $::serverplaneConfig{'ROOT_USER'},
                     group => $data->{'GROUP'}
                 } );
                 return $rs if $rs;
@@ -2088,7 +2088,7 @@ sub _addFiles
 
         if ( $data->{'WEB_FOLDER_PROTECTION'} eq 'yes' ) {
             my $dir = $data->{'WEB_DIR'};
-            my $userWebDir = File::Spec->canonpath( $::imscpConfig{'USER_WEB_DIR'} );
+            my $userWebDir = File::Spec->canonpath( $::serverplaneConfig{'USER_WEB_DIR'} );
             do {
                 setImmutable( $dir );
             } while ( $dir = dirname( $dir ) ) ne $userWebDir;
@@ -2174,7 +2174,7 @@ sub _buildPHPConfig
         || ( $confLevel eq 'per_domain' && !grep ( $_ eq $domainType, qw/ dmn als /) )
     ) {
         if ( -f "$self->{'phpConfig'}->{'PHP_FPM_POOL_DIR_PATH'}/$data->{'DOMAIN_NAME'}.conf" ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'phpConfig'}->{'PHP_FPM_POOL_DIR_PATH'}/$data->{'DOMAIN_NAME'}.conf"
             )->delFile();
             return $rs if $rs;

@@ -26,10 +26,10 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Exception\Exception;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Exception\Exception;
 use InvalidArgumentException;
 use League\Flysystem\Adapter\Ftp;
 use League\Flysystem\FileNotFoundException;

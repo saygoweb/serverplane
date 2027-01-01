@@ -24,10 +24,10 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Config;
+namespace ServerPlane\Config;
 
 use ArrayAccess;
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 use ReflectionObject;
 use ReflectionProperty;
 
@@ -46,7 +46,7 @@ use ReflectionProperty;
  * - Via object properties
  * - Via setter and getter methods
  *
- * @package iMSCP\Config
+ * @package ServerPlane\Config
  */
 class ArrayConfig implements ArrayAccess
 {

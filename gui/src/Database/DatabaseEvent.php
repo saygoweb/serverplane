@@ -27,13 +27,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Database;
+namespace ServerPlane\Database;
 
-use iMSCP\Event\Event;
+use ServerPlane\Event\Event;
 
 /**
  * Class DatabaseEvent
- * @package iMSCP\Database
+ * @package ServerPlane\Database
  */
 class DatabaseEvent extends Event
 {

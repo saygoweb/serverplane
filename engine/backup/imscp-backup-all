@@ -33,14 +33,14 @@ use File::Basename;
 use File::Spec;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/ debug error getMessageByType newDebug setVerbose warning /;
-use iMSCP::Dir;
-use iMSCP::Execute qw/ execute /;
-use iMSCP::Ext2Attributes qw/ isImmutable setImmutable clearImmutable /;
-use iMSCP::Getopt;
-use iMSCP::Mail;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ debug error getMessageByType newDebug setVerbose warning /;
+use ServerPlane::Dir;
+use ServerPlane::Execute qw/ execute /;
+use ServerPlane::Ext2Attributes qw/ isImmutable setImmutable clearImmutable /;
+use ServerPlane::Getopt;
+use ServerPlane::Mail;
 use Servers::mta;
 use POSIX qw/ strftime /;
 
@@ -119,7 +119,7 @@ sub backupHomedir
         return;
     }
 
-    my $file = iMSCP::File->new( filename => "$bkpDir/$bkpArchName" );
+    my $file = ServerPlane::File->new( filename => "$bkpDir/$bkpArchName" );
     $rs ||= $file->owner( $user, $group );
     $rs ||= $file->mode( 0640 );
 }
@@ -143,7 +143,7 @@ sub backupDatabases
 {
     my ($mainDmnId, $bkpDir, $cmpAlgo, $cmpLevel, $user, $group) = @_;
 
-    my $db = iMSCP::Database->factory();
+    my $db = ServerPlane::Database->factory();
     my $rows = eval {
         my $dbh = $db->getRawDb();
         $dbh->selectall_hashref(
@@ -166,7 +166,7 @@ sub backupDatabases
         ( my $encodedDbName = $dbName ) =~ s%([./])%{ '/', '@002f', '.', '@002e' }->{$1}%ge;
         my $dbDumpFilePath = File::Spec->catfile( $bkpDir, $encodedDbName . '.sql' );
 
-        my $file = iMSCP::File->new( filename => $dbDumpFilePath );
+        my $file = ServerPlane::File->new( filename => $dbDumpFilePath );
         my $rs = $file->owner( $user, $group );
         $rs ||= $file->mode( 0640 );
 
@@ -200,7 +200,7 @@ sub backupMaildirs
     my ($dmnId, $bkpDir, $cmpAlgo, $cmpLevel, $bkpExt, $user, $group) = @_;
 
     my $rows = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->selectall_hashref(
             "
                 SELECT domain_name
@@ -253,7 +253,7 @@ sub backupMaildirs
         debug( $stdout ) if $stdout;
         error( $stderr || 'Unknown error' ) if $rs > 1;
 
-        my $file = iMSCP::File->new( filename => "$bkpDir/$bkpArchName" );
+        my $file = ServerPlane::File->new( filename => "$bkpDir/$bkpArchName" );
         $rs ||= $file->owner( $user, $group );
         $rs = $file->mode( 0640 );
     }
@@ -269,18 +269,18 @@ sub backupMaildirs
 
 sub backupAll
 {
-    return unless $::imscpConfig{'BACKUP_DOMAINS'} eq 'yes';
+    return unless $::serverplaneConfig{'BACKUP_DOMAINS'} eq 'yes';
 
-    my $cmpAlgo = lc( $::imscpConfig{'BACKUP_COMPRESS_ALGORITHM'} );
+    my $cmpAlgo = lc( $::serverplaneConfig{'BACKUP_COMPRESS_ALGORITHM'} );
     $cmpAlgo = 'no' unless $cmpAlgo eq 'no' || exists $command->{$cmpAlgo};
 
-    my ($cmpLevel) = $::imscpConfig{'BACKUP_COMPRESS_LEVEL'} =~ /^([1-9])$/;
+    my ($cmpLevel) = $::serverplaneConfig{'BACKUP_COMPRESS_LEVEL'} =~ /^([1-9])$/;
     $cmpLevel ||= 1;
 
     my $bkpExt = ( $cmpAlgo ne 'no' ) ? '.' . $command->{$cmpAlgo}->{'extension'} : '';
 
     my $rows = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->selectall_hashref(
             "
                 SELECT domain_id, domain_name, domain_admin_id, allowbackup, admin_sys_name, admin_sys_gname
@@ -299,7 +299,7 @@ sub backupAll
 
     while ( my ($dmnId, $dmnData) = each( %{$rows} ) ) {
         next unless $dmnData->{'allowbackup'} && $dmnData->{'allowbackup'} =~ /\b(?:dmn|sql|mail)\b/;
-        my $homeDir = "$::imscpConfig{'USER_WEB_DIR'}/$dmnData->{'domain_name'}";
+        my $homeDir = "$::serverplaneConfig{'USER_WEB_DIR'}/$dmnData->{'domain_name'}";
 
         next unless -d $homeDir;
 
@@ -317,7 +317,7 @@ sub backupAll
                     clearImmutable( $homeDir );
                 }
 
-                iMSCP::Dir->new( dirname => $bkpDir )->make(
+                ServerPlane::Dir->new( dirname => $bkpDir )->make(
                     {
                         user  => $user,
                         group => $group,
@@ -327,7 +327,7 @@ sub backupAll
 
                 setImmutable( $homeDir ) if $isProtectedHomedir;
             } else {
-                iMSCP::Dir->new( dirname => $bkpDir )->clear( undef, qr/.*/ );
+                ServerPlane::Dir->new( dirname => $bkpDir )->clear( undef, qr/.*/ );
             }
         };
         if ( $@ ) {
@@ -351,19 +351,19 @@ sub backupAll
 
 newDebug( 'imscp-backup-all.log' );
 
-iMSCP::Getopt->parseNoDefault( sprintf( "Usage: perl %s [OPTION]...", basename( $0 )) . qq {
+ServerPlane::Getopt->parseNoDefault( sprintf( "Usage: perl %s [OPTION]...", basename( $0 )) . qq {
 
 Script that backup ServerPlane customer's data.
 
 OPTIONS:
  -v,    --verbose       Enable verbose mode.},
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
-setVerbose( iMSCP::Getopt->verbose );
+setVerbose( ServerPlane::Getopt->verbose );
 
-my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
 exit unless $bootstrapper->lock( '/var/lock/imscp-backup-all.lock', 'nowait' );
 
 $bootstrapper->boot(
@@ -376,7 +376,7 @@ $bootstrapper->boot(
 backupAll();
 
 my @errors = getMessageByType( 'error' );
-iMSCP::Mail->new()->errmsg( "@errors" ) if @errors;
+ServerPlane::Mail->new()->errmsg( "@errors" ) if @errors;
 
 =back
 

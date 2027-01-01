@@ -24,8 +24,8 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 
 /**
  * Check that limits for the given hosting plan are not exceeding limits of the

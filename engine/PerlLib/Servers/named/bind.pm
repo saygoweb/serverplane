@@ -29,18 +29,18 @@ use Class::Autouse qw/ :nostat Servers::named::bind::installer Servers::named::b
 use File::Basename 'fileparse';
 use File::Spec;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ getMessageByType debug error /;
-use iMSCP::Config;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ escapeShell execute /;
-use iMSCP::File;
-use iMSCP::ProgramFinder;
-use iMSCP::TemplateParser qw/ process replaceBloc getBloc /;
-use iMSCP::Net;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ getMessageByType debug error /;
+use ServerPlane::Config;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ escapeShell execute /;
+use ServerPlane::File;
+use ServerPlane::ProgramFinder;
+use ServerPlane::TemplateParser qw/ process replaceBloc getBloc /;
+use ServerPlane::Net;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
+use ServerPlane::Umask '$UMASK';
 use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
@@ -55,7 +55,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -157,7 +157,7 @@ sub setEnginePermissions
     my ( $self ) = @_;
 
     my $rs = setRights( $self->{'config'}->{'BIND_CONF_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
         group     => $self->{'config'}->{'BIND_GROUP'},
         dirmode   => '2750',
         filemode  => '0640',
@@ -174,14 +174,14 @@ sub setEnginePermissions
     }
 
     $rs = setRights( $self->{'config'}->{'BIND_DB_ROOT_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
         group     => $self->{'config'}->{'BIND_GROUP'},
         dirmode   => '2770',
         filemode  => '0640',
         recursive => TRUE
     } );
     $rs ||= setRights( $self->{'wrkDir'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
         group     => $self->{'config'}->{'BIND_GROUP'},
         dirmode   => '2770',
         filemode  => '0640',
@@ -256,7 +256,7 @@ sub deleteDmn
     my ( $self, $data ) = @_;
 
     return 0 unless $data->{'FORCE_DELETION'}
-        || $data->{'PARENT_DOMAIN_NAME'} ne $::imscpConfig{'BASE_SERVER_VHOST'};
+        || $data->{'PARENT_DOMAIN_NAME'} ne $::serverplaneConfig{'BASE_SERVER_VHOST'};
 
     my $rs = $self->{'events'}->trigger( 'beforeNamedDelDmn', $data );
     $rs ||= $self->_deleteDmnConfig( $data );
@@ -268,7 +268,7 @@ sub deleteDmn
             "$self->{'config'}->{'BIND_DB_MASTER_DIR'}/$data->{'DOMAIN_NAME'}.db"
         ) {
             next unless -f $file;
-            $rs = iMSCP::File->new( filename => $file )->delFile();
+            $rs = ServerPlane::File->new( filename => $file )->delFile();
             return $rs if $rs;
         }
     }
@@ -292,7 +292,7 @@ sub addSub
 
     return 0 unless $self->{'config'}->{'BIND_MODE'} eq 'master';
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'wrkDir'}/$data->{'PARENT_DOMAIN_NAME'}.db"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -304,7 +304,7 @@ sub addSub
 
     unless ( defined $subEntry ) {
         return 1 unless defined(
-            $subEntry = iMSCP::File->new(
+            $subEntry = ServerPlane::File->new(
                 filename => "$self->{'tplDir'}/db_sub.tpl"
             )->get()
         );
@@ -316,7 +316,7 @@ sub addSub
     $rs ||= $self->{'events'}->trigger( 'beforeNamedAddSub', $fileC, \$subEntry, $data );
     return $rs if $rs;
 
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
 
     if ( $data->{'MAIL_ENABLED'} ) {
         $subEntry = replaceBloc(
@@ -429,7 +429,7 @@ sub deleteSub
 
     return 0 unless $self->{'config'}->{'BIND_MODE'} eq 'master';
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'wrkDir'}/$data->{'PARENT_DOMAIN_NAME'}.db"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -472,7 +472,7 @@ sub addCustomDNS
 
     return 0 unless $self->{'config'}->{'BIND_MODE'} eq 'master';
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'wrkDir'}/$data->{'DNS_ZONE'}.db"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -495,7 +495,7 @@ sub addCustomDNS
     my $fileTMP = File::Temp->new( UNLINK => false );
     print $fileTMP ${ $fileC };
     $fileTMP->close();
-    $file = iMSCP::File->new( filename => $fileTMP->filename());
+    $file = ServerPlane::File->new( filename => $fileTMP->filename());
     return 1 unless defined( $fileC = $file->getAsRef());
 
     my $rs = $self->{'events'}->trigger(
@@ -605,7 +605,7 @@ sub restart
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart(
+    eval { ServerPlane::Service->getInstance()->restart(
         $self->{'config'}->{'NAMED_SERVICE'}
     ); };
     if ( $@ ) {
@@ -632,7 +632,7 @@ sub reload
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->reload(
+    eval { ServerPlane::Service->getInstance()->reload(
         $self->{'config'}->{'NAMED_SERVICE'}
     ); };
     if ( $@ ) {
@@ -662,15 +662,15 @@ sub _init
     my ( $self ) = @_;
 
     @{ $self }{qw/ restart reload serials seen_zones events /} = (
-        FALSE, FALSE, {}, {}, iMSCP::EventManager->getInstance()
+        FALSE, FALSE, {}, {}, ServerPlane::EventManager->getInstance()
     );
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/bind";
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/bind";
     $self->{'bkpDir'} = "$self->{'cfgDir'}/backup";
     $self->{'wrkDir'} = "$self->{'cfgDir'}/working";
     $self->{'tplDir'} = "$self->{'cfgDir'}/parts";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/bind.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/bind.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -690,9 +690,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/bind.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/bind.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/bind.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -708,7 +708,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/bind.data.dist"
     )->moveFile( "$self->{'cfgDir'}/bind.data" ) == 0 or die( getMessageByType(
         'error', { amount => 1, remove => TRUE }
@@ -732,7 +732,7 @@ sub _addDmnConfig
         $self->{'config'}->{'BIND_LOCAL_CONF_FILE'}
             || $self->{'config'}->{'BIND_CONF_FILE'}
     );
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => File::Spec->catfile( $self->{'wrkDir'}, $name )
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -745,7 +745,7 @@ sub _addDmnConfig
 
     unless ( defined $tplFileC ) {
         return 1 unless defined(
-            $tplFileC = iMSCP::File->new(
+            $tplFileC = ServerPlane::File->new(
                 filename => File::Spec->catfile( $self->{'tplDir'}, $tpl )
             )->get()
         );
@@ -768,7 +768,7 @@ sub _addDmnConfig
         # an address that may transfer but must not be published as a
         # nameserver - a secondary reached over VPC-internal space, say -
         # can only be expressed here. Guarded by exists because
-        # iMSCP::Config dies on a missing key, and a bind.data that
+        # ServerPlane::Config dies on a missing key, and a bind.data that
         # predates the setting lacks it until the next setup merges it in.
         my @xferSrcs;
         push @xferSrcs, split(
@@ -827,7 +827,7 @@ sub _deleteDmnConfig
             || $self->{'config'}->{'BIND_CONF_FILE'}
     );
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => File::Spec->catfile( $self->{'wrkDir'}, $name )
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -863,7 +863,7 @@ sub _addDmnDb
 {
     my ( $self, $data ) = @_;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'wrkDir'}/$data->{'DOMAIN_NAME'}.db"
     );
     my $fileC;
@@ -879,7 +879,7 @@ sub _addDmnDb
 
     unless ( defined $tplFileC ) {
         return 1 unless defined(
-            $tplFileC = iMSCP::File->new(
+            $tplFileC = ServerPlane::File->new(
                 filename => "$self->{'tplDir'}/db.tpl"
             )->get()
         );
@@ -899,7 +899,7 @@ sub _addDmnDb
         "; domain NS GLUE records ENDING\n",
         $tplFileC
     );
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
     my $domainIP = $net->isRoutableAddr( $data->{'DOMAIN_IP'} )
         ? $data->{'DOMAIN_IP'}
         : $data->{'BASE_SERVER_PUBLIC_IP'};

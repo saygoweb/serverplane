@@ -24,7 +24,7 @@ package Listener::Apache2::ServerAlias::Override;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Servers::httpd;
 
 #
@@ -43,7 +43,7 @@ my %SERVER_ALIASES = (
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeHttpdBuildConfFile',
     sub
     {

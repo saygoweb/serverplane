@@ -25,10 +25,10 @@ package Modules::User;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
-use iMSCP::SystemGroup;
-use iMSCP::SystemUser;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
+use ServerPlane::SystemGroup;
+use ServerPlane::SystemUser;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
@@ -108,9 +108,9 @@ sub add
 
     return $self->SUPER::add() if $self->{'admin_status'} eq 'tochangepwd';
 
-    my $user = my $group = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
-    my $home = "$::imscpConfig{'USER_WEB_DIR'}/$self->{'admin_name'}";
+    my $user = my $group = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
+    my $home = "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'admin_name'}";
 
     my $rs = $self->{'events'}->trigger(
         'onBeforeAddImscpUnixUser', $self->{'admin_id'}, $user, \my $pwd, $home, \my $skelPath, \my $shell
@@ -120,7 +120,7 @@ sub add
     my ( $oldUser, $uid, $gid ) = ( $self->{'admin_sys_uid'} && $self->{'admin_sys_uid'} ne '0' )
         ? ( getpwuid( $self->{'admin_sys_uid'} ) )[0, 2, 3] : ();
 
-    $rs = iMSCP::SystemUser->new(
+    $rs = ServerPlane::SystemUser->new(
         username     => $oldUser,
         password     => $pwd,
         comment      => 'i-MSCP Web User',
@@ -164,13 +164,13 @@ sub delete
 {
     my ( $self ) = @_;
 
-    my $user = my $group = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
+    my $user = my $group = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
 
     my $rs = $self->{'events'}->trigger( 'onBeforeDeleteImscpUnixUser', $user );
     $rs ||= $self->SUPER::delete();
-    $rs ||= iMSCP::SystemUser->new( force => TRUE )->delSystemUser( $user );
-    $rs ||= iMSCP::SystemGroup->getInstance()->delSystemGroup( $group );
+    $rs ||= ServerPlane::SystemUser->new( force => TRUE )->delSystemUser( $user );
+    $rs ||= ServerPlane::SystemGroup->getInstance()->delSystemGroup( $group );
     $rs ||= $self->{'events'}->trigger( 'onAfterDeleteImscpUnixUser', $group );
 }
 
@@ -229,8 +229,8 @@ sub _getData
     my ( $self, $action ) = @_;
 
     $self->{'_data'} = do {
-        my $user = my $group = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
+        my $user = my $group = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
 
         {
             ACTION        => $action,

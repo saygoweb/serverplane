@@ -35,7 +35,7 @@ docker exec "$CONTAINER" sh -c \
 log "database answers"
 
 docker exec "$CONTAINER" sudo -u vu2000 php7.4 -r \
-    'require "/var/www/imscp/gui/include/imscp-lib.php"; echo "panel bootstrapped\n";' \
+    'require "/var/www/imscp/gui/include/serverplane-lib.php"; echo "panel bootstrapped\n";' \
     || die "the panel does not bootstrap"
 
 # The panel opens these server configuration files itself (SQL database and

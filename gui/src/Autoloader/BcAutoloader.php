@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Autoloader;
+namespace ServerPlane\Autoloader;
 
 use ArrayObject;
 use Composer\Autoload\ClassLoader;
@@ -28,7 +28,7 @@ use RuntimeException;
 
 /**
  * Class BcAutoloader - Alias legacy i-MSCP classes/interfaces to the news
- * @package iMSCP\Autoloader
+ * @package ServerPlane\Autoloader
  */
 class BcAutoloader
 {
@@ -37,73 +37,73 @@ class BcAutoloader
      */
     private static $map = [
         // library/iMSCP
-        'iMSCP_Application'                        => 'iMSCP\\Application',
-        'iMSCP_Authentication'                     => 'iMSCP\\Authentication\\AuthService',
-        'iMSCP_Database'                           => 'iMSCP\\Database\\DatabaseMySQL',
-        'iMSCP_Events'                             => 'iMSCP\\Event\\Events',
-        'iMSCP_Exception'                          => 'iMSCP\\Exception\\Exception',
-        'iMSCP_Net'                                => 'iMSCP\\Net',
-        'iMSCP_PHPini'                             => 'iMSCP\\PhpEditor',
-        'iMSCP_Registry'                           => 'iMSCP\\Registry',
-        'iMSCP_Services'                           => 'iMSCP\\Services',
-        'iMSCP_SystemInfo'                         => 'iMSCP\\SystemInfo',
-        'iMSCP_Update'                             => 'iMSCP\\Update\\AbstractUpdate',
-        'iMSCP_Validate'                           => 'iMSCP\\Validate\\CommonValidation',
-        'iMSCP_pTemplate'                          => 'iMSCP\\TemplateEngine',
+        'iMSCP_Application'                        => 'ServerPlane\\Application',
+        'iMSCP_Authentication'                     => 'ServerPlane\\Authentication\\AuthService',
+        'iMSCP_Database'                           => 'ServerPlane\\Database\\DatabaseMySQL',
+        'iMSCP_Events'                             => 'ServerPlane\\Event\\Events',
+        'iMSCP_Exception'                          => 'ServerPlane\\Exception\\Exception',
+        'iMSCP_Net'                                => 'ServerPlane\\Net',
+        'iMSCP_PHPini'                             => 'ServerPlane\\PhpEditor',
+        'iMSCP_Registry'                           => 'ServerPlane\\Registry',
+        'iMSCP_Services'                           => 'ServerPlane\\Services',
+        'iMSCP_SystemInfo'                         => 'ServerPlane\\SystemInfo',
+        'iMSCP_Update'                             => 'ServerPlane\\Update\\AbstractUpdate',
+        'iMSCP_Validate'                           => 'ServerPlane\\Validate\\CommonValidation',
+        'iMSCP_pTemplate'                          => 'ServerPlane\\TemplateEngine',
         // library/iMSCP/Authentication
-        'iMSCP_Authentication_AuthEvent'           => 'iMSCP\\Authentication\\AuthEvent',
-        'iMSCP_Authentication_Result'              => 'iMSCP\\Authentication\\AuthResult',
+        'iMSCP_Authentication_AuthEvent'           => 'ServerPlane\\Authentication\\AuthEvent',
+        'iMSCP_Authentication_Result'              => 'ServerPlane\\Authentication\\AuthResult',
         // library/iMSCP/Config
-        'iMSCP_Config_Handler_Db'                  => 'iMSCP\\Config\\DbConfig',
-        'iMSCP_Config_Handler_File'                => 'iMSCP\\Config\\FileConfig',
-        'iMSCP_Config_Handler'                     => 'iMSCP\\Config\\ArrayConfig',
+        'iMSCP_Config_Handler_Db'                  => 'ServerPlane\\Config\\DbConfig',
+        'iMSCP_Config_Handler_File'                => 'ServerPlane\\Config\\FileConfig',
+        'iMSCP_Config_Handler'                     => 'ServerPlane\\Config\\ArrayConfig',
         // library/iMSCP/Database
-        'iMSCP_Database_Events_Database'           => 'iMSCP\\Database\\DatabaseEvent',
-        'iMSCP_Database_Events_Statement'          => 'iMSCP\\Database\\DatabaseStatementEvent',
-        'iMSCP_Database_ResultSet'                 => 'iMSCP\\Database\\DatabaseResultSet',
+        'iMSCP_Database_Events_Database'           => 'ServerPlane\\Database\\DatabaseEvent',
+        'iMSCP_Database_Events_Statement'          => 'ServerPlane\\Database\\DatabaseStatementEvent',
+        'iMSCP_Database_ResultSet'                 => 'ServerPlane\\Database\\DatabaseResultSet',
         // library/iMSCP/Events
-        'iMSCP_Events_Listener_Exception'          => 'iMSCP\\Event\\Listener\\ListenerException',
-        'iMSCP_Events_Listener_PriorityQueue'      => 'iMSCP\\Event\\Listener\\PriorityQueue',
-        'iMSCP_Events_Listener_ResponseCollection' => 'iMSCP\\Event\\Listener\\ResponseCollection',
-        'iMSCP_Events_Listener_SplPriorityQueue'   => 'iMSCP\\Event\\Listener\\SplPriorityQueue',
-        'iMSCP_Events_Manager_Exception'           => 'iMSCP\\Event\\EventManagerException',
-        'iMSCP_Events_Manager_Interface'           => 'iMSCP\\Event\\EventManagerInterface',
-        'iMSCP_Events_Aggregator'                  => 'iMSCP\\Event\\EventAggregator',
-        'iMSCP_Events_Description'                 => 'iMSCP\\Event\\EventDescription',
-        'iMSCP_Events_Event'                       => 'iMSCP\\Event\\Event',
-        'iMSCP_Events_Exception'                   => 'iMSCP\\Event\\EventException',
-        'iMSCP_Events_Listener'                    => 'iMSCP\\Event\\Listener\\EventListener',
-        'iMSCP_Events_Manager'                     => 'iMSCP\\Event\\EventManager',
+        'iMSCP_Events_Listener_Exception'          => 'ServerPlane\\Event\\Listener\\ListenerException',
+        'iMSCP_Events_Listener_PriorityQueue'      => 'ServerPlane\\Event\\Listener\\PriorityQueue',
+        'iMSCP_Events_Listener_ResponseCollection' => 'ServerPlane\\Event\\Listener\\ResponseCollection',
+        'iMSCP_Events_Listener_SplPriorityQueue'   => 'ServerPlane\\Event\\Listener\\SplPriorityQueue',
+        'iMSCP_Events_Manager_Exception'           => 'ServerPlane\\Event\\EventManagerException',
+        'iMSCP_Events_Manager_Interface'           => 'ServerPlane\\Event\\EventManagerInterface',
+        'iMSCP_Events_Aggregator'                  => 'ServerPlane\\Event\\EventAggregator',
+        'iMSCP_Events_Description'                 => 'ServerPlane\\Event\\EventDescription',
+        'iMSCP_Events_Event'                       => 'ServerPlane\\Event\\Event',
+        'iMSCP_Events_Exception'                   => 'ServerPlane\\Event\\EventException',
+        'iMSCP_Events_Listener'                    => 'ServerPlane\\Event\\Listener\\EventListener',
+        'iMSCP_Events_Manager'                     => 'ServerPlane\\Event\\EventManager',
         // library/iMSCP/Exception
-        'iMSCP_Exception_Writer_Abstract'          => 'iMSCP\\Exception\\AbstractExceptionWriter',
-        'iMSCP_Exception_Writer_Browser'           => 'iMSCP\\Exception\\BrowserExceptionWriter',
-        'iMSCP_Exception_Writer_Mail'              => 'iMSCP\\Exception\\MailExceptionWriter',
-        'iMSCP_Exception_Database'                 => 'iMSCP\\Database\\DatabaseException',
-        'iMSCP_Exception_Event'                    => 'iMSCP\\Exception\\ExceptionEvent',
-        'iMSCP_Exception_Handler'                  => 'iMSCP\\Exception\\ExceptionHandler',
-        'iMSCP_Exception_Production'               => 'iMSCP\\Exception\\ProductionException',
+        'iMSCP_Exception_Writer_Abstract'          => 'ServerPlane\\Exception\\AbstractExceptionWriter',
+        'iMSCP_Exception_Writer_Browser'           => 'ServerPlane\\Exception\\BrowserExceptionWriter',
+        'iMSCP_Exception_Writer_Mail'              => 'ServerPlane\\Exception\\MailExceptionWriter',
+        'iMSCP_Exception_Database'                 => 'ServerPlane\\Database\\DatabaseException',
+        'iMSCP_Exception_Event'                    => 'ServerPlane\\Exception\\ExceptionEvent',
+        'iMSCP_Exception_Handler'                  => 'ServerPlane\\Exception\\ExceptionHandler',
+        'iMSCP_Exception_Production'               => 'ServerPlane\\Exception\\ProductionException',
         // library/iMSCP/Filter
-        'iMSCP_Filter_Compress_Gzip'               => 'iMSCP\\Filter\\GzipFilter',
+        'iMSCP_Filter_Compress_Gzip'               => 'ServerPlane\\Filter\\GzipFilter',
         // library/iMSCP/I18n
-        'iMSCP_I18n_Parser_Exception'              => 'iMSCP\\I18n\\ParserException',
-        'iMSCP_I18n_Parser_Gettext'                => 'iMSCP\\I18n\\GettextParser',
+        'iMSCP_I18n_Parser_Exception'              => 'ServerPlane\\I18n\\ParserException',
+        'iMSCP_I18n_Parser_Gettext'                => 'ServerPlane\\I18n\\GettextParser',
         // library/iMSCP/Plugin
-        'iMSCP_Plugin_Exception_ActionStopped'     => 'iMSCP\\Plugin\\PluginActionStoppedException',
-        'iMSCP_Plugin_Action'                      => 'iMSCP\\Plugin\\AbstractPlugin',
-        'iMSCP_Plugin_Bruteforce'                  => 'iMSCP\\Plugin\\BruteForce',
-        'iMSCP_Plugin_Exception'                   => 'iMSCP\\Plugin\\PluginException',
-        'iMSCP_Plugin_Manager'                     => 'iMSCP\\Plugin\\PluginManager',
+        'iMSCP_Plugin_Exception_ActionStopped'     => 'ServerPlane\\Plugin\\PluginActionStoppedException',
+        'iMSCP_Plugin_Action'                      => 'ServerPlane\\Plugin\\AbstractPlugin',
+        'iMSCP_Plugin_Bruteforce'                  => 'ServerPlane\\Plugin\\BruteForce',
+        'iMSCP_Plugin_Exception'                   => 'ServerPlane\\Plugin\\PluginException',
+        'iMSCP_Plugin_Manager'                     => 'ServerPlane\\Plugin\\PluginManager',
         // library/iMSCP/Update
-        'iMSCP_Update_Database'                    => 'iMSCP\\Update\\DatabaseUpdate',
-        'iMSCP_Update_Exception'                   => 'iMSCP\\Update\\UpdateException',
-        'iMSCP_Update_Version'                     => 'iMSCP\\Update\\VersionUpdate',
+        'iMSCP_Update_Database'                    => 'ServerPlane\\Update\\DatabaseUpdate',
+        'iMSCP_Update_Exception'                   => 'ServerPlane\\Update\\UpdateException',
+        'iMSCP_Update_Version'                     => 'ServerPlane\\Update\\VersionUpdate',
         // library/iMSCP/Uri
-        'iMSCP_Uri_Exception'                      => 'iMSCP\\Uri\\UriException',
-        'iMSCP_Uri_Redirect'                       => 'iMSCP\\Uri\\UriRedirect',
+        'iMSCP_Uri_Exception'                      => 'ServerPlane\\Uri\\UriException',
+        'iMSCP_Uri_Redirect'                       => 'ServerPlane\\Uri\\UriRedirect',
         // library/iMSCP/Utility
-        'iMSCP_Utility_OpcodeCache'                => 'iMSCP\\Utility\\OpcodeCache',
+        'iMSCP_Utility_OpcodeCache'                => 'ServerPlane\\Utility\\OpcodeCache',
         // library/iMSCP/Validate
-        'iMSCP_Validate_Uri'                       => 'iMSCP\\Validate\\Uri'
+        'iMSCP_Validate_Uri'                       => 'ServerPlane\\Validate\\Uri'
     ];
 
     /**

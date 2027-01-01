@@ -4,7 +4,7 @@
     $(function () {
         $('.datatable').dataTable(
             {
-                language: imscp_i18n.core.dataTable,
+                language: serverplane_i18n.core.dataTable,
                 stateSave: true,
                 pagingType: "simple",
                 columnDefs: [
@@ -14,7 +14,7 @@
         );
 
         $(".i_delete").on('click', function () {
-            return jQuery.imscp.confirmOnclick(this, sprintf(imscp_i18n.core.deletion_confirm_msg, $(this).data("userid")));
+            return jQuery.serverplane.confirmOnclick(this, sprintf(serverplane_i18n.core.deletion_confirm_msg, $(this).data("userid")));
         });
     })
 </script>
