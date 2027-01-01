@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Alias - i-MSCP domain alias module
+ Modules::Alias - ServerPlane domain alias module
 
 =cut
 # i-MSCP - internet Multi Server Control Panel
@@ -33,7 +33,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP domain alias module.
+ ServerPlane domain alias module.
 
 =head1 PUBLIC METHODS
 

@@ -29,7 +29,7 @@ fi
 # Transifex is taking care of merging
 #for i in i18n/po/*; do
 #	echo "Updating ${i} file"
-#	msgmerge -U ${i} i18n/iMSCP.pot
+#	msgmerge -U ${i} i18n/ServerPlane.pot
 #done
 
 # Purge any old language file

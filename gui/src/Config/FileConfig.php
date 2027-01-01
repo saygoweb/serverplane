@@ -52,7 +52,7 @@ use ServerPlane\Exception\Exception;
  * @property string USER_INITIAL_LANG User initial them
  * @property int SESSION_TIMEOUT Session timeout
  * @property int DOMAIN_ROWS_PER_PAGE Number for domain displayed per page
- * @property bool IMSCP_SUPPORT_SYSTEM If TRUE, support system is available
+ * @property bool SERVERPLANE_SUPPORT_SYSTEM If TRUE, support system is available
  * @property bool LOSTPASSWORD If TRUE lost password is available
  * @property int LOSTPASSWORD_TIMEOUT Timeout for lost password
  * @property int LOSTPASSWORD_CAPTCHA_WIDTH Captcha width
@@ -86,13 +86,13 @@ use ServerPlane\Exception\Exception;
  * @property int DATABASE_REVISION Last database revision
  * @property int CRITICAL_UPDATE_REVISION Last critical update revision
  * @property string BASE_SERVER_IP Base server IP
- * @property int Build i-MSCP package Build date
+ * @property int Build ServerPlane package Build date
  * @property string TIMEZONE timezone
  * @property int DEBUG Debug mode
  * @property string DEFAULT_ADMIN_ADDRESS Default mail address for administrator
  * @property string GUI_EXCEPTION_WRITERS Exception writer list
- * @property string DATABASE_USER i-MSCP database username
- * @property string DATABASE_PASSWORD i-MSCP database password
+ * @property string DATABASE_USER ServerPlane database username
+ * @property string DATABASE_PASSWORD ServerPlane database password
  * @property string DATABASE_HOST Database hostname
  * @property string DATABASE_NAME Database name
  * @property string GUI_ROOT_DIR path to GUI
@@ -104,8 +104,8 @@ use ServerPlane\Exception\Exception;
  * @property string FTP_USERNAME_SEPARATOR Ftp username separator
  * @property string BACKUP_DOMAINS (yes|no)
  * @property string WEB_STATISTIC_PACKAGES (no|<web_statistic_package_name>)
- * @property string CONF_DIR i-MSCP configuration directory (eg. /etc/imscp)
- * @property string USER_WEB_DIR Directory which holds i-MSCP customer user Web directories
+ * @property string CONF_DIR ServerPlane configuration directory (eg. /etc/serverplane)
+ * @property string USER_WEB_DIR Directory which holds ServerPlane customer user Web directories
  * @property int THEME_ASSETS_VERSION unique string used for assets cache busting
  * @property string PANEL_SSL_ENABLED Whether or not SSL is enabled for the panel
  * @property int EMAIL_QUOTA_SYNC_MODE
@@ -123,7 +123,7 @@ class FileConfig extends ArrayConfig
     /**
      * Loads all configuration parameters from a flat file
      *
-     * Default file path is set to {/usr/local}/etc/imscp/imscp.conf depending
+     * Default file path is set to {/usr/local}/etc/serverplane/serverplane.conf depending
      * of distribution.
      *
      * @param string $pathFile Configuration file path
@@ -132,17 +132,19 @@ class FileConfig extends ArrayConfig
     public function __construct($pathFile = NULL)
     {
         if (is_null($pathFile)) {
-            if (getenv('IMSCP_CONF')) {
-                $pathFile = getenv('IMSCP_CONF');
+            if (getenv('SERVERPLANE_CONF')) {
+                $pathFile = getenv('SERVERPLANE_CONF');
+            } elseif (getenv('IMSCP_CONF')) { // old name
+                $pathFile = getenv('IMSCP_CONF'); // old name
             } else {
                 switch (PHP_OS) {
                     case 'FreeBSD':
                     case 'OpenBSD':
                     case 'NetBSD':
-                        $pathFile = '/usr/local/etc/imscp/imscp.conf';
+                        $pathFile = '/usr/local/etc/serverplane/serverplane.conf';
                         break;
                     default:
-                        $pathFile = '/etc/imscp/imscp.conf';
+                        $pathFile = '/etc/serverplane/serverplane.conf';
                 }
             }
         }
@@ -168,7 +170,11 @@ class FileConfig extends ArrayConfig
         foreach (explode(PHP_EOL, $fd) as $line) {
             if (!empty($line) && $line[0] != '#' && strpos($line, '=')) {
                 list($key, $value) = explode('=', $line, 2);
-                $this[trim($key)] = trim($value);
+                $key = trim($key);
+                // Where a file has both names of a parameter, the new one counts
+                if (static::newName($key) === $key || !$this->exists($key)) {
+                    $this[$key] = trim($value);
+                }
             }
         }
     }

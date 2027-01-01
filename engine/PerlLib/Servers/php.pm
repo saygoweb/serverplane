@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::noserver - i-MSCP PHP server implementation
+ Servers::noserver - ServerPlane PHP server implementation
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP PHP server implementation.
+ ServerPlane PHP server implementation.
 
 =head1 PUBLIC METHODS
 

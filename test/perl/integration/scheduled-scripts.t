@@ -51,15 +51,15 @@ subtest 'server traffic' => sub {
     system( 'ping', '-q', '-c', '1', '-W', '1', $gateway ) if -x '/usr/bin/ping';
     system( 'bash', '-c', "echo test > /dev/udp/$gateway/9" );
 
-    runs( "$engine/traffic/imscp-srv-traff", 'it collects the traffic' );
+    runs( "$engine/traffic/serverplane-srv-traff", 'it collects the traffic' );
     cmp_ok( $total->(), '>', $before, 'and stores it' );
-    is( system( 'iptables -S | grep -q IMSCP_INPUT' ), 0, 'the counters are running again' );
+    is( system( 'iptables -S | grep -q SERVERPLANE_INPUT' ), 0, 'the counters are running again' );
 };
 
-runs( "$engine/traffic/imscp-vrl-traff", 'customer traffic' );
+runs( "$engine/traffic/serverplane-vrl-traff", 'customer traffic' );
 
 subtest 'disk usage' => sub {
-    runs( "$engine/quota/imscp-dsk-quota", 'it measures the disk usage' );
+    runs( "$engine/quota/serverplane-dsk-quota", 'it measures the disk usage' );
     my ( $usage ) = dbh()->selectrow_array(
         'SELECT domain_disk_usage FROM domain WHERE domain_id = ?', undef, $customer->{'domain_id'}
     );
@@ -68,23 +68,23 @@ subtest 'disk usage' => sub {
 
 subtest 'backups' => sub {
     # The CI image is installed without them
-    my $conf = "$::serverplaneConfig{'CONF_DIR'}/imscp.conf";
+    my $conf = "$::serverplaneConfig{'CONF_DIR'}/serverplane.conf";
     is( system( 'sed', '-i', 's/^BACKUP_DOMAINS *=.*/BACKUP_DOMAINS = yes/', $conf ), 0, 'customer backups are on' );
 
-    runs( "$engine/backup/imscp-backup-all", 'it backs the customers up' );
+    runs( "$engine/backup/serverplane-backup-all", 'it backs the customers up' );
     my @archives = glob( "$::serverplaneConfig{'USER_WEB_DIR'}/$customer->{'name'}/backups/*" );
     ok( scalar @archives, 'the customer has an archive' );
-    runs( "$engine/backup/imscp-backup-imscp", 'it backs the panel up' );
+    runs( "$engine/backup/serverplane-backup-serverplane", 'it backs the panel up' );
 };
 
 subtest 'expired customers' => sub {
-    runs( "$engine/tools/imscp-disable-accounts", 'nobody has expired' );
+    runs( "$engine/tools/serverplane-disable-accounts", 'nobody has expired' );
     is_ok( $customer, 'the customer is left alone' );
 
     dbh()->do(
         'UPDATE domain SET domain_expires = ? WHERE domain_id = ?', undef, time - 60, $customer->{'domain_id'}
     );
-    runs( "$engine/tools/imscp-disable-accounts", 'one has expired' );
+    runs( "$engine/tools/serverplane-disable-accounts", 'one has expired' );
     my ( $status ) = dbh()->selectrow_array(
         'SELECT domain_status FROM domain WHERE domain_id = ?', undef, $customer->{'domain_id'}
     );
@@ -92,10 +92,10 @@ subtest 'expired customers' => sub {
 };
 
 subtest 'services and package hook' => sub {
-    for my $unit ( qw/ imscp_traffic imscp_mountall / ) {
+    for my $unit ( qw/ serverplane_traffic serverplane_mountall / ) {
         is( system( 'systemctl', 'restart', $unit ), 0, "$unit restarts" );
     }
-    is( system( 'perl /usr/local/sbin/imscp-dpkg-post-invoke.pl >/dev/null' ), 0, 'the apt hook runs' );
+    is( system( 'perl /usr/local/sbin/serverplane-dpkg-post-invoke.pl >/dev/null' ), 0, 'the apt hook runs' );
 };
 
 done_testing();

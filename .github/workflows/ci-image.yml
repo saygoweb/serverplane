@@ -2,7 +2,7 @@ name: CI image
 
 # Builds ghcr.io/saygoweb/serverplane-ci: this repository installed into the docker/
 # development image and committed, so that plugin CI (plugin-test.yml) boots an
-# installed i-MSCP in seconds instead of installing one for half an hour. See
+# installed ServerPlane in seconds instead of installing one for half an hour. See
 # docker/ci/build-image.sh.
 #
 #   main                 -> :trixie and :trixie-<sha>
@@ -12,7 +12,10 @@ name: CI image
 #
 # Each build runs the smoke test, the engine's integration tests
 # (docker/ci/engine-test.sh) and an upgrade of the published image
-# (docker/ci/upgrade-test.sh) before it is pushed.
+# (docker/ci/upgrade-test.sh) before it is pushed. While the published image is
+# from before the rename to ServerPlane, its server cannot be upgraded: then that
+# test checks that the installer refuses it, and the image just built is the one
+# that is upgraded.
 #
 # Trixie is what production runs. There is no bookworm image here: the last one
 # is ghcr.io/saygoweb/imscp-ci:bookworm, published by this repository's
@@ -32,7 +35,7 @@ on:
       - docker/**
       - engine/**
       - gui/**
-      - imscp-autoinstall
+      - serverplane-autoinstall
       - .github/workflows/ci-image.yml
   pull_request:
     # closed: to drop the pull request's image.
@@ -43,7 +46,7 @@ on:
       - docker/**
       - engine/**
       - gui/**
-      - imscp-autoinstall
+      - serverplane-autoinstall
       - .github/workflows/ci-image.yml
   schedule:
     - cron: '17 3 * * 1'
@@ -112,9 +115,13 @@ jobs:
       # Under a name of its own, because on main the build takes over :trixie.
       # The upgrade test below starts from it.
       - name: Pull the published image
+        id: published
         run: |
           docker pull "$IMAGE:$DEBIAN_SUITE"
           docker tag "$IMAGE:$DEBIAN_SUITE" serverplane-ci:published
+          . docker/ci/lib.sh
+          ci_layout serverplane-ci:published
+          echo "name=$CI_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build and install
         run: docker/ci/build-image.sh ${{ steps.tags.outputs.tags }}
@@ -132,9 +139,17 @@ jobs:
           set -- ${{ steps.tags.outputs.tags }}
           docker/ci/engine-test.sh --image "$1"
 
-      # A server running the published version, upgraded to this change
+      # A server running the published version, upgraded to this change, or
+      # refused if it is from before the rename
       - name: Upgrade the published version
         run: docker/ci/upgrade-test.sh serverplane-ci:published
+
+      # A refusal says nothing about upgrades, so do one from this very version
+      - name: Upgrade the image just built
+        if: steps.published.outputs.name != 'serverplane'
+        run: |
+          set -- ${{ steps.tags.outputs.tags }}
+          docker/ci/upgrade-test.sh "$1"
 
       - name: Push
         run: |

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Htgroup - i-MSCP Htgroup module
+ Modules::Htgroup - ServerPlane Htgroup module
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Htgroup module.
+ ServerPlane Htgroup module.
 
 =head1 PUBLIC METHODS
 

@@ -14,7 +14,7 @@
 #   --keep          leave the container running afterwards, for a look inside
 #
 # The test/run.sh arguments default to `integration`. The checkout is mounted at
-# /var/www/imscp-git. CI runs this same script; see .github/workflows/test.yml
+# /var/www/serverplane-git. CI runs this same script; see .github/workflows/test.yml
 # and ci-image.yml.
 
 set -euo pipefail
@@ -40,7 +40,13 @@ while [ "$#" -gt 0 ]; do
 done
 [ "$#" -gt 0 ] || set -- integration
 
-CONTAINER="imscp-ci-engine-$$"
+# These tests and this engine are for a server with the new names. Linked into an
+# older server, the engine would find neither its configuration nor its files.
+ci_layout "$IMAGE"
+[ "$CI_NAME" = serverplane ] || die "$IMAGE was built before the rename to ServerPlane.
+Build an image from this checkout instead: docker/ci/build-image.sh <image:tag>"
+
+CONTAINER="serverplane-ci-engine-$$"
 
 cleanup() {
     rc=$?
@@ -50,7 +56,7 @@ cleanup() {
         ci_failed_units "$CONTAINER"
         printf '\n--- newest engine logs\n' >&2
         docker exec "$CONTAINER" sh -c \
-            'ls -t /var/log/imscp/*.log 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -n 40 "$f"; done' >&2 || true
+            'ls -t /var/log/serverplane/*.log 2>/dev/null | head -3 | while read -r f; do echo "== $f"; tail -n 40 "$f"; done' >&2 || true
     fi
     if [ "$KEEP" = yes ]; then
         log "leaving $CONTAINER running: docker exec -it $CONTAINER bash"
@@ -61,13 +67,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ci_boot "$CONTAINER" "$IMAGE" -v "$PROJECT_ROOT:/var/www/imscp-git"
+ci_boot "$CONTAINER" "$IMAGE" -v "$PROJECT_ROOT:/var/www/serverplane-git"
 
 if [ "$LINK" = yes ]; then
     log "linking the checkout's engine"
     docker exec "$CONTAINER" sh -c \
-        'rm -rf /var/www/imscp/engine && ln -s /var/www/imscp-git/engine /var/www/imscp/engine'
+        'rm -rf /var/www/serverplane/engine && ln -s /var/www/serverplane-git/engine /var/www/serverplane/engine'
 fi
 
 log "test/run.sh $*"
-docker exec -w /var/www/imscp-git "$CONTAINER" sh test/run.sh "$@"
+docker exec -w /var/www/serverplane-git "$CONTAINER" sh test/run.sh "$@"

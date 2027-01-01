@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd - i-MSCP ftpd Server implementation
+ Servers::ftpd - ServerPlane ftpd Server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP ftpd server implementation.
+ ServerPlane ftpd server implementation.
 
 =head1 PUBLIC METHODS
 

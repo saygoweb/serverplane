@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::httpd::apache_fcgid::installer - i-MSCP Apache2/FastCGI Server implementation
+ Servers::httpd::apache_fcgid::installer - ServerPlane Apache2/FastCGI Server implementation
 
 =cut
 
@@ -47,7 +47,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Installer for the i-MSCP Apache2/FastCGI Server implementation.
+ Installer for the ServerPlane Apache2/FastCGI Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -407,7 +407,7 @@ sub _buildFastCgiConfFiles
     } );
 
     $rs = $self->{'httpd'}->buildConfFile( "$self->{'phpCfgDir'}/fcgi/apache_fcgid_module.conf", {}, {
-        destination => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid_imscp.conf"
+        destination => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid_serverplane.conf"
     } );
     return $rs if $rs;
 
@@ -418,7 +418,7 @@ sub _buildFastCgiConfFiles
     return 1 unless defined( my $cfgTpl = $file->get());
 
     $file = ServerPlane::File->new(
-        filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid_imscp.load"
+        filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid_serverplane.load"
     );
     $cfgTpl = "<IfModule !mod_fcgid.c>\n" . $cfgTpl . "</IfModule>\n";
 
@@ -430,7 +430,7 @@ sub _buildFastCgiConfFiles
     );
     $rs ||= $file->mode( 0644 );
     $rs = $self->{'httpd'}->disableModules(
-        'actions', 'fastcgi', 'fcgid', 'fcgid_imscp', 'php5', 'php5_cgi',
+        'actions', 'fastcgi', 'fcgid', 'fcgid_serverplane', 'php5', 'php5_cgi',
         'php5filter',
         'php5.6', 'php7.0', 'php7.1', 'php7.2', 'php7.3', 'php7.4', 'php8.0',
         'php8.1', 'php8.2', 'php8.3', 'php8.4', 'php8.5',
@@ -438,7 +438,7 @@ sub _buildFastCgiConfFiles
         'mpm_worker'
     );
     $rs ||= $self->{'httpd'}->enableModules(
-        'actions', 'authz_groupfile', 'fcgid_imscp', 'mpm_event', 'version'
+        'actions', 'authz_groupfile', 'fcgid_serverplane', 'mpm_event', 'version'
     );
     $rs ||= $self->{'events'}->trigger(
         'afterHttpdBuildFastCgiConfFiles'
@@ -517,15 +517,15 @@ sub _buildApacheConfFiles
         VLOGGER_CONF           => "$self->{'apacheCfgDir'}/vlogger.conf"
     } );
     $rs ||= $self->{'httpd'}->buildConfFile( '00_nameserver.conf' );
-    $rs ||= $self->{'httpd'}->buildConfFile( '00_imscp.conf', {}, {
-        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf-available/00_imscp.conf"
+    $rs ||= $self->{'httpd'}->buildConfFile( '00_serverplane.conf', {}, {
+        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf-available/00_serverplane.conf"
     } );
     $rs ||= $self->{'httpd'}->enableModules(
         'cgid', 'headers', 'proxy', 'proxy_http', 'rewrite', 'setenvif', 'ssl',
         'suexec'
     );
     $rs ||= $self->{'httpd'}->enableSites( '00_nameserver.conf' );
-    $rs ||= $self->{'httpd'}->enableConfs( '00_imscp.conf' );
+    $rs ||= $self->{'httpd'}->enableConfs( '00_serverplane.conf' );
     $rs ||= $self->{'httpd'}->disableConfs(
         'php5.6-cgi.conf', 'php5.6-fpm.conf',
         'php7.0-cgi.conf', 'php7.0-fpm.conf',
@@ -603,7 +603,7 @@ sub _setupVlogger
 
         if ( length $config{'APACHE_VLOGGER_SQL_USER'} ) {
             $config{'APACHE_VLOGGER_SQL_USER'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'APACHE_VLOGGER_SQL_USER'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'APACHE_VLOGGER_SQL_USER'}
             );
         } else {
             $config{'APACHE_VLOGGER_SQL_USER'} = 'vlogger_' . randomStr( 8, ALPHA64 );
@@ -611,8 +611,8 @@ sub _setupVlogger
 
         if ( length $config{'APACHE_VLOGGER_SQL_USER_PASSWD'} ) {
             $config{'APACHE_VLOGGER_SQL_USER_PASSWD'} = decryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'APACHE_VLOGGER_SQL_USER_PASSWD'}
             );
         } else {
@@ -630,14 +630,14 @@ sub _setupVlogger
             undef,
             'APACHE_VLOGGER_SQL_USER',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'APACHE_VLOGGER_SQL_USER'}
             ),
             'APACHE_VLOGGER_SQL_USER_PASSWD',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'APACHE_VLOGGER_SQL_USER_PASSWD'}
             )
         );
@@ -727,7 +727,7 @@ sub _cleanup
     my $rs = eval {
         my $rs = $self->{'events'}->trigger( 'beforeHttpdCleanup' );
         $rs ||= $self->{'httpd'}->disableSites(
-            'imscp.conf',
+            'imscp.conf', # old name
             '00_modcband.conf',
             '00_master.conf',
             '00_master_ssl.conf'
@@ -749,7 +749,7 @@ sub _cleanup
         }
 
         for my $file (
-            'imscp.conf',
+            'imscp.conf', # old name
             '00_modcband.conf',
             '00_master.conf',
             '00_master_ssl.conf'
@@ -762,16 +762,16 @@ sub _cleanup
         }
 
         $rs = $self->{'httpd'}->disableModules(
-            'php_fpm_imscp',
-            'fastcgi_imscp'
+            'php_fpm_imscp', # old name
+            'fastcgi_imscp' # old name
         );
         return $rs if $rs;
 
         for my $file (
-            'fastcgi_imscp.conf',
-            'fastcgi_imscp.load',
-            'php_fpm_imscp.conf',
-            'php_fpm_imscp.load'
+            'fastcgi_imscp.conf', # old name
+            'fastcgi_imscp.load', # old name
+            'php_fpm_imscp.conf', # old name
+            'php_fpm_imscp.load' # old name
         ) {
             next unless -f "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file";
             $rs = ServerPlane::File->new(

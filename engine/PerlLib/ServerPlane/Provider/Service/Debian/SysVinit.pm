@@ -59,6 +59,7 @@ sub isEnabled
     my ( $self, $service ) = @_;
 
     defined $service or croak( 'Missing or undefined $service parameter' );
+    $service = $self->newName( $service );
 
     $self->hasService( $service ) or croak( sprintf(
         'Unknown %s service', $service
@@ -78,6 +79,7 @@ sub enable
     my ( $self, $service ) = @_;
 
     defined $service or croak( 'Missing or undefined $service parameter' );
+    $service = $self->newName( $service );
 
     $self->_exec( [ $COMMANDS{'update-rc.d'}, $service, 'defaults' ] );
     $self->_exec( [ $COMMANDS{'update-rc.d'}, $service, 'enable' ] );
@@ -94,6 +96,7 @@ sub disable
     my ( $self, $service ) = @_;
 
     defined $service or croak( 'Missing or undefined $service parameter' );
+    $service = $self->newName( $service );
 
     $self->_exec( [ $COMMANDS{'update-rc.d'}, $service, 'defaults' ] );
     $self->_exec( [ $COMMANDS{'update-rc.d'}, $service, 'disable' ] );
@@ -110,6 +113,8 @@ sub remove
     my ( $self, $service ) = @_;
 
     defined $service or croak( 'Missing or undefined $service parameter' );
+    return if $self->newName( $service ) ne $service;
+    local $ServerPlane::Provider::Service::SysVinit::EXACT = TRUE;
 
     return unless $self->hasService( $service );
 

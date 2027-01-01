@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::mariadb - i-MSCP MariaDB server implementation
+ Servers::sqld::mariadb - ServerPlane MariaDB server implementation
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Servers::sqld::mysql';
 
 =head1 DESCRIPTION
 
- i-MSCP MariaDB server implementation.
+ ServerPlane MariaDB server implementation.
 
 =head1 PUBLIC METHODS
 

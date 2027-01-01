@@ -8,7 +8,7 @@
 set -e
 
 PHP=${1:-php7.4}
-GUI=/var/www/imscp/gui
+GUI=/var/www/serverplane/gui
 PORT=8099
 LOG=/tmp/panel-sweep.log
 FAILED=0
@@ -46,12 +46,12 @@ PHP
 cat > /tmp/sweep-router.php <<'PHP'
 <?php
 $p = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$f = '/var/www/imscp/gui/public' . $p;
+$f = '/var/www/serverplane/gui/public' . $p;
 if ($p !== '/' && file_exists($f) && !is_dir($f)) {
     if (substr($f, -4) === '.php') { require $f; return true; }
     return false;
 }
-require '/var/www/imscp/gui/public/' . ($p === '/' ? 'index.php' : 'plugins.php');
+require '/var/www/serverplane/gui/public/' . ($p === '/' ? 'index.php' : 'plugins.php');
 return true;
 PHP
 
@@ -64,7 +64,7 @@ cleanup() {
     mkdir -p "$GUI/data/cache"
     chown "$CACHE_OWNER" "$GUI/data/cache"
     chmod "$CACHE_MODE" "$GUI/data/cache"
-    mysql -e "DELETE FROM imscp.login WHERE ipaddr = '127.0.0.1';" 2>/dev/null || true
+    mysql -e "DELETE FROM serverplane.login WHERE ipaddr = '127.0.0.1';" 2>/dev/null || true
 }
 trap cleanup EXIT
 # A signal must still reach the EXIT trap, so turn each one into an exit.

@@ -1,12 +1,12 @@
 #!/bin/sh
-# Point the installed i-MSCP tree at the bind-mounted git checkout.
+# Point the installed ServerPlane tree at the bind-mounted git checkout.
 #
 # Runs inside the container, after the installer has finished. Idempotent, so
 # `docker/serverplane link` can be repeated at will.
 #
-#   /var/www/imscp/engine            -> /var/www/imscp-git/engine
-#   /var/www/imscp/gui               -> /var/www/imscp-git/gui
-#   .../gui/plugins/<Name>           -> /var/www/imscp-plugins/<checkout>
+#   /var/www/serverplane/engine  -> /var/www/serverplane-git/engine
+#   /var/www/serverplane/gui     -> /var/www/serverplane-git/gui
+#   .../gui/plugins/<Name>       -> /var/www/serverplane-plugins/<checkout>
 #
 #
 # WHY THE WHOLE OF gui/, AND NOT ITS SOURCE ENTRIES ONE BY ONE
@@ -18,8 +18,8 @@
 #   include __DIR__ . '/../vendor/autoload.php';
 #
 # and PHP's __DIR__ is always the *resolved* path. Through a link on include/
-# alone it becomes /var/www/imscp-git/gui/include, so the panel looks for the
-# Composer autoloader at /var/www/imscp-git/gui/vendor — inside the checkout,
+# alone it becomes /var/www/serverplane-git/gui/include, so the panel looks for the
+# Composer autoloader at /var/www/serverplane-git/gui/vendor — inside the checkout,
 # which would not have one — and dies with
 #
 #   Fatal error: Uncaught Error: Class 'ServerPlane\Application' not found
@@ -45,9 +45,9 @@ set -eu
 
 . "$(dirname "$0")/env-names.sh"
 
-GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
-IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/serverplane-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/serverplane-plugins}"
+SERVERPLANE_CONF="${SERVERPLANE_CONF:-/etc/serverplane/serverplane.conf}"
 
 # What the installer and Composer produce inside gui/ that the checkout has no
 # copy of. Moved into the checkout before gui/ is replaced with the link,
@@ -59,8 +59,8 @@ warn() { printf '\033[33m==>\033[0m link-dev-tree: %s\n' "$*" >&2; }
 die() { printf 'link-dev-tree: %s\n' "$*" >&2; exit 1; }
 
 conf_get() {
-    # imscp.conf is "KEY = value", one per line.
-    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$IMSCP_CONF" | head -n 1
+    # serverplane.conf is "KEY = value", one per line.
+    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SERVERPLANE_CONF" | head -n 1
 }
 
 # Move the generated parts of the freshly installed gui/ into the checkout, so
@@ -120,6 +120,18 @@ _link_engine() {
     log "engine -> $GIT_ROOT/engine"
 }
 
+# The installer's links from the old names of the commands went with the engine
+# it installed. Plugins call them, so make them in the checkout, where .gitignore
+# expects them.
+_link_old_names() {
+    perl "-I$ENGINE_DIR/PerlLib" "-I$ENGINE_DIR/PerlVendor" -MServerPlane::InstalledNames \
+        -e 'exit ServerPlane::InstalledNames::createLinks()' \
+        || die "could not link the old names of the engine's commands"
+    [ -z "${HOST_UID:-}" ] || [ -z "${HOST_GID:-}" ] \
+        || find "$GIT_ROOT/engine" -type l -user root -exec chown -h "$HOST_UID:$HOST_GID" {} +
+    log "old names of the engine's commands linked"
+}
+
 _link_gui() {
     if [ -L "$GUI_DIR" ] && [ "$(readlink "$GUI_DIR")" = "$GIT_ROOT/gui" ]; then
         log "gui already linked"
@@ -137,7 +149,7 @@ _link_gui() {
 #
 # These links land inside the checkout, since gui/ now is the checkout;
 # .gitignore covers gui/plugins/*. The plugin sources themselves stay outside
-# it, under /var/www/imscp-plugins, so that each remains its own repository.
+# it, under /var/www/serverplane-plugins, so that each remains its own repository.
 _link_plugins() {
     mkdir -p "$PLUGINS_DIR"
 
@@ -164,6 +176,8 @@ _link_plugins() {
         [ -L "$dest" ] || continue
         case "$(readlink "$dest")" in
             "$PLUGIN_MOUNT_ROOT"/*) ;;
+            # Left in the checkout by a server from before the rename
+            /var/www/imscp-plugins/*) ;; # old name
             *) continue ;;
         esac
         case " $found " in
@@ -176,12 +190,12 @@ _link_plugins() {
         || log "no plugins configured"
 }
 
-# The panel runs its own PHP-FPM master out of /usr/local/etc/imscp_panel
+# The panel runs its own PHP-FPM master out of /usr/local/etc/serverplane_panel
 # (Package::FrontEnd), with open_basedir pinned to the installed tree. PHP tests
 # the resolved path, so the checkout has to be named there or nothing the panel
 # includes can be read.
 _patch_open_basedir() {
-    pool='/usr/local/etc/imscp_panel/php-fpm.conf'
+    pool='/usr/local/etc/serverplane_panel/php-fpm.conf'
 
     [ -f "$pool" ] || { warn "$pool not found; skipping open_basedir patch"; return 0; }
 
@@ -223,17 +237,18 @@ _hand_generated_to_host() {
     log "gui/data made writable by the panel"
 }
 
-[ -f "$IMSCP_CONF" ] || die "$IMSCP_CONF not found — i-MSCP is not installed yet"
+[ -f "$SERVERPLANE_CONF" ] || die "$SERVERPLANE_CONF not found — ServerPlane is not installed yet"
 
 ROOT_DIR="$(conf_get ROOT_DIR)"
 GUI_DIR="$(conf_get GUI_ROOT_DIR)"
 ENGINE_DIR="$(conf_get ENGINE_ROOT_DIR)"
 PLUGINS_DIR="$(conf_get PLUGINS_DIR)"
 [ -n "$ROOT_DIR" ] && [ -n "$GUI_DIR" ] && [ -n "$ENGINE_DIR" ] && [ -n "$PLUGINS_DIR" ] \
-    || die "could not read the installation paths out of $IMSCP_CONF"
+    || die "could not read the installation paths out of $SERVERPLANE_CONF"
 
 _migrate_generated
 _link_engine
+_link_old_names
 _link_gui
 _link_plugins "$@"
 _patch_open_basedir
@@ -243,6 +258,6 @@ _hand_generated_to_host
 # path; both go stale the moment the paths behind them change.
 rm -rf -- "$GIT_ROOT/gui/data/cache"/* 2>/dev/null || true
 
-systemctl is-active --quiet imscp_panel && systemctl restart imscp_panel || true
+systemctl is-active --quiet serverplane_panel && systemctl restart serverplane_panel || true
 
 log "done"

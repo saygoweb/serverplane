@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld - i-MSCP sqld server implementation
+ Servers::sqld - ServerPlane sqld server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP sqld server implementation.
+ ServerPlane sqld server implementation.
 
 =head1 PUBLIC METHODS
 

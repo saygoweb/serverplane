@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Htaccess - i-MSCP Htaccess module
+ Modules::Htaccess - ServerPlane Htaccess module
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Htaccess module.
+ ServerPlane Htaccess module.
 
 =head1 PUBLIC METHODS
 

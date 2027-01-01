@@ -134,7 +134,7 @@ function generatePage(TemplateEngine $tpl, $resellerId, $resellerName)
     generateSupportQuestionsMessage();
     generateOrdersAliasesMessage();
 
-    $resellerProperties = imscp_getResellerProperties($resellerId);
+    $resellerProperties = serverplane_getResellerProperties($resellerId);
     $domainsCount = get_reseller_domains_count($resellerId);
     $subdomainsCount = get_reseller_subdomains_count($resellerId);
     $domainAliasesCount = get_reseller_domain_aliases_count($resellerId);

@@ -43,7 +43,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- AWStats package for i-MSCP.
+ AWStats package for ServerPlane.
 
  Advanced Web Statistics (AWStats) is a powerful Web server logfile analyzer
  written in perl that shows you all your Web statistics including visits,
@@ -132,7 +132,7 @@ sub setEnginePermissions
         filemode  => '0640',
         recursive => TRUE
     } );
-    $rs ||= setRights( "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats", {
+    $rs ||= setRights( "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats", {
         user  => $::serverplaneConfig{'ROOT_USER'},
         group => $self->{'httpd'}->getRunningGroup(),
         mode  => '0640'
@@ -166,7 +166,7 @@ sub addUser
     my ( $self, $data ) = @_;
 
     my $file = ServerPlane::File->new(
-        filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
+        filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
 
@@ -354,7 +354,7 @@ sub _setupApache2
     # Create Basic authentication file
 
     my $file = ServerPlane::File->new(
-        filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
+        filename => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats"
     );
     # Make sure to start with an empty file on update/reconfiguration
     $file->set( '' );
@@ -377,7 +377,7 @@ sub _setupApache2
     # Create Apache2 vhost
 
     $self->{'httpd'}->setData( {
-        AWSTATS_AUTH_USER_FILE_PATH => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats",
+        AWSTATS_AUTH_USER_FILE_PATH => "$self->{'httpd'}->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats",
         AWSTATS_ENGINE_DIR          => $::serverplaneConfig{'AWSTATS_ENGINE_DIR'},
         AWSTATS_WEB_DIR             => $::serverplaneConfig{'AWSTATS_WEB_DIR'}
     } );
@@ -450,9 +450,9 @@ sub _deleteFiles
 {
     my $httpd = Servers::httpd->factory();
 
-    if ( -f "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats" ) {
+    if ( -f "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats" ) {
         my $rs = ServerPlane::File->new(
-            filename => "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.imscp_awstats"
+            filename => "$httpd->{'config'}->{'HTTPD_CONF_DIR'}/.serverplane_awstats"
         )->delFile();
         return $rs if $rs;
     }
@@ -597,7 +597,7 @@ sub _addAwstatsConfig
 
     my $awstatsPackageRootDir = "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebStatistics/AWStats";
     my $tplFileContent = ServerPlane::File->new(
-        filename => "$awstatsPackageRootDir/Config/awstats.imscp_tpl.conf"
+        filename => "$awstatsPackageRootDir/Config/awstats.serverplane_tpl.conf"
     )->get();
     return 1 unless defined $tplFileContent;
 

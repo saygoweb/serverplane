@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::remote::installer - i-MSCP Remote SQL server installer implementation
+ Servers::sqld::remote::installer - ServerPlane Remote SQL server installer implementation
 
 =cut
 
@@ -39,7 +39,7 @@ use parent 'Servers::sqld::mysql::installer';
 
 =head1 DESCRIPTION
 
- i-MSCP Remote SQL server installer implementation.
+ ServerPlane Remote SQL server installer implementation.
 
 =head1 PRIVATE METHODS
 
@@ -122,20 +122,20 @@ sub _buildConf
     }
 
     $rs ||= $self->{'events'}->trigger(
-        'onLoadTemplate', 'mysql', 'imscp.cnf', \my $cfgTpl, {}
+        'onLoadTemplate', 'mysql', 'serverplane.cnf', \my $cfgTpl, {}
     );
     return $rs if $rs;
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
             $cfgTpl = ServerPlane::File->new(
-                filename => "$self->{'cfgDir'}/imscp.cnf"
+                filename => "$self->{'cfgDir'}/serverplane.cnf"
             )->get()
         );
     }
 
     ( my $dbUser = ::setupGetQuestion( 'DATABASE_USER' ) ) =~ s/"/\\"/g;
-    ( my $dbPasswd = decryptRijndaelCBC( $::imscpDBKey, $::imscpDBiv,
+    ( my $dbPasswd = decryptRijndaelCBC( $::serverplaneDBKey, $::serverplaneDBiv,
         ::setupGetQuestion( 'DATABASE_PASSWORD' )) ) =~ s/"/\\"/g;
 
     $cfgTpl = process(
@@ -148,10 +148,10 @@ sub _buildConf
         $cfgTpl
     );
 
-    local $UMASK = 027; # imscp.cnf file must not be created world-readable
+    local $UMASK = 027; # serverplane.cnf file must not be created world-readable
 
     my $file = ServerPlane::File->new(
-        filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
+        filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();

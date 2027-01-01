@@ -640,7 +640,7 @@ function _ticketGetLastDate($ticketId)
  */
 function hasTicketSystem($userId = NULL)
 {
-    if (!Registry::get('config')['IMSCP_SUPPORT_SYSTEM']) {
+    if (!Registry::get('config')['SERVERPLANE_SUPPORT_SYSTEM']) {
         return false;
     }
 

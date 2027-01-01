@@ -46,7 +46,7 @@ ok( -d $dir, 'a forked child that exits does not remove the parent\'s sandbox' )
     open my $child, '-|', $^X, ( map { "-I$_" } @INC ), '-e', $code or die "perl: $!";
     chomp( my $left = <$child> // '' );
     close $child;
-    ok( length $left && $left =~ m{/imscp-test-}, 'a child test made a sandbox' );
+    ok( length $left && $left =~ m{/serverplane-test-}, 'a child test made a sandbox' );
     ok( !-e $left, 'a directory without permissions is still removed when it exits' );
 }
 

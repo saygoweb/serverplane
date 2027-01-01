@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::percona - i-MSCP Percona server implementation
+ Servers::sqld::percona - ServerPlane Percona server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Servers::sqld::mysql';
 
 =head1 DESCRIPTION
 
- i-MSCP Percona server implementation.
+ ServerPlane Percona server implementation.
 
 =head1 PUBLIC METHODS
 

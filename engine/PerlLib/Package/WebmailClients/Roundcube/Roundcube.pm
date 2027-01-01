@@ -47,7 +47,7 @@ use subs qw/
 # imscp/roundcube-plugin-installer, which Packagist only ever published as
 # Composer 1 builds. Composer derives 'dev-1.3.x-sgw' from the branch name
 # rather than the '1.3.x-dev' that a branch named '1.3.x' would give.
-my $packageVersionConstraint = $ENV{'IMSCP_PKG_DEVELOPMENT'}
+my $packageVersionConstraint = $ENV{'SERVERPLANE_PKG_DEVELOPMENT'}
     ? 'dev-1.3.x-sgw' : 'dev-1.3.x-sgw';
 
 =head1 DESCRIPTION
@@ -99,7 +99,7 @@ sub registerSetupListeners
                 composer_json => 'composer.json'
             );
 
-            if ( $ENV{'IMSCP_PKG_DEVELOPMENT'}
+            if ( $ENV{'SERVERPLANE_PKG_DEVELOPMENT'}
                 && -d '/github/official/imscp-roundcube'
             ) {
                 push @{ $composer->getComposerJson( TRUE )->{'repositories'} }, {

@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Getopt - Provides command line options parser for i-MSCP scripts
+ ServerPlane::Getopt - Provides command line options parser for ServerPlane scripts
 
 =cut
 
@@ -27,6 +27,7 @@ use strict;
 use warnings;
 use ServerPlane::Compat;
 use ServerPlane::Boolean;
+use ServerPlane::InstalledNames;
 use Text::Wrap;
 use fields qw/
     clearComposerCache debug fixPermissions noprompt preseed reconfigure
@@ -42,7 +43,7 @@ my $showUsage;
 
 =head1 DESCRIPTION
 
- This class provide command line options parser for i-MSCP.
+ This class provide command line options parser for ServerPlane.
 
 =head1 CLASS METHODS
 
@@ -251,6 +252,10 @@ sub preseed
         package main;
         require $file;
     }
+
+    # A preseed file may have the old names of the settings
+    no warnings 'once';
+    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     $options->{'preseed'} = TRUE;
 }

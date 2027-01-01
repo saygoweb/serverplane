@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 
-# Unit tests for ServerPlane::DiskUsage, the du output parsing behind imscp-dsk-quota.
+# Unit tests for ServerPlane::DiskUsage, the du output parsing behind serverplane-dsk-quota.
 #
 # Run with: test/run.sh unit test/perl/unit/ServerPlane-DiskUsage.t
 

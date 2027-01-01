@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::cron - i-MSCP cron server implementation
+ Servers::cron - ServerPlane cron server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP cron server implementation.
+ ServerPlane cron server implementation.
 
 =head1 PUBLIC METHODS
 

@@ -28,6 +28,45 @@ is( \&debug, \&ServerPlane::Debug::debug, 'imports are the same functions' );
     is( $::serverplaneOldConfig{'Version'}, '1.6.9', 'one old configuration hash' );
 }
 
+# The database key, which a plugin may read or replace
+{
+    no warnings 'once';
+    for ( [ qw/ serverplaneDBKey imscpDBKey / ], [ qw/ serverplaneDBiv imscpDBiv / ] ) {
+        my ( $new, $old ) = @{ $_ };
+        no strict 'refs';
+        ${"main::$new"} = 'set by its new name';
+        is( ${"main::$old"}, 'set by its new name', "\$::$old is \$::$new" );
+        ${"main::$old"} = 'set by its old name';
+        is( ${"main::$new"}, 'set by its old name', '  and the other way round' );
+        {
+            local ${"main::$new"} = 'inside';
+            is( ${"main::$old"}, 'inside', '  also local' );
+        }
+        is( ${"main::$old"}, 'set by its old name', '  and undone' );
+    }
+}
+
+# Environment variables, as a process sees them that loads the engine
+for ( qw/ CONF SETUP PKG_DEVELOPMENT DIALOG_FORCE_WHIPTAIL / ) {
+    my ( $old, $new ) = ( "IMSCP_$_", "SERVERPLANE_$_" );
+    my $seen = sub {
+        local %ENV = ( PATH => $ENV{'PATH'}, @_ );
+        my $print = "print join '|', map { \$ENV{\$_} // 'unset' } '$old', '$new'";
+        open my $h, '-|', $^X, "-I$FindBin::Bin/../../../engine/PerlLib", '-MServerPlane::Compat', '-e', $print or die $!;
+        local $/;
+        scalar <$h>;
+    };
+    is( $seen->( $old => 'x' ), 'x|x', "$old set by someone outside" );
+    is( $seen->( $new => 'x' ), 'x|x', "$new too" );
+    is( $seen->( $old => 'old', $new => 'new' ), 'new|new', '  the new one counts' );
+    is( $seen->(), 'unset|unset', '  neither' );
+}
+{
+    local @ENV{qw/ IMSCP_SETUP SERVERPLANE_SETUP /} = ( 0, 1 );
+    ServerPlane::Compat::shareEnvironment();
+    is( $ENV{'IMSCP_SETUP'}, 1, 'what a script sets later is shared when it says so' );
+}
+
 # A test or a listener may replace the whole hash, or one value, for a while.
 # Each side is read through a sub, as the engine and a plugin would.
 {

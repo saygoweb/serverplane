@@ -63,12 +63,12 @@ $result = outcome( \&is_gone, $customer );
 is( $result->[0], 0, 'is_gone fails while a row remains' );
 like( $result->[1], qr/domain 2/, 'and names it' );
 
-# run_engine(): the exit status of imscp-rqst-mngr, a signal included.
+# run_engine(): the exit status of serverplane-rqst-mngr, a signal included.
 my $engineDir = sandbox( 'engine' );
 sub fake_engine
 {
     my ( $code ) = @_;
-    open my $fh, '>', "$engineDir/imscp-rqst-mngr" or die "imscp-rqst-mngr: $!";
+    open my $fh, '>', "$engineDir/serverplane-rqst-mngr" or die "serverplane-rqst-mngr: $!";
     print {$fh} "$code\n";
     close $fh;
 }

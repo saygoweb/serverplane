@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::FtpUser - i-MSCP FtpUser module
+ Modules::FtpUser - ServerPlane FtpUser module
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP FtpUser module.
+ ServerPlane FtpUser module.
 
 =head1 PUBLIC METHODS
 

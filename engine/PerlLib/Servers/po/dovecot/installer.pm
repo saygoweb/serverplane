@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po::dovecot::installer - i-MSCP Dovecot IMAP/POP3 Server installer implementation
+ Servers::po::dovecot::installer - ServerPlane Dovecot IMAP/POP3 Server installer implementation
 
 =cut
 
@@ -46,7 +46,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Dovecot IMAP/POP3 Server installer implementation.
+ ServerPlane Dovecot IMAP/POP3 Server installer implementation.
 
 =head1 PUBLIC METHODS
 
@@ -93,7 +93,7 @@ sub preinstall
         my $service = ServerPlane::Service->getInstance();
 
         # Disable dovecot.socket unit if any
-        # Dovecot as configured by i-MSCP doesn't rely on systemd activation
+        # Dovecot as configured by ServerPlane doesn't rely on systemd activation
         # socket.  This also solve problem on boxes where IPv6 is not
         # available; default dovecot.socket unit file make  assumption that
         # IPv6 is available without further checks...
@@ -318,7 +318,7 @@ sub _makeDirs
     local $@;
     eval {
         ServerPlane::Dir->new(
-            dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d"
+            dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/serverplane.d"
         )->make( {
             user  => $::serverplaneConfig{'ROOT_USER'},
             group => $::serverplaneConfig{'ROOT_GROUP'},
@@ -421,7 +421,7 @@ sub _setupSqlUser
 
         if ( length $config{'DOVECOT_SQL_USER'} ) {
             $config{'DOVECOT_SQL_USER'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'DOVECOT_SQL_USER'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'DOVECOT_SQL_USER'}
             );
         } else {
             $config{'DOVECOT_SQL_USER'} = 'dovecot_' . randomStr(
@@ -431,7 +431,7 @@ sub _setupSqlUser
 
         if ( length $config{'DOVECOT_SQL_USER_PASSWD'} ) {
             $config{'DOVECOT_SQL_USER_PASSWD'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'DOVECOT_SQL_USER_PASSWD'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'DOVECOT_SQL_USER_PASSWD'}
             );
         } else {
             $config{'DOVECOT_SQL_USER_PASSWD'} = randomStr( 16, ALPHA64 );
@@ -452,14 +452,14 @@ sub _setupSqlUser
             undef,
             'DOVECOT_SQL_USER',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'DOVECOT_SQL_USER'}
             ),
             'DOVECOT_SQL_USER_PASSWD',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'DOVECOT_SQL_USER_PASSWD'}
             )
         );
@@ -530,7 +530,7 @@ sub _buildConf
         DATABASE_USER                            => $dbUser,
         DATABASE_PASSWORD                        => $dbPass,
         HOSTNAME                                 => ::setupGetQuestion( 'SERVER_HOSTNAME' ),
-        IMSCP_GROUP                              => $::serverplaneConfig{'IMSCP_GROUP'},
+        SERVERPLANE_GROUP                              => $::serverplaneConfig{'SERVERPLANE_GROUP'},
         MTA_VIRTUAL_MAIL_DIR                     => $self->{'mta'}->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'},
         MTA_MAILBOX_UID_NAME                     => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
         MTA_MAILBOX_GID_NAME                     => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
@@ -583,13 +583,13 @@ sub _buildConf
             0640
         ],
         'dovecot-managesieve.conf' => [
-            "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d/dovecot-managesieve.conf",
+            "$self->{'config'}->{'DOVECOT_CONF_DIR'}/serverplane.d/dovecot-managesieve.conf",
             $::serverplaneConfig{'ROOT_USER'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0640
         ],
         'quota-warning'            => [
-            "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
+            "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/serverplane-dovecot-quota.sh",
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0750
@@ -625,14 +625,14 @@ sub _buildConf
                         # a path rather than the '<file' read syntax.
                         $cfgTpl .= <<"EOF";
 ssl_min_protocol = TLSv1.2
-ssl_server_cert_file = $::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
-ssl_server_key_file = $::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_server_cert_file = $::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
+ssl_server_key_file = $::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
 EOF
                     } elsif ( version->parse($self->{'config'}->{'DOVECOT_VERSION'}) >= version->parse('2.3.0')) {
                         $cfgTpl .= <<"EOF";
 ssl_min_protocol = TLSv1.2
-ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
-ssl_key = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
+ssl_key = <$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
 EOF
                     } else {
                         # The deprecated ssl_protocols directive needs to know
@@ -651,8 +651,8 @@ EOF
 
                         $cfgTpl .= <<"EOF";
 ssl_protocols = @{[ version->parse( $1 ) >= version->parse( '1.1' ) ? '!SSLv3 !TLSv1 !TLSv1.1' : '!SSLv2 !SSLv3 !TLSv1 !TLSv1.1' ]}
-ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
-ssl_key = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
+ssl_key = <$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
 EOF
                     }
                 }

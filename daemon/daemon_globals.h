@@ -7,10 +7,10 @@
 #define SYSLOG_MSG_PRIORITY         LOG_NOTICE
 
 /* Daemon parameters */
-#define DAEMON_BACKEND_SCRIPT       "/var/www/imscp/engine/imscp-rqst-mngr"
+#define DAEMON_BACKEND_SCRIPT       "/var/www/serverplane/engine/serverplane-rqst-mngr"
 #define DAEMON_LISTEN_ADDR          INADDR_LOOPBACK
 #define DAEMON_LISTEN_PORT          9876
-#define DAEMON_PIDFILE              "/run/imscp_daemon.pid"
+#define DAEMON_PIDFILE              "/run/serverplane_daemon.pid"
 #define DAEMON_MAX_LISTENQ          256
 
 /* Max length for transferred messages */
@@ -24,7 +24,7 @@
 #define MSG_DAEMON_STARTED          102
 #define MSG_DAEMON_STARTED_TXT      "ServerPlane daemon v1.4.0 started."
 #define MSG_DAEMON_NAME             103
-#define MSG_DAEMON_NAME_TXT         "imscp_daemon"
+#define MSG_DAEMON_NAME_TXT         "serverplane_daemon"
 #define MSG_ERROR_LISTEN            104
 #define MSG_ERROR_LISTEN_TXT        "listen() error: %s"
 #define MSG_SIG_PIPE                105

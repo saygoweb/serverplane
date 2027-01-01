@@ -29,7 +29,7 @@ use RuntimeException;
  * Library that provides functions for passwords hashing, verification and data
  * encryption.
  *
- * @package iMSCP
+ * @package ServerPlane
  */
 class Crypt
 {

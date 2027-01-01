@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::SystemGroup - i-MSCP library for management of UNIX groups
+ ServerPlane::SystemGroup - ServerPlane library for management of UNIX groups
 
 =cut
 
@@ -32,7 +32,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- ServerPlane::SystemGroup - i-MSCP library for management of UNIX groups.
+ ServerPlane::SystemGroup - ServerPlane library for management of UNIX groups.
 
 =head1 PUBLIC METHODS
 

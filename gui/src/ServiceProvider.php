@@ -38,7 +38,7 @@ use Psr\Container\ContainerInterface;
  * Service provider that overrides default services as provided by the
  * Slim\DefaultServicesProvider
  *
- * @package iMSCP
+ * @package ServerPlane
  */
 class ServiceProvider implements ServiceProviderInterface
 {

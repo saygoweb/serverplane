@@ -1,6 +1,6 @@
 =head1 NAME
 
- Package::AntiRootkits::Rkhunter::Rkhunter - i-MSCP Rkhunter package
+ Package::AntiRootkits::Rkhunter::Rkhunter - ServerPlane Rkhunter package
 
 =cut
 
@@ -109,7 +109,7 @@ sub setEnginePermissions
 
     setRights( $::serverplaneConfig{'RKHUNTER_LOG'}, {
         user  => $::serverplaneConfig{'ROOT_USER'},
-        group => $::serverplaneConfig{'IMSCP_GROUP'},
+        group => $::serverplaneConfig{'SERVERPLANE_GROUP'},
         mode  => '0640'
     } );
 }

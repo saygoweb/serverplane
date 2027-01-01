@@ -1,4 +1,4 @@
-# i-MSCP Listener::Postfix::PFS listener file
+# ServerPlane Listener::Postfix::PFS listener file
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #
 # This library is free software; you can redistribute it and/or
@@ -32,6 +32,7 @@ package Listener::Postfix::PFS;
 use strict;
 use warnings;
 use ServerPlane::EventManager;
+use Servers::mta;
 
 ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',

@@ -121,7 +121,7 @@ function customerHasFeature($featureNames, $forceReload = false)
             'ssl'                => $cfg['ENABLE_SSL'] == 1
         ];
 
-        if ($cfg['IMSCP_SUPPORT_SYSTEM']) {
+        if ($cfg['SERVERPLANE_SUPPORT_SYSTEM']) {
             $stmt = exec_query(
                 '
                     SELECT support_system

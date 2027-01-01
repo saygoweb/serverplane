@@ -20,7 +20,7 @@
 CC = gcc 
 CFLAGS = -g -O2 -ansi -fstack-protector -Wall -Wextra -Wstrict-prototypes\
          -Wmissing-prototypes -Wformat -Werror=format-security -pedantic-errors
-EXEC = imscp_daemon
+EXEC = serverplane_daemon
 OBJECTS = daemon_cmd.o daemon_conn.o daemon_init.o daemon_main.o daemon_msg.o\
           daemon_notify.o daemon_signals.o daemon_sock_io.o
 

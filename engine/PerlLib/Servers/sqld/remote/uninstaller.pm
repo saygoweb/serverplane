@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::remote::uninstaller - i-MSCP Remote MySQL server uninstaller implementation
+ Servers::sqld::remote::uninstaller - ServerPlane Remote MySQL server uninstaller implementation
 
 =cut
 
@@ -30,7 +30,7 @@ use parent 'Servers::sqld::mysql::uninstaller';
 
 =head1 DESCRIPTION
 
- i-MSCP Remote MySQL server uninstaller implementation.
+ ServerPlane Remote MySQL server uninstaller implementation.
 
 =head1 PRIVATE METHODS
 

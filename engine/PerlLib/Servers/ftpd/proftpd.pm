@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::proftpd - i-MSCP ProFTPD Server implementation
+ Servers::ftpd::proftpd - ServerPlane ProFTPD Server implementation
 
 =cut
 
@@ -38,7 +38,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Proftpd Server implementation.
+ ServerPlane Proftpd Server implementation.
 
 =head1 PUBLIC METHODS
 

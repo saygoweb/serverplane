@@ -39,7 +39,7 @@ use Throwable;
 
 /**
  * Class VirtualFileSystem
- * @package iMSCP
+ * @package ServerPlane
  */
 class VirtualFileSystem
 {
@@ -62,7 +62,7 @@ class VirtualFileSystem
 
     /**
      * @var string VFS root directory, relative to the home directory of an
-     *             i-MSCP user's UNIX user
+     *             ServerPlane user's UNIX user
      */
     private $vfsRootDir;
 
@@ -75,7 +75,7 @@ class VirtualFileSystem
      *
      * Creates a new VFS.
      *
-     * @param string $username username An i-MSCP username
+     * @param string $username username A ServerPlane username
      * @param string $vfsRootDir Root directory of the VFS, relative to
      *                           $username' UNIX user homedir
      */

@@ -34,7 +34,7 @@ use Zend_Cache_Core;
 
 /**
  * Class Services
- * @package iMSCP
+ * @package ServerPlane
  */
 class Services implements iterator, countable
 {

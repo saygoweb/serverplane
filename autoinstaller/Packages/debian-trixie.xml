@@ -757,7 +757,7 @@
         <package>pbzip2</package>
         <package>perl</package>
         <!--
-            i-MSCP's mail traffic accounting reads a plain text log:
+            ServerPlane's mail traffic accounting reads a plain text log:
             Servers::mta::postfix::getTraffic() opens
             $TRAFF_LOG_DIR/$MAIL_TRAFF_LOG with Tie::File and tracks a line
             index across runs. Debian 13 ships no syslog daemon by default,

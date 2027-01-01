@@ -1,4 +1,4 @@
-# i-MSCP Listener::Apache2::Security::Headers listener file
+# ServerPlane Listener::Apache2::Security::Headers listener file
 # Copyright (C) 2017-2019 Laurent Declercq <l.declercq@nuxwin.com>
 # Copyright (C) 2016-2017 Rene Schuster <mail@reneschuster.de>
 #

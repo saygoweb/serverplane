@@ -125,7 +125,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'path'} ||= '/var/lock/imscp.lock';
+    $self->{'path'} ||= '/var/lock/serverplane.lock';
     $self->{'non_blocking'} ||= 0;
     $self->{'_fd'} = undef;
     $self->{'_owner'} = $$;

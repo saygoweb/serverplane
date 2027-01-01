@@ -28,7 +28,7 @@ namespace ServerPlane {
 
 namespace {
     define('CACHE_PATH', getenv('CHECK_CACHE_PATH'));
-    define('IMSCP_SETUP', true);
+    define('SERVERPLANE_SETUP', true);
     require __DIR__ . '/../bootstrap.php';
     require __DIR__ . '/../../../gui/src/Update/AbstractUpdate.php';
     require __DIR__ . '/../../../gui/src/Update/VersionUpdate.php';

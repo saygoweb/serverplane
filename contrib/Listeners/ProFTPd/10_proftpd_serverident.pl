@@ -1,4 +1,4 @@
-# i-MSCP Listener::ProFTPd::ServerIdent listener file
+# ServerPlane Listener::ProFTPd::ServerIdent listener file
 # Copyright (C) 2017 Laurent Declercq <l.declercq@nuxwin.com>
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #

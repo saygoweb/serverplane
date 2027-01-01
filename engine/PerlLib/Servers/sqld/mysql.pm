@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::mysql - i-MSCP MySQL server implementation
+ Servers::sqld::mysql - ServerPlane MySQL server implementation
 
 =cut
 
@@ -39,7 +39,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP MySQL server implementation.
+ ServerPlane MySQL server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -151,7 +151,7 @@ sub setEnginePermissions
         mode  => '0644'
     } );
     $rs ||= setRights(
-        "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf",
+        "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf",
         {
             user  => $::serverplaneConfig{'ROOT_USER'},
             group => $self->{'config'}->{'SQLD_GROUP'},

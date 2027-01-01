@@ -17,14 +17,14 @@
 
 use strict;
 use warnings;
-use lib '/var/www/imscp/engine/PerlLib';
+use lib '/var/www/serverplane/engine/PerlLib';
 use ServerPlane::Boolean;
 use ServerPlane::Bootstrapper;
 use ServerPlane::Debug qw/ setDebug setVerbose /;
 use ServerPlane::Mount qw/ umount /;
 
 exit unless ServerPlane::Bootstrapper->getInstance()->lock(
-    '/var/lock/imscp-mountall.lock', TRUE
+    '/var/lock/serverplane-mountall.lock', TRUE
 );
 
 ServerPlane::Bootstrapper->getInstance()->boot( {

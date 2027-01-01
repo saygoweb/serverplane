@@ -46,6 +46,11 @@ foreach ($files as $file) {
 }
 $check($count > 50 && !$missing, "$count classes by their old names " . implode(', ', $missing));
 
+// The loop above asks for the present file names
+$old = 'iMSCP\\Assertion\\AdminCanViewImscpUpdatesAssertion'; // old name
+$check(class_exists($old) && (new ReflectionClass($old))->getName()
+    === 'ServerPlane\\Assertion\\AdminCanViewServerplaneUpdatesAssertion', 'a class whose own name has changed');
+
 // A plugin's classes are loaded once, whichever namespace is asked for first.
 // These plugins live in a temporary directory, not in the panel's.
 $plugins = sys_get_temp_dir() . '/old-names.' . bin2hex(random_bytes(6));

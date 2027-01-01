@@ -4,7 +4,7 @@
 # See COPYING.TXT file about AWStats GNU General Public License.
 #------------------------------------------------------------------------------
 
-## i-MSCP Fix to avoid any concurrent process
+## ServerPlane Fix to avoid any concurrent process
 # Particularly needed on heavy systems where a process can still be running when another is spawned
 # In case the lock cannot be acquired , just exit.
 use Fcntl ":flock";

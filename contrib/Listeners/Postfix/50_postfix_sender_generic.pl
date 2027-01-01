@@ -30,7 +30,7 @@ use Servers::mta;
 ## Configuration variables
 #
 
-my $SENDER_GENERIC_MAP_PATH = '/etc/postfix/imscp/smtp_outgoing_rewrite';
+my $SENDER_GENERIC_MAP_PATH = '/etc/postfix/serverplane/smtp_outgoing_rewrite';
 
 #
 ## Please, don't edit anything below this line

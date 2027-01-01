@@ -3,6 +3,6 @@ host = https://www.transifex.com
 
 [i-MSCP.1_5_x]
 file_filter = po/<lang>.po
-source_file = iMSCP.pot
+source_file = ServerPlane.pot
 source_lang = en
 type = PO

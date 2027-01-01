@@ -6,7 +6,7 @@ Set of listener files for ServerPlane.
 
 ## Installation
 
-To install a listener file, you must upload it in the **/etc/imscp/listeners.d** directory, and edit the configuration
+To install a listener file, you must upload it in the **/etc/serverplane/listeners.d** directory, and edit the configuration
 parameters inside it if any. Once done, you should rerun the ServerPlane installer.
 
 ## Apache2 listener files
@@ -43,10 +43,6 @@ For more information please consult:
 
  * http://wiki2.dovecot.org/Plugins/Compress
  * http://wiki2.dovecot.org/Plugins/Zlib
-
-### 20_dovecot_connections.pl
-
-Allows to increase the mail_max_userip_connections parameter value.
 
 ### 30_dovecot_namespace.pl
 
@@ -86,7 +82,7 @@ Listener file that allows to set identical NS entries in all zones
 support if needed. All this can be done by reconfiguring the `named` service as follow:
 
 ```
-   perl /var/www/imscp/engine/setup/imscp-reconfigure -dr named
+   perl /var/www/serverplane/engine/setup/serverplane-reconfigure -dr named
 ```
 
 If you don't do so, zone transfers to your slave DNS servers won't be allowed.
@@ -94,15 +90,6 @@ If you don't do so, zone transfers to your slave DNS servers won't be allowed.
 ### 10_named_localnets.pl
 
 Listener file that setup Bind9 for local network.
-
-### 10_named_override_default_rr.pl
-
-Listener that allows overriding of default DNS records with custom DNS records
-
-Following DNS resource records can be overriden:
-
- - @   IN {IP_TYPE} {DOMAIN_IP}
- - www IN CNAME     @
 
 ### 10_named_slave_provisioning.pl
 
@@ -136,7 +123,7 @@ Note: When you want operate on a per domain basis, don't forget to set the PHP c
 can do this by running:
 
 ```
-# perl /var/www/imscp/engine/setup/imscp-reconfigure -dar php
+# perl /var/www/serverplane/engine/setup/serverplane-reconfigure -dar php
 ```
 
 ### 10_phpfpm_settings_override.pl
@@ -147,7 +134,7 @@ Note: When you want operate on a per domain basis, don't forget to set the PHP c
 can do this by running:
 
 ```
-# perl /var/www/imscp/engine/setup/imscp-reconfigure -dar php
+# perl /var/www/serverplane/engine/setup/serverplane-reconfigure -dar php
 ```
 
 ## PhpMyAdmin listener files

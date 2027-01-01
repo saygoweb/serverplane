@@ -1,6 +1,6 @@
 =head1 NAME
 
- autoinstaller::Functions - Functions for the i-MSCP autoinstaller
+ autoinstaller::Functions - Functions for the ServerPlane autoinstaller
 
 =cut
 
@@ -27,7 +27,7 @@ use strict;
 use warnings;
 use autouse 'ServerPlane::Stepper' => qw/ step /;
 use Digest::SHA;
-use File::Basename qw/ dirname fileparse /;
+use File::Basename qw/ basename dirname fileparse /;
 use File::Find 'find';
 use ServerPlane::Boolean;
 use ServerPlane::Bootstrapper;
@@ -47,21 +47,49 @@ use version;
 use parent 'Exporter';
 
 our @EXPORT_OK = qw/
-    loadConfig install prepareDistFiles distributionCheckDialog
+    isOldServer loadConfig install prepareDistFiles distributionCheckDialog
     showGitVersionWarnDialog showWelcomeDialog writeMasterConfigFile
 /;
 
 =head1 DESCRIPTION
 
- Common functions for the i-MSCP installer
+ Common functions for the ServerPlane installer
 
 =head1 PUBLIC FUNCTIONS
 
 =over 4
 
+=item isOldServer( [ $root = '' ] )
+
+ Whether the server runs i-MSCP (old name), or is half-way through being moved here.
+ The installer looks for neither configuration, and would install over it.
+
+ Param string $root OPTIONAL Directory under which to look, for the tests
+ Return bool
+
+=cut
+
+sub isOldServer
+{
+    my ( $root ) = @_;
+    $root //= '';
+
+    # A ServerPlane server, whatever links serverplane-migrate left under the old names
+    return FALSE if -e "$root/etc/serverplane/serverplane.conf";
+
+    # The new directory has them when serverplane-migrate has moved it, but not yet converted them
+    for my $dir ( qw/ imscp serverplane / ) { # old name
+        for ( qw/ imscp.conf imscpOld.conf / ) { # old name
+            return TRUE if -f "$root/etc/$dir/$_";
+        }
+    }
+
+    FALSE;
+}
+
 =item loadConfig( )
 
- Load main i-MSCP configuration
+ Load main ServerPlane configuration
 
  Return void, die on failure
 
@@ -71,8 +99,8 @@ sub loadConfig
 {
     my $lsb = ServerPlane::LsbRelease->getInstance();
     my $distConf = "$FindBin::Bin/configs/" . lc( $lsb->getId( TRUE ))
-        . '/default/imscp.conf';
-    my $defaultConf = "$FindBin::Bin/configs/debian/default/imscp.conf";
+        . '/default/serverplane.conf';
+    my $defaultConf = "$FindBin::Bin/configs/debian/default/serverplane.conf";
     my $newConf = -f $distConf ? $distConf : $defaultConf;
 
     # Load new configuration
@@ -82,18 +110,18 @@ sub loadConfig
         temporary => TRUE;
 
     # Load old configuration
-    if ( -f "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf" ) {
+    if ( -f "$::serverplaneConfig{'CONF_DIR'}/serverplaneOld.conf" ) {
         # Recovering following an installation or upgrade failure
         tie %::serverplaneOldConfig,
             'ServerPlane::Config',
-            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf",
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/serverplaneOld.conf",
             readonly  => TRUE,
             temporary => TRUE;
-    } elsif ( -f "$::serverplaneConfig{'CONF_DIR'}/imscp.conf" ) {
+    } elsif ( -f "$::serverplaneConfig{'CONF_DIR'}/serverplane.conf" ) {
         # Upgrade case
         tie %::serverplaneOldConfig,
             'ServerPlane::Config',
-            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscp.conf",
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/serverplane.conf",
             readonly  => TRUE,
             temporary => TRUE;
     } else { # Fresh installation case
@@ -423,13 +451,13 @@ sub writeMasterConfigFile
 {
     eval {
         my %confMap = (
-            imscp    => \%::serverplaneConfig,
-            imscpOld => \%::serverplaneOldConfig
+            serverplane    => \%::serverplaneConfig,
+            serverplaneOld => \%::serverplaneOldConfig
         );
 
         # Write configuration
         while ( my ( $name, $config ) = each %confMap ) {
-            if ( $name eq 'imscpOld' ) {
+            if ( $name eq 'serverplaneOld' ) {
                 local $UMASK = 027;
                 ServerPlane::File->new(
                     filename => "$::{'SYSTEM_CONF'}/$name.conf"
@@ -573,18 +601,18 @@ sub _compileDaemon
 {
     local $CWD = "$FindBin::Bin/daemon";
 
-    my $rs = execute( 'make clean imscp_daemon', \my $stdout, \my $stderr );
+    my $rs = execute( 'make clean serverplane_daemon', \my $stdout, \my $stderr );
     debug( $stdout ) if length $stdout;
     error( $stderr || 'Unknown error' ) if $rs;
     return $rs if $rs;
 
     ServerPlane::Dir->new( dirname => "$::{'SYSTEM_ROOT'}/daemon" )->make();
 
-    $rs = ServerPlane::File->new( filename => 'imscp_daemon' )->copyFile(
+    $rs = ServerPlane::File->new( filename => 'serverplane_daemon' )->copyFile(
         "$::{'SYSTEM_ROOT'}/daemon", { preserve => 'no' }
     );
     $rs ||= ServerPlane::Rights::setRights(
-        "$::{'SYSTEM_ROOT'}/daemon/imscp_daemon",
+        "$::{'SYSTEM_ROOT'}/daemon/serverplane_daemon",
         {
             user  => $::serverplaneConfig{'ROOT_GROUP'},
             group => $::serverplaneConfig{'ROOT_GROUP'},
@@ -695,7 +723,7 @@ sub _savePersistentData
             ServerPlane::Dir->new(
                 dirname => "$dataDir/_default_"
             )->moveDir(
-                "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp"
+                "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp" # old name
             );
         }
 
@@ -891,16 +919,20 @@ sub _mentions
     FALSE;
 }
 
-=item _removeObsoleteFiles( )
+=item _removeObsoleteFiles( [ $root = '' ] )
 
  Removes obsolete files
 
+ Param string $root OPTIONAL Directory that stands for the root directory
  Return int 0 on success, other on failure
 
 =cut
 
 sub _removeObsoleteFiles
 {
+    my ( $root ) = @_;
+    $root //= '';
+
     for my $dir ( "$::serverplaneConfig{'CACHE_DATA_DIR'}/addons",
         "$::serverplaneConfig{'CONF_DIR'}/apache/backup",
         "$::serverplaneConfig{'CONF_DIR'}/apache/skel/alias/phptmp",
@@ -915,14 +947,14 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/courier/backup",
         "$::serverplaneConfig{'CONF_DIR'}/courier/working",
         "$::serverplaneConfig{'CONF_DIR'}/postfix/backup",
-        "$::serverplaneConfig{'CONF_DIR'}/postfix/imscp",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/imscp", # old name
         "$::serverplaneConfig{'CONF_DIR'}/postfix/parts",
         "$::serverplaneConfig{'CONF_DIR'}/postfix/working",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
-        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
-        "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr",
-        '/var/local/imscp/.composer',
-        '/var/local/imscp/packages',
+        "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/.composer",
+        "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr", # old name
+        "$root/var/local/imscp/.composer", # old name
+        "$root/var/local/imscp/packages", # old name
         "$::serverplaneConfig{'CONF_DIR'}/pma",
         "$::serverplaneConfig{'CONF_DIR'}/roundcube",
         "$::serverplaneConfig{'CONF_DIR'}/rainloop",
@@ -930,6 +962,7 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp",
         "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin",
     ) {
+        next if _isBehindOldName( $dir );
         ServerPlane::Dir->new( dirname => $dir )->remove();
     }
 
@@ -937,37 +970,61 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect.tpl",
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect_ssl.tpl",
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_ssl.tpl",
-        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch",
-        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch",
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch", # old name
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch", # old name
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/php5.itk.ini",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.0",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.1",
-        '/etc/default/imscp_panel',
+        "$root/etc/default/imscp_panel", # old name
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master_ssl.conf",
-        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf",
-        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_php.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf", # old name
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_php.conf", # old name
         "$::serverplaneConfig{'CONF_DIR'}/frontend/nginx.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/php-fcgi-starter",
         "$::serverplaneConfig{'CONF_DIR'}/listeners.d/README",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htgroup",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htpasswd",
-        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/composer.phar",
-        '/usr/sbin/maillogconvert.pl',
+        "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/composer.phar",
+        "$root/usr/sbin/maillogconvert.pl",
         # Due to a mistake in previous i-MSCP versions (Upstart conffile copied
         # into systemd confdir)
-        "/etc/systemd/system/php5-fpm.override",
-        "/etc/init/php5-fpm.override", # Removed in 1.4.x
-        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf",
-        '/usr/local/lib/imscp_panel/imscp_panel_checkconf', # Removed in 1.4.x,
-        '/var/local/imscp/composer.phar'
+        "$root/etc/systemd/system/php5-fpm.override",
+        "$root/etc/init/php5-fpm.override", # Removed in 1.4.x
+        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
+        "$root/usr/local/lib/imscp_panel/imscp_panel_checkconf", # Removed in 1.4.x, old name
+        "$root/var/local/imscp/composer.phar" # old name
     ) {
-        next unless -f $file;
+        next if !-f $file || _isBehindOldName( $file );
         my $rs = ServerPlane::File->new( filename => $file )->delFile();
         return $rs if $rs;
     }
 
     0;
+}
+
+=item _isBehindOldName( $path )
+
+ Whether a path leads through a link that stands for a renamed directory
+
+ On a migrated server, /var/local/imscp for instance is an old name of
+ /var/local/serverplane, which is in use.
+
+ Param string $path
+ Return bool
+
+=cut
+
+sub _isBehindOldName
+{
+    my ( $path ) = @_;
+
+    while ( ( my $parent = dirname( $path ) ) ne $path ) {
+        $path = $parent;
+        return TRUE if -l $path && basename( $path ) =~ /^imscp/; # old name
+    }
+
+    FALSE;
 }
 
 =item _processXmlFile( $filepath )

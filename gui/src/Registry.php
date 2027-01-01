@@ -26,7 +26,7 @@ use Zend_Registry;
 
 /**
  * Class Registry
- * @package iMSCP
+ * @package ServerPlane
  */
 class Registry extends Zend_Registry
 {

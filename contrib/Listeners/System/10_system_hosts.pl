@@ -1,4 +1,4 @@
-# i-MSCP Listener::System::Hosts listener file
+# ServerPlane Listener::System::Hosts listener file
 # Copyright (C) 2010-2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -44,7 +44,7 @@ my @HOST_ENTRIES = (
 ## Please, don't edit anything below this line
 #
 
-# Listener responsible to add host entries in the system hosts file, once it was built by i-MSCP
+# Listener responsible to add host entries in the system hosts file, once it was built by ServerPlane
 ServerPlane::EventManager->getInstance()->register(
     'afterSetupServerHostname',
     sub

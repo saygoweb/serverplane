@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# serverplane — drive the i-MSCP development server from the host.
+# serverplane — drive the ServerPlane development server from the host.
 #
 # Everything is relative to this script, so it works from any directory and from
 # any worktree:
 #
 #   docker/serverplane init          # write docker/.env with free host ports
-#   docker/serverplane up            # boot the container and install i-MSCP into it
+#   docker/serverplane up            # boot the container and install ServerPlane into it
 #   docker/serverplane link          # re-point the installed tree at this checkout
 #   docker/serverplane shell         # a root shell in the server
 #
@@ -30,15 +30,17 @@ if [ -f "$ENV_FILE" ]; then
     set +a
 fi
 
-# .env files and shells written before the rename use IMSCP_* names.
+# .env files and shells written before the rename use IMSCP_* names. # old name
 # shellcheck source=scripts/env-names.sh
 . "$DOCKER_DIR/scripts/env-names.sh"
 
 # One server per checkout by default, keyed on the directory name, so a worktree
-# never collides with the main checkout's container.
+# never collides with the main checkout's container. A checkout called
+# "serverplane" has the plain name.
+slug="$(basename "$PROJECT_ROOT" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/-/g')"
 if [ -z "${COMPOSE_PROJECT_NAME:-}" ]; then
-    slug="$(basename "$PROJECT_ROOT" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_-]/-/g')"
-    COMPOSE_PROJECT_NAME="imscp-${slug}"
+    COMPOSE_PROJECT_NAME=serverplane
+    [ "$slug" = serverplane ] || COMPOSE_PROJECT_NAME="serverplane-$slug"
 fi
 export COMPOSE_PROJECT_NAME
 
@@ -47,7 +49,7 @@ export USER_GID="${USER_GID:-$(id -g)}"
 
 export DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
 
-export SERVERPLANE_HOSTNAME_SHORT="${SERVERPLANE_HOSTNAME_SHORT:-imscp}"
+export SERVERPLANE_HOSTNAME_SHORT="${SERVERPLANE_HOSTNAME_SHORT:-serverplane}"
 export SERVERPLANE_DOMAIN="${SERVERPLANE_DOMAIN:-docker.local}"
 SERVERPLANE_FQDN="${SERVERPLANE_HOSTNAME_SHORT}.${SERVERPLANE_DOMAIN}"
 
@@ -66,11 +68,11 @@ export POP3S_PORT="${POP3S_PORT:-9995}"
 export DNS_PORT="${DNS_PORT:-15353}"
 
 export SERVERPLANE_ADMIN_LOGIN="${SERVERPLANE_ADMIN_LOGIN:-admin}"
-export SERVERPLANE_ADMIN_PASSWORD="${SERVERPLANE_ADMIN_PASSWORD:-imscp1234}"
+export SERVERPLANE_ADMIN_PASSWORD="${SERVERPLANE_ADMIN_PASSWORD:-serverplane1234}"
 export SERVERPLANE_ADMIN_EMAIL="${SERVERPLANE_ADMIN_EMAIL:-admin@example.com}"
 
 # The directory holding the plugin checkouts, mounted whole at
-# /var/www/imscp-plugins. Defaults to the directory this repository sits in.
+# /var/www/serverplane-plugins. Defaults to the directory this repository sits in.
 PLUGINS_SRC_ROOT="${SERVERPLANE_PLUGINS_ROOT:-$(cd "$PROJECT_ROOT/.." && pwd)}"
 export PLUGINS_SRC_ROOT
 
@@ -93,7 +95,7 @@ preseed_env() {
         "SERVERPLANE_PANEL_HTTP_PORT=$PANEL_HTTP_PORT" \
         "SERVERPLANE_PANEL_HTTPS_PORT=$PANEL_HTTPS_PORT" \
         "SERVERPLANE_PUBLIC_IP=${SERVERPLANE_PUBLIC_IP:-}" \
-        "SERVERPLANE_DATABASE_PASSWORD=${DATABASE_PASSWORD:-imscp1234}" \
+        "SERVERPLANE_DATABASE_PASSWORD=${DATABASE_PASSWORD:-serverplane1234}" \
         "SERVERPLANE_TIMEZONE=${SERVERPLANE_TIMEZONE:-UTC}" \
         "SERVERPLANE_PO_SERVER=${SERVERPLANE_PO_SERVER:-dovecot}" \
         "SERVERPLANE_FTPD_PASSIVE_PORTS=$FTP_PASSIVE_PORTS" \
@@ -116,10 +118,12 @@ preseed_env_args() {
     done < <(preseed_env)
 }
 
-SERVICE=imscp
-GIT_MOUNT=/var/www/imscp-git
-PLUGIN_MOUNT_ROOT=/var/www/imscp-plugins
-CONTAINER_SCRIPTS=/usr/local/lib/imscp-docker
+SERVICE=serverplane
+GIT_MOUNT=/var/www/serverplane-git
+PLUGIN_MOUNT_ROOT=/var/www/serverplane-plugins
+CONTAINER_SCRIPTS=/usr/local/lib/serverplane-docker
+OLD_SERVICE=imscp # old name
+OLD_CONF=/etc/imscp/imscp.conf # old name
 
 # ----------------------------------------------------------------------------
 # helpers
@@ -173,17 +177,71 @@ container_exists() {
     [ -n "$id" ]
 }
 
+# A server made before 1.7.0 has the former names, inside and out, and cannot be
+# upgraded in place. To compose its service, $OLD_SERVICE, is one that this
+# project no longer has: `up` would make a new server beside it or fail on the
+# container's name, and `destroy` would remove it as an orphan. So find it first,
+# running or not, and leave what happens to it to its owner.
+#
+# It is this checkout's if it has this project name or was made from this
+# directory, or if it has a former default name and the directory it was made
+# from is gone, as after the checkout was renamed.
+refuse_old_stack() {
+    local found project container state dir
+    found="$(docker ps -a --filter "label=com.docker.compose.service=$OLD_SERVICE" --format \
+        '{{.Label "com.docker.compose.project"}}|{{.Names}}|{{.State}}|{{.Label "com.docker.compose.project.working_dir"}}')" \
+        || die "cannot list the containers; is Docker running?"
+
+    while IFS='|' read -r project container state dir; do
+        [ -n "$project" ] || continue
+        if [ "$project" != "$COMPOSE_PROJECT_NAME" ] && [ "$dir" != "$DOCKER_DIR" ]; then
+            case "$project" in
+                imscp|imscp-dev|"imscp-$slug") ;; # old name
+                *) continue ;;
+            esac
+            [ -z "$dir" ] || [ ! -d "$dir" ] || continue
+        fi
+        die_old_server "the development server '$project' (container $container, $state)" \
+            "docker rm -f -v $container && docker network rm ${project}_default"
+    done <<< "$found"
+}
+
+# The same for a container with the current names outside and the old ones
+# inside. Only a running one can tell.
+refuse_old_layout() {
+    # shellcheck disable=SC2016
+    [ "$(c_exec sh -c \
+        '[ -e /etc/serverplane/serverplane.conf ] || [ ! -e "$1" ] || echo old' \
+        sh "$OLD_CONF" 2>/dev/null)" != old ] \
+        || die_old_server "the development server '$COMPOSE_PROJECT_NAME', with the former version installed in it" \
+            'docker/serverplane destroy'
+}
+
+# die_old_server <what was found> <command that removes it>
+die_old_server() {
+    die "found $1, made before the rename to ServerPlane.
+It cannot be upgraded in place, and nothing has been changed or removed.
+
+To keep using it, run docker/serverplane from a checkout of the version it was made with.
+
+To replace it with a new one, save what you need from it, then run:
+    $2
+    docker/serverplane up
+The first command deletes that server, its customers and its databases."
+}
+
 installed() {
-    running && c_exec test -f /etc/imscp/imscp.conf >/dev/null 2>&1
+    running && c_exec test -f /etc/serverplane/serverplane.conf >/dev/null 2>&1
 }
 
 ensure_running() {
     running || die "the server is not running — run 'docker/serverplane up' first"
+    refuse_old_layout
 }
 
 ensure_installed() {
     ensure_running
-    installed || die "i-MSCP is not installed yet — run 'docker/serverplane install'"
+    installed || die "ServerPlane is not installed yet — run 'docker/serverplane install'"
 }
 
 # The panel runs the checkout's code with the gui/vendor that the last
@@ -194,7 +252,7 @@ ensure_installed() {
 ensure_vendor() {
     # shellcheck disable=SC2016
     c_exec sh -c '[ ! -L "$1" ] || grep -qsF "$2" "$1/vendor/composer/autoload_psr4.php"' \
-        sh /var/www/imscp/gui "'ServerPlane\\\\' =>" \
+        sh /var/www/serverplane/gui "'ServerPlane\\\\' =>" \
         || die "the panel cannot start: gui/vendor is missing, incomplete or from before the rename to ServerPlane.
 To install its PHP packages again, run: docker/serverplane install"
 }
@@ -270,7 +328,7 @@ find_free_port_range() {
     free_port="$first-$((first + size - 1))"
 }
 
-# The plugin directory name is not the checkout's name: i-MSCP wants the name
+# The plugin directory name is not the checkout's name: ServerPlane wants the name
 # the plugin declares for itself, which every SGW plugin records in
 # makefile.json ("variables": { "name": "SGW_PhpVersion" }). Fall back to the
 # <Name>.php entry point, then to the directory name.
@@ -423,9 +481,10 @@ Run 'docker/serverplane init' to write docker/.env with free ports, or set it yo
         fi
         sleep 2
     done
+    refuse_old_layout
 
     if [ "$skip_install" = 1 ]; then
-        info "skipping the i-MSCP install (--no-install)"
+        info "skipping the ServerPlane install (--no-install)"
     elif installed; then
         # The container was restarted rather than created: the links survive in
         # the image layer, but re-running the link step is cheap and catches a
@@ -441,7 +500,7 @@ Run 'docker/serverplane init' to write docker/.env with free ports, or set it yo
 
 cmd_install() {
     ensure_running
-    info "installing i-MSCP — this takes 20-40 minutes on a first run"
+    info "installing ServerPlane — this takes 20-40 minutes on a first run"
     local env_args
     preseed_env_args
 
@@ -453,14 +512,9 @@ cmd_install() {
     c_exec sh "$CONTAINER_SCRIPTS/plugins-detach.sh"
 
     # Interactive-capable (no -T) so progress is streamed as it happens.
-    # A container created from an image built before the rename has the
-    # installer under its old name only, and `up` keeps that container.
-    local installer=install-serverplane.sh
-    c_exec test -f "$CONTAINER_SCRIPTS/$installer" || installer=install-imscp.sh # old name
-
     local rc=0
     c_exec_tty "${env_args[@]}" "$SERVICE" \
-        sh "$CONTAINER_SCRIPTS/$installer" "$@" || rc=$?
+        sh "$CONTAINER_SCRIPTS/install-serverplane.sh" "$@" || rc=$?
 
     # install-serverplane.sh links gui/ and engine/, but the plugin list lives out here
     # on the host, so the plugins still have to be linked in. Both this and the
@@ -507,7 +561,7 @@ cmd_reconfigure() {
     c_exec sh "$CONTAINER_SCRIPTS/unlink-dev-tree.sh"
     local env_args
     preseed_env_args
-    c_exec_tty "${env_args[@]}" "$SERVICE" perl "$GIT_MOUNT/engine/setup/imscp-reconfigure" \
+    c_exec_tty "${env_args[@]}" "$SERVICE" perl "$GIT_MOUNT/engine/setup/serverplane-reconfigure" \
         --debug --verbose "$@"
     cmd_link
 }
@@ -519,14 +573,14 @@ cmd_plugins() {
     if [ "${#specs[@]}" -eq 0 ]; then
         info "no plugins configured — set SERVERPLANE_PLUGINS in docker/.env"
         info "candidates in $PLUGINS_SRC_ROOT:"
-        (cd "$PLUGINS_SRC_ROOT" && ls -d imscp-*/ 2>/dev/null | sed 's|/$||;s/^/  /') || true
+        (cd "$PLUGINS_SRC_ROOT" && ls -d imscp-*/ 2>/dev/null | sed 's|/$||;s/^/  /') || true # old name: the plugins' repositories
         return 0
     fi
 
     local spec
     for spec in "${specs[@]}"; do
         printf '  %-30s -> %s/gui/plugins/%s\n' \
-            "$PLUGINS_SRC_ROOT/${spec%%:*}" /var/www/imscp "${spec##*:}"
+            "$PLUGINS_SRC_ROOT/${spec%%:*}" /var/www/serverplane "${spec##*:}"
     done
 }
 
@@ -541,7 +595,7 @@ cmd_perms() {
 cmd_info() {
     local state='not running'
     running && state='running'
-    installed && state='running, i-MSCP installed'
+    installed && state='running, ServerPlane installed'
 
     cat <<EOF
 
@@ -566,9 +620,9 @@ cmd_logs() {
     # What a developer wants is the panel and the installer.
     local what="${1:-panel}"
     case "$what" in
-        panel) c_exec_tty "$SERVICE" tail -f /var/log/imscp/imscp_panel.log ;;
-        install) c_exec_tty "$SERVICE" tail -f /var/log/imscp/imscp-autoinstall.log ;;
-        errors) c_exec_tty "$SERVICE" tail -f /var/log/imscp/errors.log ;;
+        panel) c_exec_tty "$SERVICE" tail -f /var/log/serverplane/serverplane_panel.log ;;
+        install) c_exec_tty "$SERVICE" tail -f /var/log/serverplane/serverplane-autoinstall.log ;;
+        errors) c_exec_tty "$SERVICE" tail -f /var/log/serverplane/errors.log ;;
         boot) compose logs -f ;;
         *) die "usage: serverplane logs [panel|install|errors|boot]" ;;
     esac
@@ -614,19 +668,19 @@ cmd_destroy() {
 
 cmd_help() {
     cat <<'EOF'
-serverplane — drive the i-MSCP development server from the host.
+serverplane — drive the ServerPlane development server from the host.
 
 Usage: docker/serverplane <command> [args...]
 
 Server
   init [--force]     Write docker/.env pinning this checkout to free host ports
-  up [--build]       Boot the container and install i-MSCP if it is not yet
+  up [--build]       Boot the container and install ServerPlane if it is not yet
                      installed (--no-install to just boot it). Once a server is
                      installed, `up` will not recreate the container even if the
                      settings changed — that would throw the installation away.
                      Pass --recreate when you do want a clean one.
   install            Run the preseeded installer (again)
-  reconfigure [args] Run imscp-reconfigure, unlinking and relinking around it
+  reconfigure [args] Run serverplane-reconfigure, unlinking and relinking around it
   stop               Stop the container, keeping the installation
   start              Start it again
   restart            Stop and start
@@ -635,13 +689,13 @@ Server
   info               URLs, credentials and mount points
 
 Development tree
-  link               Point the installed /var/www/imscp at this checkout
+  link               Point the installed /var/www/serverplane at this checkout
   unlink             Replace those links with real copies again
   plugins            Show the sibling plugin checkouts that will be mounted
   perms              Give the checkout back to the host user
 
 Looking inside
-  shell              Root bash shell in /var/www/imscp-git
+  shell              Root bash shell in /var/www/serverplane-git
   exec <cmd>         Run a command in the container
   logs [what]        Follow a log: panel (default), install, errors, boot
   journal [args]     journalctl inside the container
@@ -649,12 +703,12 @@ Looking inside
   mysql [args]       mysql client as root
 
 How the tree is wired up
-  This checkout is mounted at /var/www/imscp-git. After the installer has run,
+  This checkout is mounted at /var/www/serverplane-git. After the installer has run,
   `link` replaces the installed code with symlinks back to it:
 
-    /var/www/imscp/engine             -> /var/www/imscp-git/engine
-    /var/www/imscp/gui                -> /var/www/imscp-git/gui
-    /var/www/imscp/gui/plugins/<Name> -> /var/www/imscp-plugins/<checkout>
+    /var/www/serverplane/engine             -> /var/www/serverplane-git/engine
+    /var/www/serverplane/gui                -> /var/www/serverplane-git/gui
+    /var/www/serverplane/gui/plugins/<Name> -> /var/www/serverplane-plugins/<checkout>
 
   gui/ is one link rather than a link per entry because the code reaches from
   source to generated content by relative path — gui/include/serverplane-lib.php does
@@ -664,13 +718,13 @@ How the tree is wired up
   them, and hands them back to your uid.
 
   The directory holding your plugin checkouts — by default the one this
-  repository sits in — is mounted whole at /var/www/imscp-plugins. Which of them
+  repository sits in — is mounted whole at /var/www/serverplane-plugins. Which of them
   are plugins is decided in docker/.env:
 
     SERVERPLANE_PLUGINS="imscp-php-version imscp-letsencrypt"
 
   Each is linked under the name it gives itself in makefile.json, so
-  ../imscp-php-version arrives as /var/www/imscp/gui/plugins/SGW_PhpVersion.
+  ../imscp-php-version arrives as /var/www/serverplane/gui/plugins/SGW_PhpVersion.
   Changing that list is applied by `link` and needs no container recreate,
   which a bind mount per plugin would have forced.
 
@@ -690,6 +744,11 @@ docker compose version >/dev/null 2>&1 || die "the docker compose plugin is requ
 
 cmd="${1:-help}"
 shift || true
+
+case "$cmd" in
+    init|plugins|build|rebuild|help|-h|--help) ;;
+    *) refuse_old_stack ;;
+esac
 
 case "$cmd" in
     init) cmd_init "$@" ;;

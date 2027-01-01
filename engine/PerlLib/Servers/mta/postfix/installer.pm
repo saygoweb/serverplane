@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::mta::postfix::installer - i-MSCP Postfix MTA server installer implementation
+ Servers::mta::postfix::installer - ServerPlane Postfix MTA server installer implementation
 
 =cut
 
@@ -43,7 +43,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Postfix MTA server installer implementation.
+ ServerPlane Postfix MTA server installer implementation.
 
 =head1 PUBLIC METHODS
 
@@ -182,7 +182,7 @@ sub _createUserAndGroup
         system   => TRUE
     );
     $rs = $systemUser->addSystemUser();
-    $rs ||= $systemUser->addToGroup( $::serverplaneConfig{'IMSCP_GROUP'} );
+    $rs ||= $systemUser->addToGroup( $::serverplaneConfig{'SERVERPLANE_GROUP'} );
 }
 
 =item _makeDirs( )
@@ -199,7 +199,7 @@ sub _makeDirs
 
     my @directories = (
         [
-            # eg. /etc/postfix/imscp
+            # eg. /etc/postfix/serverplane
             $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'},
             $::serverplaneConfig{'ROOT_USER'},
             $::serverplaneConfig{'ROOT_GROUP'},
@@ -388,8 +388,8 @@ sub _buildMasterCfFile
 
     my $data = {
         MTA_MAILBOX_UID_NAME => $self->{'config'}->{'MTA_MAILBOX_UID_NAME'},
-        IMSCP_GROUP          => $::serverplaneConfig{'IMSCP_GROUP'},
-        ARPL_PATH            => $::serverplaneConfig{'ROOT_DIR'} . "/engine/messenger/imscp-arpl-msgr"
+        SERVERPLANE_GROUP          => $::serverplaneConfig{'SERVERPLANE_GROUP'},
+        ARPL_PATH            => $::serverplaneConfig{'ROOT_DIR'} . "/engine/messenger/serverplane-arpl-msgr"
     };
 
     my $rs = $self->{'events'}->trigger(
@@ -525,11 +525,11 @@ sub _buildMainCfFile
             },
             smtpd_tls_cert_file              => {
                 action => 'replace',
-                values => [ "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ]
+                values => [ "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem" ]
             },
             smtpd_tls_key_file               => {
                 action => 'replace',
-                values => [ "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ]
+                values => [ "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem" ]
             },
             smtpd_tls_auth_only              => {
                 action => 'replace',

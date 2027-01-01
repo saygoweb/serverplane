@@ -7,7 +7,7 @@
 # fails differently depending on which one you forget.
 #
 # The symlinks have to go because the installer builds the new tree under
-# /tmp/imscp in two steps that both reach gui/plugins. _buildFrontendFiles()
+# /tmp/serverplane in two steps that both reach gui/plugins. _buildFrontendFiles()
 # copies $FindBin::Bin/gui — this checkout — and _savePersistentData() then
 # copies the live PLUGINS_DIR over the top (autoinstaller/Functions.pm:333
 # and :648). On a normal server the first copy carries no plugins, because
@@ -16,7 +16,7 @@
 # ServerPlane::File::copyFile cannot write a symlink over one that exists:
 #
 #   Couldn't copy the '.../gui/plugins/SGW_X' symlink to
-#   '/tmp/imscp/.../gui/plugins/SGW_X': File exists
+#   '/tmp/serverplane/.../gui/plugins/SGW_X': File exists
 #
 # The database rows have to go because Servers::sqld::mysql::installer's
 # _setupDatabase() boots the panel application, and ServerPlane\Application::
@@ -32,19 +32,19 @@ set -eu
 
 . "$(dirname "$0")/env-names.sh"
 
-GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
-IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
-STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/serverplane-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/serverplane-plugins}"
+SERVERPLANE_CONF="${SERVERPLANE_CONF:-/etc/serverplane/serverplane.conf}"
+STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/serverplane-docker-plugins.sql}"
 
 log() { printf '\033[36m==>\033[0m plugins-detach: %s\n' "$*"; }
 
 conf_get() {
-    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$IMSCP_CONF" | head -n 1
+    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SERVERPLANE_CONF" | head -n 1
 }
 
-if [ ! -f "$IMSCP_CONF" ]; then
-    log "i-MSCP is not installed; nothing to detach"
+if [ ! -f "$SERVERPLANE_CONF" ]; then
+    log "ServerPlane is not installed; nothing to detach"
     exit 0
 fi
 

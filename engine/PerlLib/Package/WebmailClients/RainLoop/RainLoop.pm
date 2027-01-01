@@ -45,7 +45,7 @@ use subs qw/
 # Resolved from the saygoweb/rainloop fork declared as a vcs repository in
 # gui/composer.json. The i-MSCP/rainloop repository is gone, so the Packagist
 # releases can no longer be downloaded; the fork carries the same 1.0.x tags.
-my $packageVersionConstraint = $ENV{'IMSCP_PKG_DEVELOPMENT'}
+my $packageVersionConstraint = $ENV{'SERVERPLANE_PKG_DEVELOPMENT'}
     ? 'dev-dev' : '^1.0';
 
 =head1 DESCRIPTION
@@ -93,7 +93,7 @@ sub registerSetupListeners
                 composer_json => 'composer.json'
             );
 
-            if ( $ENV{'IMSCP_PKG_DEVELOPMENT'}
+            if ( $ENV{'SERVERPLANE_PKG_DEVELOPMENT'}
                 && -d '/github/official/imscp-rainloop'
             ) {
                 push @{ $composer->getComposerJson( TRUE )->{'repositories'} }, {

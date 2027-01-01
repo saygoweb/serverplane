@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::httpd::apache_php_fpm - i-MSCP Apache2/PHP-FPM Server implementation
+ Servers::httpd::apache_php_fpm - ServerPlane Apache2/PHP-FPM Server implementation
 
 =cut
 
@@ -53,7 +53,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Apache2/PHP-FPM Server implementation.
+ ServerPlane Apache2/PHP-FPM Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -863,8 +863,8 @@ sub addHtaccess
     );
     return $rs if $rs;
 
-    my $bTag = "### START i-MSCP PROTECTION ###\n";
-    my $eTag = "### END i-MSCP PROTECTION ###\n";
+    my $bTag = "### START ServerPlane PROTECTION ###\n";
+    my $eTag = "### END ServerPlane PROTECTION ###\n";
     my $tagContent = "AuthType $data->{'AUTH_TYPE'}\nAuthName \"$data->{'AUTH_NAME'}\"\nAuthUserFile $fileUser\n";
 
     if ( $data->{'HTUSERS'} eq '' ) {
@@ -926,8 +926,8 @@ sub deleteHtaccess
     return $rs if $rs;
 
     $fileContent = replaceBloc(
-        "### START i-MSCP PROTECTION ###\n",
-        "### END i-MSCP PROTECTION ###\n",
+        "### START ServerPlane PROTECTION ###\n",
+        "### END ServerPlane PROTECTION ###\n",
         '',
         $fileContent
     );
@@ -1033,7 +1033,7 @@ sub buildConf
 
  Build the given configuration file
 
- Param string $file Absolute path to config file or config filename relative to the i-MSCP apache config directory
+ Param string $file Absolute path to config file or config filename relative to the ServerPlane apache config directory
  Param hash \%data OPTIONAL Data as provided by Alias|Domain|Subdomain|SubAlias modules or installer
  Param hash \%options OPTIONAL Options:
   - destination: Destination file path (default to $self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/<filebasename>)

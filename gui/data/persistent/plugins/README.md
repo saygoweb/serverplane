@@ -35,7 +35,7 @@ return array(
 	// Full path to the root jail directory which holds all jails. Be sure that the partition in which this directory is
 	// living has enough space to host the jails.
 	// IMPORTANT: You must never change this parameter while updating the plugin to a new version.
-	'root_jail_dir' => '/home/imscp-jails',
+	'root_jail_dir' => '/home/serverplane-jails',
 
 	// See man shells
 	// Don't change this value if you do not know what you are doing
@@ -43,7 +43,7 @@ return array(
 
 	// See man jk_init
 	'jail_app_sections' => array(
-		'imscp-base', // Include Pre-selected sections, users and groups
+		'serverplane-base', // Include Pre-selected sections, users and groups
 		'mysql-client'
 	),
 
@@ -77,7 +77,7 @@ We create the following local configuration file:
 <?php
 return array(
 	// Override default jail roor directory
-	'root_jail_dir' => '/var/www/imscp-jails',
+	'root_jail_dir' => '/var/www/serverplane-jails',
 
 	// Append the git section to the jail_app_sections parameter
 	'jail_app_sections' => array(
@@ -97,7 +97,7 @@ element, you must process as follow:
 return array(
 	'__OVERRIDE__' => array(
 		// Override default jail roor directory
-		'root_jail_dir' => '/var/www/imscp-jails',
+		'root_jail_dir' => '/var/www/serverplane-jails',
 
 		// Append the git section to the jail_app_sections parameter
 		'jail_app_sections' => array(

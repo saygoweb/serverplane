@@ -21,7 +21,7 @@
 use ServerPlane\Assertion\AdminCanMoveCustomersAssertion;
 use ServerPlane\Assertion\AdminCanMoveResellersAssertion;
 use ServerPlane\Assertion\AdminCanViewAntiAntiRootkitsAssertion;
-use ServerPlane\Assertion\AdminCanViewImscpUpdatesAssertion;
+use ServerPlane\Assertion\AdminCanViewServerplaneUpdatesAssertion;
 use ServerPlane\Assertion\AdminCanViewIpUsageStatisticsAssertion;
 use ServerPlane\Assertion\AdminCanViewResellerStatisticsAssertion;
 use ServerPlane\Assertion\AdminHasCircularFeatureAssertion;
@@ -132,14 +132,14 @@ return [
             ],
             'updates'              => [
                 'label'       => tr('ServerPlane updates'),
-                'uri'         => '/admin/imscp_updates.php',
+                'uri'         => '/admin/serverplane_updates.php',
                 'title_class' => 'update',
-                'resource'    => 'imscp_updates',
-                'assertion'   => AdminCanViewImscpUpdatesAssertion::class,
+                'resource'    => 'serverplane_updates',
+                'assertion'   => AdminCanViewServerplaneUpdatesAssertion::class,
             ],
             'debugger'             => [
                 'label'       => tr('Debugger'),
-                'uri'         => '/admin/imscp_debugger.php',
+                'uri'         => '/admin/serverplane_debugger.php',
                 'title_class' => 'debugger'
             ],
             'rootkits_log'         => [

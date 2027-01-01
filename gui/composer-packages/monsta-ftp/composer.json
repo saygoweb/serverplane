@@ -3,9 +3,9 @@
   "version": "2.0.0",
   "type": "serverplane-tool",
   "license": "LGPL-2.1-only",
-  "description": "Provides the MonstaFTP Web-based FTP client for i-MSCP",
+  "description": "Provides the MonstaFTP Web-based FTP client for ServerPlane",
   "keywords": [
-    "iMSCP",
+    "ServerPlane",
     "tools",
     "ftp",
     "monstaftp"

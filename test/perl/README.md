@@ -34,7 +34,7 @@ as long as the stub should last. When the guard goes, the stub is undone.
 
 ## Integration tests: `integration/<system>.t`
 
-These run as root on a booted CI image (`/etc/imscp/ci-image` marks it). They
+These run as root on a booted CI image (`/etc/serverplane/ci-image` marks it). They
 queue panel-shaped rows with `ServerPlaneTest::Fixture`, run the real request manager
 with `ServerPlaneTest::Engine::run_engine()`, and check the results through the
 services. Each file creates its own customer and deletes it again.

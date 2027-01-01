@@ -216,21 +216,21 @@ sub install
 {
     my ( $self ) = @_;
 
-    require "$FindBin::Bin/engine/setup/imscp-setup-functions.pl";
+    require "$FindBin::Bin/engine/setup/serverplane-setup-functions.pl";
 
     # Not really the right place to do that job but we have not really choice
     # because this must be done before installation of new files
     my $service = ServerPlane::Service->getInstance();
-    if ( $service->hasService( 'imscp_network' ) ) {
-        $service->remove( 'imscp_network' );
+    if ( $service->hasService( 'imscp_network' ) ) { # old name
+        $service->remove( 'imscp_network' ); # old name
     }
 
     my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
     my @runningJobs = ();
 
     for my $job ( qw/
-        imscp-backup-all imscp-backup-imscp imscp-dsk-quota imscp-srv-traff
-        imscp-vrl-traff awstats_updateall.pl imscp-disable-accounts imscp
+        serverplane-backup-all serverplane-backup-serverplane serverplane-dsk-quota serverplane-srv-traff
+        serverplane-vrl-traff awstats_updateall.pl serverplane-disable-accounts serverplane
     / ) {
         next if $bootstrapper->lock( "/var/lock/$job.lock", 'nowait' );
         push @runningJobs, $job,
@@ -907,7 +907,7 @@ sub _processAptRepositories
                 =~ m{^\s*\S+://([^/\s]+)};
             $repositoryHost //= 'repository';
             $repositoryHost =~ s/[^A-Za-z0-9._-]/_/g;
-            $keyringFile = "/etc/apt/keyrings/imscp-$repositoryHost.gpg";
+            $keyringFile = "/etc/apt/keyrings/serverplane-$repositoryHost.gpg";
             ServerPlane::Dir->new( dirname => '/etc/apt/keyrings' )->make( {
                 user  => $::serverplaneConfig{'ROOT_USER'},
                 group => $::serverplaneConfig{'ROOT_GROUP'},
@@ -1037,7 +1037,7 @@ Pin-Priority: $pref->{'pinning_pin_priority'}
 EOF
     }
 
-    my $file = ServerPlane::File->new( filename => '/etc/apt/preferences.d/imscp' );
+    my $file = ServerPlane::File->new( filename => '/etc/apt/preferences.d/serverplane' );
 
     if ( length $fileC ) {
         $fileC =~ s/^\n//;
@@ -1048,7 +1048,7 @@ EOF
         return $rs;
     }
 
-    -f '/etc/apt/preferences.d/imscp' ? $file->delFile() : 0;
+    -f '/etc/apt/preferences.d/serverplane' ? $file->delFile() : 0;
 }
 
 =item _updatePackagesIndex( )
@@ -1917,7 +1917,7 @@ EOF
                     [
                         '/usr/bin/dch',
                         '--local',
-                        '~i-mscp-',
+                        '~serverplane-',
                         'Patched by ServerPlane installer for compatibility.'
                     ],
                     ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build the CI image: an i-MSCP server installed from this checkout, committed
+# Build the CI image: a ServerPlane server installed from this checkout, committed
 # as an image, so that a plugin's CI boots an installed server in seconds
 # instead of installing one for half an hour.
 #
@@ -14,7 +14,7 @@
 #
 # Two differences from the development stack make the result committable:
 #
-#   * SERVERPLANE_LINK=no. The development stack replaces /var/www/imscp/{gui,engine}
+#   * SERVERPLANE_LINK=no. The development stack replaces /var/www/serverplane/{gui,engine}
 #     with links into the bind-mounted checkout; a commit does not capture bind
 #     mounts, so those links would point at nothing. Left unlinked, the
 #     installation is self-contained in the container's own layer.
@@ -31,8 +31,8 @@ DOCKER_DIR="$(cd "$CI_DIR/.." && pwd)"
 PROJECT_ROOT="$(cd "$DOCKER_DIR/.." && pwd)"
 
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
-BASE_IMAGE="imscp-ci-base:$DEBIAN_SUITE"
-CONTAINER="imscp-ci-build-$$"
+BASE_IMAGE="serverplane-ci-base:$DEBIAN_SUITE"
+CONTAINER="serverplane-ci-build-$$"
 
 log() { printf '\n\033[36m==>\033[0m %s\n' "$*"; }
 die() { printf 'build-image: %s\n' "$*" >&2; exit 1; }
@@ -50,36 +50,35 @@ docker build --build-arg "DEBIAN_SUITE=$DEBIAN_SUITE" -t "$BASE_IMAGE" "$DOCKER_
 log "booting $CONTAINER"
 docker run -d --name "$CONTAINER" \
     --privileged \
-    --hostname imscp --domainname docker.local \
+    --hostname serverplane --domainname docker.local \
     --tmpfs /run:exec,mode=755 --tmpfs /run/lock:mode=1777 \
-    -v "$PROJECT_ROOT:/var/www/imscp-git" \
+    -v "$PROJECT_ROOT:/var/www/serverplane-git" \
     "$BASE_IMAGE" >/dev/null
 
 # The preseed values docker/serverplane would pass, at their defaults. The public IP
 # is left blank for the installer to look up: 0.0.0.0 is fine as
 # BASE_SERVER_IP, but as the public IP it is refused under --noprompt ("Invalid
-# configuration"); see docker/preseed.pl. No phpMyAdmin: nothing in CI uses it,
-# and its package (github.com/i-MSCP/phpmyadmin) no longer exists upstream, so
-# Composer fails the whole install trying to fetch it.
-log "installing i-MSCP (20-40 minutes)"
+# configuration"); see docker/preseed.pl. No phpMyAdmin: no plugin's
+# tests use it, and upgrade-test.sh installs it along with the other web tools.
+log "installing ServerPlane (20-40 minutes)"
 docker exec \
     -e SERVERPLANE_LINK=no \
-    -e SERVERPLANE_HOSTNAME=imscp.docker.local \
+    -e SERVERPLANE_HOSTNAME=serverplane.docker.local \
     -e SERVERPLANE_ADMIN_LOGIN=admin \
-    -e SERVERPLANE_ADMIN_PASSWORD=imscp1234 \
+    -e SERVERPLANE_ADMIN_PASSWORD=serverplane1234 \
     -e SERVERPLANE_ADMIN_EMAIL=admin@example.com \
-    -e SERVERPLANE_DATABASE_PASSWORD=imscp1234 \
+    -e SERVERPLANE_DATABASE_PASSWORD=serverplane1234 \
     -e SERVERPLANE_PANEL_HTTP_PORT=8880 \
     -e SERVERPLANE_PANEL_HTTPS_PORT=8443 \
     -e SERVERPLANE_FTPD_PASSIVE_PORTS=32768-32777 \
     -e SERVERPLANE_SQL_ADMIN_TOOL_PACKAGES=No \
-    "$CONTAINER" sh /usr/local/lib/imscp-docker/install-serverplane.sh
+    "$CONTAINER" sh /usr/local/lib/serverplane-docker/install-serverplane.sh
 
 # Nothing may be left pointing into the checkout, which will not be there.
 if docker exec "$CONTAINER" sh -c \
-    'find /var/www/imscp -maxdepth 3 -type l -lname "/var/www/imscp-git*" | grep -q .'
+    'find /var/www/serverplane -maxdepth 3 -type l -lname "/var/www/serverplane-git*" | grep -q .'
 then
-    die "the installation still links into /var/www/imscp-git"
+    die "the installation still links into /var/www/serverplane-git"
 fi
 
 REVISION="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
@@ -87,7 +86,7 @@ REVISION="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 # Marks the image as a throwaway CI server. test/run.sh runs the integration
 # tests, which add and delete real customers, only where this file exists; the
 # development stack never has it.
-docker exec "$CONTAINER" sh -c "printf 'i-MSCP CI image, built from %s\n' '$REVISION' > /etc/imscp/ci-image"
+docker exec "$CONTAINER" sh -c "printf 'ServerPlane CI image, built from %s\n' '$REVISION' > /etc/serverplane/ci-image"
 
 log "tidying"
 docker exec "$CONTAINER" sh -c 'apt-get clean && rm -rf /tmp/* /var/tmp/*'
@@ -98,7 +97,7 @@ docker stop -t 120 "$CONTAINER" >/dev/null
 log "committing $1"
 docker commit \
     --change 'LABEL org.opencontainers.image.source="https://github.com/saygoweb/serverplane"' \
-    --change "LABEL org.opencontainers.image.description=\"i-MSCP installed on Debian $DEBIAN_SUITE, for plugin CI\"" \
+    --change "LABEL org.opencontainers.image.description=\"ServerPlane installed on Debian $DEBIAN_SUITE, for plugin CI\"" \
     --change "LABEL org.opencontainers.image.revision=\"$REVISION\"" \
     "$CONTAINER" "$1" >/dev/null
 

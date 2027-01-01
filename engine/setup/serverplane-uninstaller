@@ -1,0 +1,397 @@
+#!/usr/bin/perl
+
+# i-MSCP - internet Multi Server Control Panel
+# Copyright (C) 2010-2019 by internet Multi Server Control Panel
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+=head1 NAME
+
+ serverplane-uninstall Uninstall ServerPlane
+
+=head1 SYNOPSIS
+
+ serverplane-uninstall [OPTION]...
+
+=cut
+
+# TODO: This script should be idempotent.
+
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
+use File::Basename;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Database;
+use ServerPlane::DbTasksProcessor;
+use ServerPlane::Debug qw/ debug error newDebug /;
+use ServerPlane::Dialog;
+use ServerPlane::Dir;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::InstalledNames;
+use ServerPlane::Packages;
+use ServerPlane::Servers;
+use ServerPlane::Service;
+use ServerPlane::Stepper qw/ step endDetail startDetail /;
+use ServerPlane::SystemUser;
+use Servers::sqld;
+use POSIX 'locale_h';
+
+@{ENV}{qw/ LANG PATH /} = (
+    'C.UTF-8',
+    '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+);
+delete $ENV{'LANGUAGE'};
+setlocale( LC_MESSAGES, 'C.UTF-8' );
+
+# Set backend mode
+$::execmode = 'uninstaller';
+
+{
+    no warnings 'once';
+    %::oldConfig = ();
+}
+
+newDebug( 'serverplane-uninstaller.log' );
+
+sub startUp
+{
+    ServerPlane::Getopt->debug( TRUE ); # Enforce debug mode (logs)
+    ServerPlane::Bootstrapper->getInstance()->boot( {
+        mode => $::execmode
+    } );
+    0;
+}
+
+sub process
+{
+    _userDialog();
+
+    local $@;
+    my $row = eval {
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
+        $dbh->selectrow_hashref(
+            "SELECT 1 FROM `plugin` WHERE `plugin_status` <> 'uninstalled'"
+        );
+    };
+    if ( $@ ) {
+        error( $@ );
+        return 1;
+    } elsif ( $row ) {
+        ServerPlane::Dialog->getInstance()->error( <<"EOF" );
+\\Z1\\ZbUninstallation aborted.\\Zn
+
+You must first uninstall all ServerPlane plugins through the control panel interface.
+EOF
+        exit 1;
+    }
+
+    undef $row;
+
+    my @steps = (
+        [ \&_removeCustomers, 'Removing ServerPlane customers' ],
+        [ \&_uninstallPackages, 'Uninstalling ServerPlane packages' ],
+        [ \&_uninstallServers, 'Uninstalling ServerPlane servers' ],
+        [ \&_uninstallServices, 'Uninstalling ServerPlane services' ],
+        [ \&_removeLogrotateFile, 'Removing ServerPlane logrotate file' ],
+        [ \&_removeSysctlFile, 'Removing ServerPlane sysctl file' ],
+        [ \&_removeSqlData, 'Removing ServerPlane SQL data' ],
+        [ \&_removeSystemUser, 'Removing ServerPlane system user' ],
+        [ \&_removeFiles, 'Removing ServerPlane files' ],
+        # Last: the uninstaller itself may have been run through one of them
+        [ \&ServerPlane::InstalledNames::removeLinks, 'Removing the links by the old names' ]
+    );
+
+    my ( $step, $rs ) = ( 1, 0 );
+    for my $task ( @steps ) {
+        $rs = step( @{ $task }, scalar @steps, $step );
+        last if $rs;
+        $step++;
+    }
+
+    ServerPlane::Dialog->getInstance()->endGauge();
+
+    $rs;
+}
+
+sub shutDown
+{
+
+    ServerPlane::Dialog->getInstance()->note( <<"EOF" );
+\\Z1\\ZbCongratulations\\Zn
+
+ServerPlane has been successfully uninstalled.
+EOF
+    0;
+}
+
+sub _userDialog
+{
+    my $dialog = ServerPlane::Dialog->getInstance();
+
+    local $dialog->{'_opts'}->{'title'} = 'Uninstaller dialog';
+    # Override default button labels
+    local @{ $dialog->{'_opts'} }{
+        $dialog->{'program'} eq 'dialog'
+            ? qw/ yes-label no-label /
+            : qw/ yes-button no-button /
+    } = qw/ Continue Abort /;
+
+    exit 0 if $dialog->boolean( <<"EOF", TRUE );
+Welcome to the \\Z4ServerPlane $::serverplaneConfig{'Version'}\\Zn uninstaller dialog.
+
+This program will uninstall ServerPlane from your server.
+
+\\Z1WARNING:\\Zn All ServerPlane data will be removed.
+
+Do you want to continue?
+EOF
+}
+
+sub _removeCustomers
+{
+    local $@;
+    eval {
+        {
+            my $tables = {
+                admin           => [ 'admin_status', "WHERE admin_type = 'user'" ],
+                domain          => 'domain_status',
+                domain_aliasses => 'alias_status',
+                subdomain       => 'subdomain_status',
+                subdomain_alias => 'subdomain_alias_status',
+                mail_users      => 'status',
+                htaccess        => 'status',
+                htaccess_groups => 'status',
+                htaccess_users  => 'status',
+                ssl_certs       => 'status'
+            };
+            my $condition;
+
+            my $db = ServerPlane::Database->factory();
+            my $oldDbName = $db->useDatabase( $::serverplaneConfig{'DATABASE_NAME'} );
+            my $dbh = $db->getRawDb();
+
+            while ( my ( $table, $field ) = each %{ $tables } ) {
+                if ( ref $field eq 'ARRAY' ) {
+                    $condition = $field->[1];
+                    $field = $field->[0];
+                } else {
+                    $condition = ''
+                }
+
+                ( $table, $field ) = (
+                    $dbh->quote_identifier( $table ),
+                    $dbh->quote_identifier( $field )
+                );
+                $dbh->do( "UPDATE $table SET $field = 'todelete' $condition" );
+            }
+
+            $db->useDatabase( $oldDbName ) if $oldDbName;
+        }
+
+        startDetail();
+        ServerPlane::DbTasksProcessor->getInstance(
+            mode => $::execmode
+        )->processDbTasks();
+        endDetail();
+    };
+    if ( $@ ) {
+        error( $@ );
+        return 1;
+    }
+
+    0;
+}
+
+sub _uninstallPackages
+{
+    startDetail();
+
+    my @packages = ServerPlane::Packages->getInstance( )->getList( TRUE );
+
+    my ( $rs, $steps, $step ) = ( 0, scalar @packages, 1 );
+
+    for my $package ( @packages ) {
+        if ( my $sub = $package->can( 'uninstall' ) ) {
+            $rs = step(
+                sub { $sub->( $package->getInstance()) },
+                sprintf( 'Executing %s uninstallation tasks...', $package ),
+                $steps,
+                $step
+            );
+            last if $rs;
+        }
+
+        $step++;
+    }
+
+    endDetail();
+    $rs;
+}
+
+sub _uninstallServers
+{
+    startDetail();
+
+    my @servers = ServerPlane::Servers->getInstance()->getList( TRUE );
+    my ( $rs, $steps, $step ) = ( 0, scalar @servers, 1 );
+
+    for my $server ( @servers ) {
+        if ( my $sub = $server->can( 'uninstall' ) ) {
+            $rs = step(
+                sub { $sub->( $server->factory()) },
+                sprintf( 'Executing %s uninstallation tasks...', $server ),
+                $steps,
+                $step
+            );
+            last if $rs;
+        }
+
+        $step++;
+    }
+
+    endDetail();
+    $rs;
+}
+
+sub _uninstallServices
+{
+    my $serviceMngr = ServerPlane::Service->getInstance();
+
+    for my $service ( qw/ serverplane_daemon serverplane_traffic serverplane_mountall / ) {
+        $serviceMngr->remove( $service )
+    }
+
+    0;
+}
+
+sub _removeLogrotateFile
+{
+    return 0 unless -f "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/serverplane";
+
+    ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/serverplane"
+    )->delFile();
+}
+
+sub _removeSysctlFile
+{
+    return 0 unless -f '/etc/sysctl.d/serverplane.conf';
+
+    ServerPlane::File->new( filename => '/etc/sysctl.d/serverplane.conf' )->delFile();
+}
+
+sub _removeSqlData
+{
+    local $@;
+    eval {
+        my $sqlServer = Servers::sqld->factory();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
+
+        # Remove customer's sql users
+        my $rows = $dbh->selectall_hashref(
+            'SELECT DISTINCT sqlu_name, sqlu_host FROM sql_user',
+            'sqlu_name'
+        );
+
+        for my $sqlUser ( keys %{ $rows } ) {
+            $sqlServer->dropUser(
+                $rows->{$sqlUser}->{'sqlu_name'},
+                $rows->{$sqlUser}->{'sqlu_host'}
+            );
+        }
+
+        # Remove customer's sql databases
+        $rows = $dbh->selectall_hashref(
+            'SELECT sqld_name FROM sql_database', 'sqld_name'
+        );
+        for my $database ( keys %{ $rows } ) {
+            $dbh->do( 'DROP DATABASE IF EXISTS ' . $dbh->quote_identifier(
+                $rows->{$database}->{'sqld_name'}
+            ));
+        }
+
+        # Remove ServerPlane sql database
+        $dbh->do( 'DROP DATABASE IF EXISTS ' . $dbh->quote_identifier(
+            $::serverplaneConfig{'DATABASE_NAME'}
+        ));
+
+        # Drop ServerPlane master SQL user
+        $sqlServer->dropUser(
+            $::serverplaneConfig{'DATABASE_USER'},
+            $::serverplaneConfig{'DATABASE_USER_HOST'}
+        );
+    };
+    if ( $@ ) {
+        error( $@ );
+        return 1;
+    }
+
+    0;
+}
+
+sub _removeSystemUser
+{
+    ServerPlane::SystemUser->new(
+        force => TRUE
+    )->delSystemUser(
+        $::serverplaneConfig{'SERVERPLANE_USER'}
+    );
+}
+
+sub _removeFiles
+{
+    chdir( '/' );
+
+    for my $file (
+        '/usr/local/sbin/serverplane-dpkg-post-invoke.pl',
+        '/etc/apt/apt.conf.d/90serverplane',
+        '/etc/apt/preferences.d/serverplane'
+    ) {
+        next unless -f $file;
+        my $rs = ServerPlane::File->new( filename => $file )->delFile();
+        return $rs if $rs;
+    }
+
+    local $@;
+    eval {
+        for my $dir (
+            $::serverplaneConfig{'CONF_DIR'}, $::serverplaneConfig{'USER_WEB_DIR'},
+            $::serverplaneConfig{'LOG_DIR'}, $::serverplaneConfig{'ROOT_DIR'}
+        ) {
+            ServerPlane::Dir->new( dirname => $dir )->remove();
+        }
+    };
+    if ( $@ ) {
+        error( $@ );
+        return 1;
+    }
+
+    0;
+}
+
+my $rs = startUp();
+$rs ||= process();
+$rs ||= shutDown();
+exit $rs;
+
+=head1 AUTHOR
+
+ i-MSCP Team <team@i-mscp.net>
+
+=cut

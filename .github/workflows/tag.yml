@@ -1,7 +1,7 @@
 name: Tag
 
 # Tags every push to main with the next patch version: 1.5.3 -> 1.5.4. The
-# installer records the nearest version tag as the i-MSCP version, and the
+# installer records the nearest version tag as the ServerPlane version, and the
 # commit's short SHA as the build (autoinstaller::Functions::getGitVersion), so
 # the panel shows the release it was installed from. The tag is then published
 # as a GitHub release, which is what the panel's update check looks for. Only

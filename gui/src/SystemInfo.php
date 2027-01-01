@@ -30,7 +30,7 @@ namespace ServerPlane;
 
 /**
  * Class SystemInfo
- * @package iMSCP
+ * @package ServerPlane
  */
 class SystemInfo
 {

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Htpasswd - i-MSCP Htusers module
+ Modules::Htpasswd - ServerPlane Htusers module
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Htpasswd module.
+ ServerPlane Htpasswd module.
 
 =head1 PUBLIC METHODS
 

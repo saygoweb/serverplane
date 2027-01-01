@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <install>
-    <copy>${SYSTEM_ENGINE_ROOT}/quota/imscp-dsk-quota</copy>
+    <copy>${SYSTEM_ENGINE_ROOT}/quota/serverplane-dsk-quota</copy>
 </install>

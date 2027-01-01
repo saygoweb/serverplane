@@ -41,7 +41,7 @@ sub sandbox
 {
     return $SANDBOX if defined $SANDBOX;
     $OWNER = $$;
-    $SANDBOX = tempdir( 'imscp-test-XXXXXX', TMPDIR => 1 );
+    $SANDBOX = tempdir( 'serverplane-test-XXXXXX', TMPDIR => 1 );
 }
 
 sub sandbox_path

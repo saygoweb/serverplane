@@ -1,4 +1,4 @@
-# i-MSCP Listener::Named::Rrl listener file
+# ServerPlane Listener::Named::Rrl listener file
 # Copyright (C) 2010-2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -53,8 +53,8 @@ ServerPlane::EventManager->getInstance()->register(
         );
 
         ${ $tplContent } = replaceBloc(
-            "// imscp [{ENTRY_ID}] entry BEGIN\n",
-            "// imscp [{ENTRY_ID}] entry ENDING\n",
+            "// serverplane [{ENTRY_ID}] entry BEGIN\n",
+            "// serverplane [{ENTRY_ID}] entry ENDING\n",
             <<"EOF", ${ $tplContent }, 'preserveTags' );
         rate-limit {
             responses-per-second $MAX_RESPONSES_PER_SECONDS;

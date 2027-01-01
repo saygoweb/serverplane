@@ -20,7 +20,7 @@ class Installer extends LibraryInstaller
     private $supportedTypes = [
         'serverplane' => 'ServerPlaneInstaller',
         // The Roundcube and RainLoop packages
-        'imscp'       => 'ServerPlaneInstaller',
+        'imscp'       => 'ServerPlaneInstaller', // old name
         'roundcube'   => 'RoundcubeInstaller'
     ];
 

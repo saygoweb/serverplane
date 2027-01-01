@@ -361,7 +361,7 @@ class Application
             'use_trans_sid'       => 'off',
             'strict'              => false,
             'remember_me_seconds' => 0,
-            'name'                => 'iMSCP_Session',
+            'name'                => 'ServerPlane_Session',
             'gc_divisor'          => 100,
             'gc_maxlifetime'      => 1440,
             'gc_probability'      => 1,
@@ -378,7 +378,7 @@ class Application
      */
     protected function loadConfig($configFilePath)
     {
-        if ($this->config = $this->getCache()->load('iMSCP_Config')) {
+        if ($this->config = $this->getCache()->load('ServerPlane_Config')) {
             clearstatcache(true, $configFilePath);
 
             if (filemtime($configFilePath) == $this->config['__filemtime__']) {
@@ -448,7 +448,7 @@ class Application
         $this->config['DOMAIN_ROWS_PER_PAGE'] = 10;
 
         // Enable or disable support system
-        $this->config['IMSCP_SUPPORT_SYSTEM'] = 1;
+        $this->config['SERVERPLANE_SUPPORT_SYSTEM'] = 1;
 
         // Enable or disable lost password support
         $this->config['LOSTPASSWORD'] = 1;
@@ -602,7 +602,7 @@ class Application
     /**
      * Set version and build from the Git checkout the panel runs from
      *
-     * Falls back to the installed version and build (imscp.conf) when the panel
+     * Falls back to the installed version and build (serverplane.conf) when the panel
      * doesn't run from a Git checkout. Cached for a minute, so that a
      * `git pull` shows up without running Git on every request.
      *
@@ -612,9 +612,9 @@ class Application
     {
         $cache = $this->getCache();
 
-        if (!($gitVersion = $cache->load('iMSCP_GitVersion'))) {
+        if (!($gitVersion = $cache->load('ServerPlane_GitVersion'))) {
             $gitVersion = ['version' => GitVersion::get(GUI_ROOT_DIR)];
-            $cache->save($gitVersion, 'iMSCP_GitVersion', [], 60);
+            $cache->save($gitVersion, 'ServerPlane_GitVersion', [], 60);
         }
 
         if ($gitVersion['version'] !== NULL) {
@@ -711,12 +711,12 @@ class Application
         try {
             $cache = $this->getCache();
             $config = $this->getConfig();
-            $db_pass_key = $cache->load('iMSCP_DATABASE_KEY');
-            $db_pass_iv = $cache->load('iMSCP_DATABASE_IV');
+            $db_pass_key = $cache->load('ServerPlane_DATABASE_KEY');
+            $db_pass_iv = $cache->load('ServerPlane_DATABASE_IV');
 
             if (empty($db_pass_key) || empty($db_pass_iv)) {
                 eval(@file_get_contents(
-                    $this->getConfig()['CONF_DIR'] . '/imscp-db-keys'
+                    $this->getConfig()['CONF_DIR'] . '/serverplane-db-keys'
                 ));
 
                 if (empty($db_pass_key) || empty($db_pass_iv)) {
@@ -725,8 +725,8 @@ class Application
                     );
                 }
 
-                $cache->save($db_pass_key, 'iMSCP_DATABASE_KEY');
-                $cache->save($db_pass_iv, 'iMSCP_DATABASE_IV');
+                $cache->save($db_pass_key, 'ServerPlane_DATABASE_KEY');
+                $cache->save($db_pass_iv, 'ServerPlane_DATABASE_IV');
             }
 
             if (!($plainPasswd = $cache->load('DATABASE_PASSWORD_PLAIN'))) {
@@ -772,19 +772,22 @@ class Application
     {
         $cache = $this->getCache();
 
-        if (!($this->dbConfig = $cache->load('iMSCP_DbConfig'))) {
+        if (!($this->dbConfig = $cache->load('ServerPlane_DbConfig'))) {
             ;
             $this->dbConfig = new DbConfig($this->getDatabase());
             $config = $this->getConfig();
             $config->merge($this->dbConfig);
 
             if (!$config['DEBUG']) {
-                $cache->save($this->dbConfig, 'iMSCP_DbConfig');
-                $cache->save($config, 'iMSCP_Config');
+                $cache->save($this->dbConfig, 'ServerPlane_DbConfig');
+                $cache->save($config, 'ServerPlane_Config');
             }
         } else {
             $this->dbConfig->setDb($this->getDatabase());
         }
+
+        // For plugins. Not before the configuration is saved in the cache
+        $this->getConfig()->listOldNames();
 
         // Make database configuration available through registry (bc)
         Registry::set('dbConfig', $this->dbConfig);
@@ -956,8 +959,8 @@ class Application
             }
         }
 
-        // Make Zend_Locale and Zend_Translate available for i-MSCP core,
-        // i-MSCP plugins and Zend libraries
+        // Make Zend_Locale and Zend_Translate available for ServerPlane core,
+        // ServerPlane plugins and Zend libraries
         Registry::set('Zend_Locale', $locale);
         Registry::set(
             'translator', Registry::set('Zend_Translate', $this->translator)

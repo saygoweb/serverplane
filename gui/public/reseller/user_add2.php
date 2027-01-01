@@ -429,14 +429,14 @@ function checkInputData()
     // Subdomains limit
     if (!resellerHasFeature('subdomains')) {
         $sub = '-1';
-    } elseif (!imscp_limit_check($sub, -1)) {
+    } elseif (!serverplane_limit_check($sub, -1)) {
         set_page_message(tohtml(tr('Incorrect subdomain limit.')), 'error');
         $errFieldsStack[] = 'nreseller_max_subdomain_cnt';
     }
 
     if (!resellerHasFeature('domain_aliases')) {
         $als = '-1';
-    } elseif (!imscp_limit_check($als, -1)) {
+    } elseif (!serverplane_limit_check($als, -1)) {
         set_page_message(tohtml(tr('Incorrect alias limit.')), 'error');
         $errFieldsStack[] = 'nreseller_max_alias_cnt';
     }
@@ -444,7 +444,7 @@ function checkInputData()
     // Mail accounts limit
     if (!resellerHasFeature('mail')) {
         $mail = '-1';
-    } elseif (!imscp_limit_check($mail, -1)) {
+    } elseif (!serverplane_limit_check($mail, -1)) {
         set_page_message(
             tohtml(tr('Incorrect mail accounts limit.')), 'error'
         );
@@ -452,7 +452,7 @@ function checkInputData()
     }
 
     // Mail quota limit
-    if (!imscp_limit_check($mailQuota, NULL)) {
+    if (!serverplane_limit_check($mailQuota, NULL)) {
         set_page_message(tr('Incorrect mail quota.'), 'error');
         $errFieldsStack[] = 'nreseller_mail_quota';
     } elseif ($diskspace != '0' && $mailQuota > $diskspace) {
@@ -466,7 +466,7 @@ function checkInputData()
     // Ftp accounts limit
     if (!resellerHasFeature('ftp')) {
         $ftp = '-1';
-    } elseif (!imscp_limit_check($ftp, -1)) {
+    } elseif (!serverplane_limit_check($ftp, -1)) {
         set_page_message(tohtml(tr('Incorrect FTP accounts limit.')), 'error');
         $errFieldsStack[] = 'nreseller_max_ftp_cnt';
     }
@@ -474,7 +474,7 @@ function checkInputData()
     // SQL database limit
     if (!resellerHasFeature('sql_db')) {
         $sqld = -1;
-    } elseif (!imscp_limit_check($sqld, -1)) {
+    } elseif (!serverplane_limit_check($sqld, -1)) {
         set_page_message(
             tohtml(tr('Incorrect SQL databases limit.')), 'error'
         );
@@ -488,7 +488,7 @@ function checkInputData()
     // SQL users limit
     if (!resellerHasFeature('sql_user')) {
         $sqlu = -1;
-    } elseif (!imscp_limit_check($sqlu, -1)) {
+    } elseif (!serverplane_limit_check($sqlu, -1)) {
         set_page_message(tohtml(tr('Incorrect SQL users limit.')), 'error');
         $errFieldsStack[] = 'nreseller_max_sql_user_cnt';
     } elseif ($sqlu != -1 && $sqld == -1) {
@@ -500,7 +500,7 @@ function checkInputData()
     }
 
     // Monthly traffic limit
-    if (!imscp_limit_check($traffic, NULL)) {
+    if (!serverplane_limit_check($traffic, NULL)) {
         set_page_message(
             tohtml(tr('Incorrect monthly traffic limit.')), 'error'
         );
@@ -508,7 +508,7 @@ function checkInputData()
     }
 
     // Disk space limit
-    if (!imscp_limit_check($diskspace, NULL)) {
+    if (!serverplane_limit_check($diskspace, NULL)) {
         set_page_message(
             tohtml(tr('Incorrect disk space limit.')), 'error'
         );

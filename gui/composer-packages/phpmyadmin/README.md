@@ -1,6 +1,6 @@
 # serverplane/phpmyadmin (in-tree)
 
-The i-MSCP glue for the PhpMyAdmin SQL administration tool, carried in-tree
+The ServerPlane glue for the PhpMyAdmin SQL administration tool, carried in-tree
 and wired into `gui/composer.json` as a `path` repository.
 
 ## Why this exists
@@ -15,7 +15,7 @@ The package itself never contained PhpMyAdmin. It is three files, used by
 
 - **`src/Handler.pm`** — the package handler, copied into the engine at
   preinstall: builds `config.inc.php`, points PhpMyAdmin's temporary directory
-  at the panel's one, creates the `<imscp>_pma` configuration storage database
+  at the panel's one, creates the `<serverplane>_pma` configuration storage database
   and its control user, installs the nginx snippet and links
   `public/tools/phpmyadmin`.
 - **`src/config.inc.php`** — the PhpMyAdmin configuration template.

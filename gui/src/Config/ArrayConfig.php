@@ -46,10 +46,32 @@ use ReflectionProperty;
  * - Via object properties
  * - Via setter and getter methods
  *
+ * The old name of a renamed parameter works like the new one. It is not listed,
+ * except after listOldNames(), and never by toArray().
+ *
  * @package ServerPlane\Config
  */
 class ArrayConfig implements ArrayAccess
 {
+    /**
+     * Parameters that were renamed, by their old names. Plugins may use those
+     * until ServerPlane 2.0.0. The same list is in
+     * engine/PerlLib/ServerPlane/InstalledNames.pm
+     */
+    const OLD_NAMES = [
+        'IMSCP_USER'           => 'SERVERPLANE_USER', // old name
+        'IMSCP_GROUP'          => 'SERVERPLANE_GROUP', // old name
+        'IMSCP_HOMEDIR'        => 'SERVERPLANE_HOMEDIR', // old name
+        'BACKUP_IMSCP'         => 'BACKUP_SERVERPLANE', // old name
+        'PORT_IMSCP_DAEMON'    => 'PORT_SERVERPLANE_DAEMON', // old name
+        'IMSCP_SUPPORT_SYSTEM' => 'SERVERPLANE_SUPPORT_SYSTEM' // old name
+    ];
+
+    /**
+     * @var bool Whether listOldNames() is at work
+     */
+    private static $listing = false;
+
     /**
      * Loads all configuration parameters from an array
      *
@@ -63,6 +85,17 @@ class ArrayConfig implements ArrayAccess
     }
 
     /**
+     * Get the new name of a configuration parameter
+     *
+     * @param mixed $key Configuration parameter key name, old or new
+     * @return mixed
+     */
+    protected static function newName($key)
+    {
+        return self::OLD_NAMES[$key] ?? $key;
+    }
+
+    /**
      * PHP overloading on inaccessible members
      *
      * @param string $key Configuration parameter key name
@@ -70,7 +103,70 @@ class ArrayConfig implements ArrayAccess
      */
     public function __get($key)
     {
+        if (self::$listing) {
+            // Only in here does PHP let a reference make a property, in a class
+            // that has this method
+            $this->{$key} = &$this->{static::newName($key)};
+        }
+
         return $this->get($key);
+    }
+
+    /**
+     * Make a property for the old name of each parameter that has one
+     *
+     * For plugins that turn this object into an array with a cast, which sees
+     * the properties only. Each is a reference to the one by the new name.
+     *
+     * @return void
+     */
+    public function listOldNames()
+    {
+        self::$listing = true;
+        try {
+            foreach (self::OLD_NAMES as $old => $new) {
+                if (property_exists($this, $new) && !property_exists($this, $old)) {
+                    $this->{$old};
+                }
+            }
+        } finally {
+            self::$listing = false;
+        }
+    }
+
+    /**
+     * PHP overloading on inaccessible members
+     *
+     * @param string $key Configuration parameter key name
+     * @param mixed $value Configuration parameter value
+     * @return void
+     */
+    public function __set($key, $value)
+    {
+        $this->{static::newName($key)} = $value;
+    }
+
+    /**
+     * PHP isset() overloading on inaccessible members
+     *
+     * @param string $key Configuration parameter key name
+     * @return boolean
+     */
+    public function __isset($key)
+    {
+        $name = static::newName($key);
+        return $name !== $key && isset($this->{$name});
+    }
+
+    /**
+     * PHP unset() overloading on inaccessible members
+     *
+     * @param string $key Configuration parameter key name
+     * @return void
+     */
+    public function __unset($key)
+    {
+        $this->del($key);
     }
 
     /**
@@ -82,11 +178,12 @@ class ArrayConfig implements ArrayAccess
      */
     public function get($key)
     {
-        if (!$this->exists($key)) {
+        $name = static::newName($key);
+        if (!$this->exists($name)) {
             throw new Exception("Configuration variable `$key` is missing.");
         }
 
-        return $this->$key;
+        return $this->$name;
     }
 
     /**
@@ -97,7 +194,7 @@ class ArrayConfig implements ArrayAccess
      */
     public function exists($key)
     {
-        return property_exists($this, $key);
+        return property_exists($this, static::newName($key));
     }
 
     /**
@@ -108,7 +205,7 @@ class ArrayConfig implements ArrayAccess
      */
     public function del($key)
     {
-        unset($this->$key);
+        unset($this->{static::newName($key)});
     }
 
     /**
@@ -138,7 +235,7 @@ class ArrayConfig implements ArrayAccess
      */
     public function set($key, $value)
     {
-        $this->{$key} = $value;
+        $this->{static::newName($key)} = $value;
     }
 
     /**
@@ -154,7 +251,9 @@ class ArrayConfig implements ArrayAccess
 
         foreach ($properties as $property) {
             $name = $property->name;
-            $array[$name] = $this->{$name};
+            if (!isset(self::OLD_NAMES[$name])) {
+                $array[$name] = $this->{$name};
+            }
         }
 
         return $array;
@@ -192,7 +291,7 @@ class ArrayConfig implements ArrayAccess
      */
     public function offsetExists($offset)
     {
-        return property_exists($this, $offset);
+        return $this->exists($offset);
     }
 
     /**

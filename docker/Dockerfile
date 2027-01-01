@@ -1,10 +1,10 @@
-# i-MSCP development server.
+# ServerPlane development server.
 #
-# i-MSCP is not an application you can run out of a slim PHP image: it installs
+# ServerPlane is not an application you can run out of a slim PHP image: it installs
 # and drives a whole hosting stack (nginx, apache2, php-fpm, postfix, dovecot or
 # courier, proftpd, bind9, mariadb, its own daemon) through systemd. So this
 # image is a plain Debian rootfs with systemd as PID 1, like a virtual machine,
-# and the i-MSCP installer runs *inside* the running
+# and the ServerPlane installer runs *inside* the running
 # container rather than at build time — it needs those services up to configure
 # them, and nothing can be started while the image is being built.
 #
@@ -23,7 +23,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     container=docker
 
-# systemd, plus what the i-MSCP installer shells out to. Recommends are off for
+# systemd, plus what the ServerPlane installer shells out to. Recommends are off for
 # this one layer only: the installer runs apt itself later, and the packages it
 # pulls do want their recommends.
 # Devel::Cover is for test/run.sh unit --cover.
@@ -68,7 +68,7 @@ RUN apt-get update \
 # fails outright when there is no file to back up. An empty one is all it needs.
 RUN [ -f /etc/apt/sources.list ] || printf '%s\n' \
         '# Repositories live in /etc/apt/sources.list.d/debian.sources.' \
-        '# This file exists because the i-MSCP installer adds its own' \
+        '# This file exists because the ServerPlane installer adds its own' \
         '# repositories here; see docker/Dockerfile.' \
         > /etc/apt/sources.list
 
@@ -82,7 +82,7 @@ RUN [ -f /etc/apt/sources.list ] || printf '%s\n' \
 # socket '/run/mysqld/mysqld.sock'".
 RUN rm -f /usr/sbin/policy-rc.d
 
-# i-MSCP pulls in resolvconf (bind9 can act as the local resolver). Its postinst
+# ServerPlane pulls in resolvconf (bind9 can act as the local resolver). Its postinst
 # replaces /etc/resolv.conf with a symlink into /run/resolvconf — and Docker
 # bind-mounts /etc/resolv.conf, so that ln fails with EBUSY, the package stays
 # unconfigured, and the installer dies with "Sub-process /usr/bin/dpkg returned
@@ -116,8 +116,15 @@ RUN systemctl mask -- \
 # The scripts that run inside the container. They are copied rather than
 # bind-mounted so that `docker/serverplane install` works on a container started from
 # this image alone.
-COPY scripts/ /usr/local/lib/imscp-docker/
-RUN chmod +x /usr/local/lib/imscp-docker/*.sh
+COPY scripts/ /usr/local/lib/serverplane-docker/
+RUN chmod +x /usr/local/lib/serverplane-docker/*.sh
+
+# Plugins' workflows call ci-attach-plugin.sh and name their checkouts by these
+# paths. Both links are kept until ServerPlane 2.0.0. The mount points are made
+# here for a bind mount on the old name to end up on the new one.
+RUN mkdir -p /var/www/serverplane-plugins /var/www/serverplane-git
+RUN ln -s serverplane-plugins /var/www/imscp-plugins # old name
+RUN ln -s serverplane-docker /usr/local/lib/imscp-docker # old name
 
 # systemd shuts down cleanly on SIGRTMIN+3; the default SIGTERM makes it
 # re-execute instead, and `docker stop` then falls back to SIGKILL after the

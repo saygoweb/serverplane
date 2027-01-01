@@ -15,6 +15,8 @@ BACKEND
              Composer); the old names still work and go in 2.0.0
     Changed: 'ImscpUnixUser' events to 'ServerPlaneUnixUser'; listeners for the
              old names still run
+    Changed: Installed paths, files, services, commands and settings from imscp
+             to serverplane
     Dropped: Software installer
     Enhancement: Make it possible to dump autoload only (iMSCP::Composer)
     Enhancement: Make it possible to override default DNS resource record (Bind9
@@ -33,11 +35,26 @@ BACKEND
            (iMSCP::OpenSSL library)
     Fixed: Customer backups are turned off whatever the answer is, when the
            backup feature is reconfigured
+    Fixed: Listener files in contrib/Listeners that did nothing or failed:
+           Apache2 (tools_proxy), Dovecot (compress, pfs, plaintext,
+           service_login - also for Dovecot 2.4), Named (dualstack, global_ns,
+           localnets), FrontEnd (templates_override), PHP
+           (phpfpm_settings_override), PhpMyAdmin (conffile), Postfix (pfs) and
+           Roundcube (tls)
+    Fixed: Mail accounts can't be deleted while RainLoop is installed
     Fixed: Symlinks must be copied AS THIS instead of being followed
            (iMSCP::Dir, iMSCP::File)
     Fixed: SysVinit script are always reported as enabled (Debian SysVinit init
            provider)
     Fixed: The server traffic script reports a failure when it succeeds
+    Fixed: The uninstaller doesn't give the default sites of Apache2 and the
+           configuration files of Postfix and vsftpd back
+    Fixed: The uninstaller fails on Debian 12 and newer, where the Bind9
+           service is named, and leaves that service masked
+    Fixed: The uninstaller fails when there are mail accounts, as it rebuilds
+           Postfix maps that it has removed
+    Fixed: The uninstaller fails when nginx can't start with its default site,
+           because Apache2 uses the same port
     Fixed: The 'imscp_panel' service is always restarted even when it should not
            (FrontEnd dpkg(1) post invoke tasks)
     Fixed: The 'is-enabled' support for SysVinit scripts isn't available in

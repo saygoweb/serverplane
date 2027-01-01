@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Config - i-MSCP configuration file handler
+ ServerPlane::Config - ServerPlane configuration file handler
 
 =cut
 
@@ -28,13 +28,17 @@ use warnings;
 use ServerPlane::Compat;
 use 5.014;
 use ServerPlane::Debug;
+use ServerPlane::InstalledNames;
 use Fcntl 'O_RDWR', 'O_CREAT', 'O_RDONLY';
 use Tie::File;
 use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- Provides access to various i-MSCP configuration files through tied hash variable
+ Provides access to various ServerPlane configuration files through tied hash variable
+
+ The old name of a renamed setting works like the new one. It is never listed
+ nor written. See ServerPlane::InstalledNames.
 
 =head1 PUBLIC METHODS
 
@@ -95,6 +99,7 @@ sub TIEHASH
 sub FETCH
 {
     my ($self, $param) = @_;
+    $param = ServerPlane::InstalledNames::setting( $param );
 
     $self->{'configValues'}->{$param} // ( $self->{'nodie'}
         ? ''
@@ -122,6 +127,7 @@ sub FETCH
 sub STORE
 {
     my ($self, $param, $value) = @_;
+    $param = ServerPlane::InstalledNames::setting( $param );
 
     !$self->{'readonly'} || $self->{'temporary'} or die(
         sprintf( "Couldn't store value for the '%s' parameter: config object is readonly", $param )
@@ -172,6 +178,7 @@ sub NEXTKEY
 sub EXISTS
 {
     my ($self, $param) = @_;
+    $param = ServerPlane::InstalledNames::setting( $param );
 
     exists $self->{'configValues'}->{$param};
 }
@@ -231,7 +238,7 @@ sub _init
 
 =item _loadConfig( )
 
- Load i-MSCP configuration file
+ Load ServerPlane configuration file
 
  Return undef or die on failure
 
@@ -249,10 +256,22 @@ sub _loadConfig
     $self->{'tieFileObject'} or die( sprintf( "Couldn't tie %s file: %s", $self->{'confFileName'}, $! ));
     $self->{'tieFileObject'}->defer unless $self->{'nodeferring'} || $self->{'readonly'};
 
-    while ( my ($lineNo, $value) = each( @{$self->{'tiefile'}} ) ) {
-        next unless $value =~ /^([^#\s=]+)\s*=\s*(.*)$/;
-        $self->{'configValues'}->{$1} = $2;
-        $self->{'lineMap'}->{$1} = $lineNo;
+    # A file that has not been converted yet has the old names. Where it has
+    # both, the new one counts.
+    my %old;
+    while ( my ($lineNo, $line) = each( @{$self->{'tiefile'}} ) ) {
+        next unless $line =~ /^([^#\s=]+)\s*=\s*(.*)$/;
+        my ($name, $value) = ($1, $2);
+        my $param = ServerPlane::InstalledNames::setting( $name );
+        if ( $param ne $name ) {
+            $old{$param} = [ $value, $lineNo ];
+            next;
+        }
+        $self->{'configValues'}->{$param} = $value;
+        $self->{'lineMap'}->{$param} = $lineNo;
+    }
+    for my $param ( grep { !exists $self->{'configValues'}->{$_} } keys %old ) {
+        ( $self->{'configValues'}->{$param}, $self->{'lineMap'}->{$param} ) = @{$old{$param}};
     }
 
     undef;

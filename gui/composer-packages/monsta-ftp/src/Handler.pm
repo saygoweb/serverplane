@@ -1,6 +1,6 @@
 =head1 NAME
 
- Package::WebFtpClients::MonstaFTP::Handler - i-MSCP MonstaFTP package handler
+ Package::WebFtpClients::MonstaFTP::Handler - ServerPlane MonstaFTP package handler
 
 =cut
 
@@ -39,7 +39,7 @@ my $APP_DIR = 'vendor/saygoweb/monsta-ftp';
 
 =head1 DESCRIPTION
 
- i-MSCP MonstaFTP package handler.
+ ServerPlane MonstaFTP package handler.
 
  MonstaFTP 1.x is configured through a single PHP file, config.php, at the
  root of the application. It is generated from src/config.php, with the FTP
@@ -137,9 +137,9 @@ sub uninstall
         return $rs if $rs;
     }
 
-    if ( -f '/etc/nginx/imscp_monstaftp.conf' ) {
+    if ( -f '/etc/nginx/serverplane_monstaftp.conf' ) {
         my $rs = ServerPlane::File->new(
-            filename => '/etc/nginx/imscp_monstaftp.conf'
+            filename => '/etc/nginx/serverplane_monstaftp.conf'
         )->delFile();
         return $rs if $rs;
     }
@@ -155,7 +155,7 @@ sub uninstall
 
 =item afterFrontEndBuildConfFile( )
 
- Event listener that injects Httpd configuration for MonstaFTP into the i-MSCP
+ Event listener that injects Httpd configuration for MonstaFTP into the ServerPlane
  control panel Nginx vhost files
 
  Return int 0 on success, other on failure
@@ -179,7 +179,7 @@ sub afterFrontEndBuildConfFile
                 "# SECTION custom END.\n",
                 ${ $tplContent }
             )
-            . "    include imscp_monstaftp.conf;\n"
+            . "    include serverplane_monstaftp.conf;\n"
             . "    # SECTION custom END.\n",
         ${ $tplContent }
     );
@@ -268,11 +268,11 @@ sub _buildHttpdConfigFile
 {
     my $rs = ServerPlane::File->new(
         filename => "$CWD/vendor/serverplane/monsta-ftp/src/nginx.conf"
-    )->copyFile( '/etc/nginx/imscp_monstaftp.conf' );
+    )->copyFile( '/etc/nginx/serverplane_monstaftp.conf' );
     return $rs if $rs;
 
     my $file = ServerPlane::File->new(
-        filename => '/etc/nginx/imscp_monstaftp.conf'
+        filename => '/etc/nginx/serverplane_monstaftp.conf'
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
 

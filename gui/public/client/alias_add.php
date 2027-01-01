@@ -253,7 +253,7 @@ function addDomainAlias()
     }
 
     // Check for domain alias existence
-    if (imscp_domain_exists($domainAliasName, $_SESSION['user_created_by'])) {
+    if (serverplane_domain_exists($domainAliasName, $_SESSION['user_created_by'])) {
         set_page_message(
             tohtml(tr('Domain %s is unavailable.', $domainAliasName)),
             'error'

@@ -2,5 +2,5 @@
 
 <install>
     <folders>${ROOT_CONF}/sysctl.d</folders>
-    <copy_config>${ROOT_CONF}/sysctl.d/imscp.conf</copy_config>
+    <copy_config>${ROOT_CONF}/sysctl.d/serverplane.conf</copy_config>
 </install>

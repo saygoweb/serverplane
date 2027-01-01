@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Domain - i-MSCP Domain module
+ Modules::Domain - ServerPlane Domain module
 
 =cut
 
@@ -42,7 +42,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Domain module.
+ ServerPlane Domain module.
 
 =head1 PUBLIC METHODS
 
@@ -255,7 +255,7 @@ sub restore
             # - Update status of sub, als and alssub, entities linked to the parent domain to 'torestore'
             # - Run the restore( ) parent method
             #
-            # The third and last tasks allow the i-MSCP Httpd server implementations to set correct permissions and
+            # The third and last tasks allow the ServerPlane Httpd server implementations to set correct permissions and
             # set immutable flag on folders if needed for each entity
             #
             # Note: This is a lot of works but this will be fixed when the backup feature will be rewritten

@@ -51,7 +51,7 @@ class ClientHasSupportFeatureAssertion implements Zend_Acl_Assert_Interface
         $privilege = NULL
     ): bool
     {
-        return Registry::get('config')['IMSCP_SUPPORT_SYSTEM']
+        return Registry::get('config')['SERVERPLANE_SUPPORT_SYSTEM']
             && customerHasFeature('support');
     }
 }

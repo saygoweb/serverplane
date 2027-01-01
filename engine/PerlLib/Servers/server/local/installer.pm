@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::server::local::installer - i-MSCP local server implementation
+ Servers::server::local::installer - ServerPlane local server implementation
 
 =cut
 
@@ -44,7 +44,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP local server implementation
+ ServerPlane local server implementation
 
 =head1 PUBLIC METHODS
 
@@ -331,13 +331,13 @@ sub preinstall
     my $rs = $self->{'events'}->trigger( 'beforeSetupKernel' );
     return $rs if $rs;
 
-    if ( -f "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/imscp.conf" ) {
+    if ( -f "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/serverplane.conf" ) {
         # Don't catch any error here to avoid permission denied error on some
         # vps due to restrictions set by provider
         $rs = execute(
             [
                 $::serverplaneConfig{'CMD_SYSCTL'},
-                '-p', "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/imscp.conf"
+                '-p', "$::serverplaneConfig{'SYSCTL_CONF_DIR'}/serverplane.conf"
             ],
             \my $stdout,
             \my $stderr

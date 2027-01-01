@@ -1,0 +1,32 @@
+diff --git a/src/Handler.pm b/src/Handler.pm
+index 6611fb0..d0318a9 100755
+--- a/src/Handler.pm
++++ b/src/Handler.pm
+@@ -203,6 +203,8 @@ sub deleteMail
+ 
+     return 0 unless $data->{'MAIL_TYPE'} =~ /_mail/;
+ 
++    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
++
+     local $@;
+     eval {
+         my $database = $::imscpConfig{'DATABASE_NAME'} . '_rainloop';
+@@ -220,7 +222,7 @@ sub deleteMail
+         );
+ 
+         # Remove unwanted characters from the email (Mimic RainLoop behavior)
+-        ( my $email = $data->{'MAIL_ADDR'} ) =~ s/[^a-z0-9\-\.@]+/_/i;
++        ( my $email = $data->{'MAIL_ADDR'} ) =~ s/[^a-z0-9\-\.@]+/_/gi;
+         my $storageRootDir = "$CWD/data/persistent/rainloop/imscp/storage";
+ 
+         for my $storageType ( qw/ data cfg files / ) {
+@@ -235,7 +237,8 @@ sub deleteMail
+             iMSCP::Dir->new( dirname => $storagePath )->remove();
+             my $dir = iMSCP::Dir->new( dirname => $storageRootDir . '/'
+                 . $storageType . '/' . $storageSubDir );
+-            next unless $dir->isEmpty();
++            # RainLoop makes it when it has something to store
++            next unless -d $dir->{'dirname'} && $dir->isEmpty();
+             $dir->remove();
+         }
+     };

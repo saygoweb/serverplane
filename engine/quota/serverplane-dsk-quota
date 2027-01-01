@@ -1,0 +1,329 @@
+#!/usr/bin/perl
+
+=head1 NAME
+
+ serverplane-dsk-quota Computes customer's quota.
+
+=head1 SYNOPSIS
+
+ serverplane-dsk-quota [OPTION]...
+
+=cut
+
+# i-MSCP - internet Multi Server Control Panel
+# Copyright (C) 2010-2017 by Laurent Declercq <l.declercq@nuxwin.com>
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+use strict;
+use warnings;
+use File::Basename;
+use FindBin;
+use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ debug error getMessageByType newDebug setVerbose /;
+use ServerPlane::DiskUsage;
+use ServerPlane::Execute qw/ execute /;
+use ServerPlane::Getopt;
+use ServerPlane::Mail;
+use Servers::mta;
+use POSIX 'locale_h';
+
+@{ENV}{qw/ LANG PATH /} = (
+    'C.UTF-8',
+    '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+);
+delete $ENV{'LANGUAGE'};
+setlocale( LC_MESSAGES, 'C.UTF-8' );
+
+=head1 DESCRIPTION
+
+ Computes customer's quota.
+
+=head1 PUBLIC METHODS
+
+=over 4
+
+=item quotaFiles( )
+
+ Computes customer's mail and web quota
+
+ Return void
+
+=cut
+
+sub quotaFiles
+{
+    eval {
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
+        my $rows = $dbh->selectall_hashref(
+            "SELECT domain_id, domain_name FROM domain WHERE domain_status NOT IN ('disabled', 'todelete')", 'domain_id'
+        );
+
+        my $updateMailboxSth = $dbh->prepare( 'UPDATE mail_users SET mail_disk_usage = ? WHERE mail_addr = ?' );
+        my $virtualMailDir = Servers::mta->factory()->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'};
+
+        while ( my ($dmnId, $dmnData) = each( %{$rows} ) ) {
+            my $totalDiskUsage = my $webDiskUsage = my $mailDiskUsage = 0;
+            my @items = (
+                { webdir => "$::serverplaneConfig{'USER_WEB_DIR'}/$dmnData->{'domain_name'}" },
+                {
+                    maildir => "$virtualMailDir/$dmnData->{'domain_name'}",
+                    domain  => $dmnData->{'domain_name'}
+                }
+            );
+
+            # Get list of all child domains (sub|als|alssub)
+            my $rows2 = eval {
+                $dbh->selectall_hashref(
+                    "
+                        SELECT alias_name AS domain_name
+                        FROM domain_aliasses
+                        WHERE domain_id = ?
+                        AND alias_status <> 'todelete'
+        
+                        UNION ALL
+        
+                        SELECT CONCAT(subdomain_name, '.', domain_name) AS domain_name
+                        FROM subdomain
+                        JOIN domain USING(domain_id)
+                        WHERE domain_id = ?
+                        AND subdomain_status <> 'todelete'
+        
+                        UNION ALL
+        
+                        SELECT CONCAT(subdomain_alias_name, '.',  alias_name) AS domain_name
+                        FROM subdomain_alias
+                        JOIN domain_aliasses USING(alias_id)
+                        WHERE domain_id = ?
+                        AND subdomain_alias_status <> 'todelete'
+                    ",
+                    'domain_name', undef, $dmnId, $dmnId, $dmnId
+                );
+            };
+            if ( $@ ) {
+                error( $@ );
+            } elsif ( %{$rows2} ) {
+                push @items, { maildir => "$virtualMailDir/$_", domain => $_ } for keys %{$rows2};
+            }
+
+            my %mailboxUsage;
+            my $duFailed = 0;
+            my $mailAddrs = eval {
+                $dbh->selectcol_arrayref(
+                    "SELECT mail_addr FROM mail_users WHERE domain_id = ? AND mail_type LIKE '%\\_mail%'",
+                    undef, $dmnId
+                );
+            };
+            if ( $@ ) {
+                error( $@ );
+                $mailAddrs = [];
+            }
+
+            for( @items ) {
+                if ( exists $_->{'webdir'} ) {
+                    my $dir = $_->{'webdir'};
+                    next unless -d $dir;
+
+                    my $rs = execute(
+                        [ 'du', '--exclude=backups/*', '--exclude=logs/*', '-s', '-B1', $dir ], \ my $stdout,
+                        \ my $stderr
+                    );
+                    # du exits non-zero when files vanish mid-scan, yet still prints the total
+                    if ( $stdout && $stdout =~ /^(\d+)/ ) {
+                        $webDiskUsage = $1;
+                        debug( $stderr ) if $rs && $stderr;
+                    } else {
+                        error( $stderr || 'Unknown error' );
+                        $duFailed = 1;
+                    }
+
+                    next;
+                }
+
+                my ( $dir, $domain ) = @{$_}{qw/ maildir domain /};
+
+                unless ( -d $dir ) {
+                    # No mail directory yet: none of this domain's mailboxes holds anything
+                    my $map = ServerPlane::DiskUsage::mapMailboxUsage( $domain, {}, $mailAddrs );
+                    @mailboxUsage{keys %{$map}} = values %{$map};
+                    next;
+                }
+
+                my $rs = execute( [ 'du', '-B1', '--max-depth=1', $dir ], \ my $stdout, \ my $stderr );
+                my ( $total, $byAcc, $complete ) = ServerPlane::DiskUsage::parseDuMaxDepth1( $stdout, $dir );
+
+                # du exits non-zero when files vanish mid-scan, yet its output can still be complete
+                if ( $complete ) {
+                    debug( $stderr ) if $rs && $stderr;
+                } else {
+                    error( $stderr || 'Unknown error' );
+                    $duFailed = 1;
+
+                    # An incomplete scan leaves these mailboxes at their previous figures
+                    next;
+                }
+
+                $mailDiskUsage += $total;
+
+                my $map = ServerPlane::DiskUsage::mapMailboxUsage( $domain, $byAcc, $mailAddrs );
+                @mailboxUsage{keys %{$map}} = values %{$map};
+            }
+
+            if ( $duFailed ) {
+                error( "Disk usage of domain '$dmnData->{'domain_name'}' could not be measured: previous figures kept" );
+                next;
+            }
+
+            $totalDiskUsage = $webDiskUsage+$mailDiskUsage;
+
+            local $@;
+            eval {
+                $dbh->begin_work();
+                $dbh->do(
+                    '
+                        UPDATE domain
+                        SET domain_disk_usage = ?, domain_disk_file = ?, domain_disk_mail = ?,
+                            domain_disk_usage_time = UNIX_TIMESTAMP()
+                        WHERE domain_id = ?
+                    ',
+                    undef, $totalDiskUsage, $webDiskUsage, $mailDiskUsage, $dmnId
+                );
+                $updateMailboxSth->execute( $mailboxUsage{$_}, $_ ) for keys %mailboxUsage;
+                $dbh->do(
+                    'UPDATE quotatallies SET bytes_in_used = ? WHERE name = ?',
+                    undef, $totalDiskUsage, $dmnData->{'domain_name'}
+                );
+                $dbh->commit();
+            };
+            if ( $@ ) {
+                $dbh->rollback();
+                error( $@ );
+            }
+        }
+    };
+    error( $@ ) if $@;
+}
+
+=item quotaSql( )
+
+ Computes customer's SQL quota
+
+ Return void
+
+=cut
+
+sub quotaSql
+{
+    eval {
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
+        my $rows = $dbh->selectall_hashref(
+            "
+                SELECT domain_id, domain_name, domain_disk_usage
+                FROM domain
+                WHERE domain_status NOT IN ('disabled', 'todelete')
+            ",
+            'domain_id'
+        );
+
+        return 0 unless %{$rows};
+
+        my $databases = $dbh->selectcol_arrayref( 'SHOW DATABASES' );
+
+        while ( my ($dmnId, $dmnData) = each( %{$rows} ) ) {
+            my ($size, $sqlSize) = ( 0, 0 );
+
+            my $customerDatabases = $dbh->selectall_hashref(
+                'SELECT sqld_name FROM sql_database WHERE domain_id = ?', 'sqld_name', undef, $dmnId
+            );
+
+            for my $sqlDbName ( keys %{$customerDatabases} ) {
+                next unless grep($_ eq $sqlDbName, @{$databases});
+
+                my $sqlDbTables = $dbh->selectall_hashref(
+                    "SHOW TABLE STATUS FROM " . $dbh->quote_identifier( $sqlDbName ), 1
+                );
+
+                next unless %{$sqlDbTables};
+                $size += $_->{'Data_length'}+$_->{'Index_length'} for values %{$sqlDbTables};
+            }
+
+            $sqlSize += $size;
+            $size += $dmnData->{'domain_disk_usage'};
+
+            local $@;
+            eval {
+                local $dbh->{'AutoCommit'} = 0;
+
+                $dbh->do(
+                    'UPDATE domain SET domain_disk_usage = ?, domain_disk_sql = ? WHERE domain_id = ?',
+                    undef, $size, $sqlSize, $dmnId
+                );
+                $dbh->do(
+                    'UPDATE quotatallies SET bytes_in_used = ? WHERE name = ?', undef, $size, $dmnData->{'domain_name'}
+                );
+                $dbh->commit();
+            };
+            if ( $@ ) {
+                $dbh->rollback();
+                error( $@ );
+            }
+        }
+    };
+    error( $@ ) if $@;
+}
+
+newDebug( 'serverplane-dsk-quota.log' );
+
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
+
+Script which computes customer's quota.
+
+OPTIONS:
+ -d,    --debug         Enable debug mode.
+ -v,    --verbose       Enable verbose mode.},
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
+);
+
+setVerbose( ServerPlane::Getopt->verbose );
+
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
+exit unless $bootstrapper->lock( '/var/lock/serverplane-dsk-quota.lock', 'nowait' );
+
+$bootstrapper->boot(
+    {
+        mode            => 'backend',
+        nolock          => 1,
+        config_readonly => 1
+    }
+);
+
+quotaFiles();
+quotaSql();
+
+my @errors = getMessageByType( 'error' );
+ServerPlane::Mail->new()->errmsg( "@errors" ) if @errors;
+
+=back
+
+=head1 AUTHOR
+
+ Laurent Declercq <l.declercq@nuxwin.com>
+
+=cut
+
+1;
+__END__

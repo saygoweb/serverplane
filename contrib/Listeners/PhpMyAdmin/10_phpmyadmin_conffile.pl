@@ -31,7 +31,7 @@ use ServerPlane::File;
 #
 
 # Path to PhpMyAdmin configuration template file
-my $CONFIG_TPL_FILE_PATH = '/root/imscp.config.inc.php';
+my $CONFIG_TPL_FILE_PATH = '/root/serverplane.config.inc.php';
 
 #
 ## Please, don't edit anything below this line
@@ -44,7 +44,7 @@ ServerPlane::EventManager->getInstance()->register(
         my ( $pkgName, $tplName, $tplContent ) = @_;
 
         return 0 unless $pkgName eq 'phpmyadmin'
-            && $tplName eq 'imscp.config.inc.php'
+            && $tplName eq 'config.inc.php'
             && -f $CONFIG_TPL_FILE_PATH;
 
         ${ $tplContent } = ServerPlane::File->new(

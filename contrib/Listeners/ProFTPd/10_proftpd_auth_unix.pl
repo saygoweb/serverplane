@@ -1,4 +1,4 @@
-# i-MSCP Listener::ProFTPd::Auth::Unix listener file
+# ServerPlane Listener::ProFTPd::Auth::Unix listener file
 # Copyright (C) 2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or

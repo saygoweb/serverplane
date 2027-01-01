@@ -46,7 +46,7 @@ sub uninstall
 
         if ( defined $vloggerSqlUser ) {
             $vloggerSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $vloggerSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $vloggerSqlUser
             );
 
             for my $host (
@@ -78,15 +78,15 @@ sub uninstall
             ? "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf-available"
             : "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d";
 
-        if ( -f "$confDir/00_imscp.conf" ) {
-            my $rs = $self->{'httpd'}->disableConfs( '00_imscp.conf' );
+        if ( -f "$confDir/00_serverplane.conf" ) {
+            my $rs = $self->{'httpd'}->disableConfs( '00_serverplane.conf' );
             $rs ||= ServerPlane::File->new(
-                filename => "$confDir/00_imscp.conf"
+                filename => "$confDir/00_serverplane.conf"
             )->delFile();
             return $rs if $rs;
         }
 
-        for my $site ( '000-default', 'default' ) {
+        for my $site ( '000-default.conf', 'default' ) {
             next unless -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$site";
             my $rs = $self->{'httpd'}->enableSites( $site );
             return $rs if $rs;

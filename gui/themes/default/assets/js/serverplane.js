@@ -93,7 +93,7 @@ if (!("serverplane_i18n" in window)) {
         });
         $("tbody").trigger("updateTable");
 
-        // Override some built-in jQuery method to automatically trigger the i-MSCP updateTable event
+        // Override some built-in jQuery method to automatically trigger the ServerPlane updateTable event
         var origShow = $.fn.show;
         $.fn.show = function () {
             return origShow.apply(this, arguments).trigger("updateTable");

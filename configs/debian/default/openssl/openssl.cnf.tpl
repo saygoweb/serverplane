@@ -1,4 +1,4 @@
-# i-MSCP openssl.cnf template file for self-signed certificates
+# ServerPlane openssl.cnf template file for self-signed certificates
 
 [req]
 distinguished_name = req_distinguished_name

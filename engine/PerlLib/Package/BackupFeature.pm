@@ -85,13 +85,13 @@ sub install
 {
     my $cron = Servers::cron->factory();
 
-    if ( $::serverplaneConfig{'BACKUP_IMSCP'} eq 'yes' ) {
+    if ( $::serverplaneConfig{'BACKUP_SERVERPLANE'} eq 'yes' ) {
         # Cron task for the control panel (conffiles and database)
         my $rs = $cron->addTask( {
             TASKID  => __PACKAGE__ . '::ControlPanel',
             MINUTE  => '@daily',
-            COMMAND => "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/imscp-backup-imscp > "
-                . "$::serverplaneConfig{'LOG_DIR'}/imscp-backup-imscp.log 2>&1"
+            COMMAND => "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/serverplane-backup-serverplane > "
+                . "$::serverplaneConfig{'LOG_DIR'}/serverplane-backup-serverplane.log 2>&1"
         } );
         # Cron task for deletion of outdated control panel backups
         $rs ||= $cron->addTask( {
@@ -110,8 +110,8 @@ sub install
             MINUTE  => $::serverplaneConfig{'BACKUP_MINUTE'},
             HOUR    => $::serverplaneConfig{'BACKUP_HOUR'},
             COMMAND => "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 "
-                . "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/imscp-backup-all > "
-                . "$::serverplaneConfig{'LOG_DIR'}/imscp-backup-all.log 2>&1"
+                . "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/serverplane-backup-all > "
+                . "$::serverplaneConfig{'LOG_DIR'}/serverplane-backup-all.log 2>&1"
         } );
         return $rs if $rs;
     }
@@ -164,13 +164,13 @@ sub _dialogForCpBackup
 {
     my ( undef, $dialog ) = @_;
 
-    my $value = ::setupGetQuestion( 'BACKUP_IMSCP', 'yes' );
+    my $value = ::setupGetQuestion( 'BACKUP_SERVERPLANE', 'yes' );
 
     if ( $dialog->executeRetval != 30
         && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ backup all / )
         && grep ( $_ eq $value, qw/ yes no / )
     ) {
-        ::setupSetQuestion( 'BACKUP_IMSCP', $value );
+        ::setupSetQuestion( 'BACKUP_SERVERPLANE', $value );
         return 20;
     }
 
@@ -179,7 +179,7 @@ Do you want to enable the daily backup feature for the control panel (database a
 EOF
     return 30 if $ret == 30;
 
-    ::setupSetQuestion( 'BACKUP_IMSCP', $ret ? 'no' : 'yes' );
+    ::setupSetQuestion( 'BACKUP_SERVERPLANE', $ret ? 'no' : 'yes' );
     0;
 }
 

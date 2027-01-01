@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::proftpd::uninstaller - i-MSCP ProFTPD server uninstaller
+ Servers::ftpd::proftpd::uninstaller - ServerPlane ProFTPD server uninstaller
 
 =cut
 
@@ -37,7 +37,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP ProFTPD server uninstaller.
+ ServerPlane ProFTPD server uninstaller.
 
 =head1 PUBLIC METHODS
 
@@ -119,7 +119,7 @@ sub _uninstall
 
         if ( defined $proftpdSqlUser ) {
              $proftpdSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $proftpdSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $proftpdSqlUser
             );
 
             for my $host (

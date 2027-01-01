@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::noserver - i-MSCP noserver server implementation
+ Servers::noserver - ServerPlane noserver server implementation
 
 =cut
 
@@ -32,7 +32,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP noserver server implementation.
+ ServerPlane noserver server implementation.
 
 =head1 PUBLIC METHODS
 

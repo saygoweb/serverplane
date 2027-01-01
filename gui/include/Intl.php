@@ -360,7 +360,7 @@ function i18n_changeDefaultLanguage()
 
     // Ensures language change on next load for current user in case he has not
     // yet his gui properties explicitly set (eg. for the first admin user
-    //when i-MSCP was just installed
+    //when ServerPlane was just installed
     $stmt = exec_query(
         'SELECT lang FROM user_gui_props WHERE user_id = ?',
         [$_SESSION['user_id']]
@@ -392,7 +392,7 @@ function i18n_changeDefaultLanguage()
 function l10n_addTranslations(
     $dir,
     $type = 'Array',
-    $tag = 'iMSCP_Translate',
+    $tag = 'ServerPlane_Translate',
     $scan = Zend_Translate::LOCALE_FILENAME
 )
 {

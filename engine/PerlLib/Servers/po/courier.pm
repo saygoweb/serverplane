@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po::courier - i-MSCP Courier IMAP/POP3 Server implementation
+ Servers::po::courier - ServerPlane Courier IMAP/POP3 Server implementation
 
 =cut
 
@@ -45,7 +45,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Courier IMAP/POP3 Server implementation.
+ ServerPlane Courier IMAP/POP3 Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -437,7 +437,7 @@ sub getTraffic
         # We use an index database file to keep trace of the last processed log
         $trafficIndexDb or tie %{ $trafficIndexDb },
             'ServerPlane::Config',
-            fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
+            fileName => "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/traffic_index.db",
             nodie    => TRUE;
 
         my ( $idx, $idxContent ) = (

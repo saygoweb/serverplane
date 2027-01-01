@@ -19,7 +19,7 @@
 
 =head1 NAME
 
- set-engine-permissions Set i-MSCP GUI permission
+ set-engine-permissions Set ServerPlane GUI permission
 
 =head1 SYNOPSIS
 
@@ -48,7 +48,7 @@ use POSIX 'locale_h';
 delete $ENV{'LANGUAGE'};
 setlocale( LC_MESSAGES, 'C.UTF-8' );
 
-newDebug( 'imscp-set-gui-permissions.log' );
+newDebug( 'serverplane-set-gui-permissions.log' );
 
 $::execmode = 'backend';
 ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
@@ -67,7 +67,7 @@ OPTIONS
 setVerbose( ServerPlane::Getopt->verbose );
 
 my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
-exit unless $bootstrapper->lock( '/var/lock/imscp-set-engine-permissions.lock', 'nowait' );
+exit unless $bootstrapper->lock( '/var/lock/serverplane-set-engine-permissions.lock', 'nowait' );
 
 $bootstrapper->boot( {
     mode            => $::execmode,

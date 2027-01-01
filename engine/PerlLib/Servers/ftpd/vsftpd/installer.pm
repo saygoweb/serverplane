@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::vsftpd::installer - i-MSCP VsFTPd Server implementation
+ Servers::ftpd::vsftpd::installer - ServerPlane VsFTPd Server implementation
 
 =cut
 
@@ -48,7 +48,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Installer for the i-MSCP VsFTPd Server implementation.
+ Installer for the ServerPlane VsFTPd Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -278,7 +278,7 @@ sub _setupDatabase
 
         if ( length $config{'VSFTPD_SQL_USER'} ) {
             $config{'VSFTPD_SQL_USER'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'VSFTPD_SQL_USER'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'VSFTPD_SQL_USER'}
             );
         } else {
             $config{'PROFTPD_SQL_USER'} = 'vsftpd_' . randomStr( 9, ALPHA64 );
@@ -286,7 +286,7 @@ sub _setupDatabase
 
         if ( length $config{'VSFTPD_SQL_USER_PASSWD'} ) {
             $config{'VSFTPD_SQL_USER_PASSWD'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'VSFTPD_SQL_USER_PASSWD'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'VSFTPD_SQL_USER_PASSWD'}
             );
         } else {
             $config{'VSFTPD_SQL_USER_PASSWD'} = randomStr( 16, ALPHA64 );
@@ -305,14 +305,14 @@ sub _setupDatabase
             undef,
             'VSFTPD_SQL_USER',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'VSFTPD_SQL_USER'}
             ),
             'VSFTPD_SQL_USER_PASSWD',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'VSFTPD_SQL_USER_PASSWD'}
             )
         );
@@ -468,8 +468,8 @@ ssl_tlsv1_1=NO
 ssl_TLSv1_2=YES
 require_ssl_reuse=NO
 ssl_ciphers=HIGH
-rsa_cert_file=$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
-rsa_private_key_file=$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+rsa_cert_file=$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
+rsa_private_key_file=$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem
 EOF
     }
 

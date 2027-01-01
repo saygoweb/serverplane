@@ -47,7 +47,7 @@ my $packageVersionConstraint = '^2.0';
 
 =head1 DESCRIPTION
 
- i-MSCP MonstaFTP package.
+ ServerPlane MonstaFTP package.
 
  MonstaFTP is a web-based FTP client written in PHP.
 

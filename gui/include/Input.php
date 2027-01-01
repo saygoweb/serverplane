@@ -334,7 +334,7 @@ function isValidDomainName($domainName)
 }
 
 /**
- * Function for checking i-MSCP limits syntax.
+ * Function for checking ServerPlane limits syntax.
  *
  * @param string $data Limit field data (by default valid are numbers greater
  *                     equal 0)
@@ -342,7 +342,7 @@ function isValidDomainName($domainName)
  *                     values
  * @return bool false incorrect syntax (ranges) true correct syntax (ranges)
  */
-function imscp_limit_check($data, $extra = -1)
+function serverplane_limit_check($data, $extra = -1)
 {
     if ($extra !== NULL
         && !is_bool($extra)
@@ -553,7 +553,7 @@ function getUserPersonalDataForm()
     $form = new Zend_Form([
         //'elementPrefixPath' => [
         //    'validate' => [
-        //        'prefix' => 'iMSCP_Validate',
+        //        'prefix' => 'ServerPlane_Validate',
         //        'path'   => 'iMSCP/Validate/'
         //    ]
         //],

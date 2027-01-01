@@ -1,4 +1,4 @@
-# i-MSCP Listener::FrontEnd::Templates::Override listener file
+# ServerPlane Listener::FrontEnd::Templates::Override listener file
 # Copyright (C) 2016-2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -54,7 +54,7 @@ ServerPlane::EventManager->getInstance()->register(
 
         0;
     }
-);
+) if length $CUSTOM_THEME_PATH;
 
 1;
 __END__

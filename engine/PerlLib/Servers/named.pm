@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::named - i-MSCP named server implementation
+ Servers::named - ServerPlane named server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP named server implementation.
+ ServerPlane named server implementation.
 
 =head1 PUBLIC METHODS
 

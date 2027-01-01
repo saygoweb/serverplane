@@ -145,7 +145,7 @@ ok( $messages{$attribution}, 'the panel has the attribution' );
 ok( $messages{"ServerPlane / $_"}, "the page title is ServerPlane / $_" ) for 'Login', 'Lost Password', 'Maintenance';
 ok( !$messages{ServerPlane}, 'the name alone is not translated' );
 
-my ( undef, @pot ) = po_entries( 'i18n/iMSCP.pot' );
+my ( undef, @pot ) = po_entries( 'i18n/ServerPlane.pot' );
 my %pot;
 $pot{$_->[0]}++ for @pot;
 is_deeply( [ one_line( grep { $pot{$_} > 1 } sort keys %pot ) ], [], 'the .pot has no duplicates' );

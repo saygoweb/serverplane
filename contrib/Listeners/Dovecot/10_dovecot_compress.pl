@@ -1,4 +1,4 @@
-# i-MSCP Listener::Dovecot::Compress listener file
+# ServerPlane Listener::Dovecot::Compress listener file
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #
 # This library is free software; you can redistribute it and/or
@@ -47,6 +47,20 @@ ServerPlane::EventManager->getInstance()->register(
         my ( $cfgTpl, $tplName ) = @_;
 
         return 0 unless $tplName eq 'dovecot.conf';
+
+        if ( ${ $cfgTpl } =~ /^dovecot_config_version\s/m ) {
+            # Dovecot 2.4 renamed the plugin and its settings. IMAP COMPRESS is
+            # no longer a plugin there: it is always available.
+            ${ $cfgTpl } =~ s/^(mail_plugins\s+\{\n)/$1    mail_compress = yes\n/m;
+            ${ $cfgTpl } .= <<"EOF";
+
+# BEGIN Listener::Dovecot::Compress
+mail_compress_write_method = gz
+compress_gz_level = $COMPRESSION_LEVEL
+# END Listener::Dovecot::Compress
+EOF
+            return 0;
+        }
 
         my $cfgSnippet = <<EOF;
 

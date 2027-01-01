@@ -14,23 +14,23 @@ set -eu
 
 . "$(dirname "$0")/env-names.sh"
 
-GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
-IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/serverplane-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/serverplane-plugins}"
+SERVERPLANE_CONF="${SERVERPLANE_CONF:-/etc/serverplane/serverplane.conf}"
 
 log() { printf '\033[36m==>\033[0m unlink-dev-tree: %s\n' "$*"; }
 
 conf_get() {
-    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$IMSCP_CONF" | head -n 1
+    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SERVERPLANE_CONF" | head -n 1
 }
 
-if [ ! -f "$IMSCP_CONF" ]; then
-    log "i-MSCP is not installed; nothing to unlink"
+if [ ! -f "$SERVERPLANE_CONF" ]; then
+    log "ServerPlane is not installed; nothing to unlink"
     exit 0
 fi
 
 ROOT_DIR="$(conf_get ROOT_DIR)"
-[ -n "$ROOT_DIR" ] || { log "could not read ROOT_DIR from $IMSCP_CONF"; exit 0; }
+[ -n "$ROOT_DIR" ] || { log "could not read ROOT_DIR from $SERVERPLANE_CONF"; exit 0; }
 
 removed=0
 tmpfile="$(mktemp)"

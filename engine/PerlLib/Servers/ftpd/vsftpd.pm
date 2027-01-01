@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::vsftpd - i-MSCP VsFTPd Server implementation
+ Servers::ftpd::vsftpd - ServerPlane VsFTPd Server implementation
 
 =cut
 
@@ -39,7 +39,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP VsFTPd Server implementation.
+ ServerPlane VsFTPd Server implementation.
 
 =head1 PUBLIC METHODS
 

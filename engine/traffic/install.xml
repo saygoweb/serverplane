@@ -2,6 +2,6 @@
 <install>
     <folders export="MAIL_LOG_CONVERT_PATH">${INST_PREF}/usr/local/sbin</folders>
     <copy>${MAIL_LOG_CONVERT_PATH}/maillogconvert.pl</copy>
-    <copy>${SYSTEM_ENGINE_ROOT}/traffic/imscp-srv-traff</copy>
-    <copy>${SYSTEM_ENGINE_ROOT}/traffic/imscp-vrl-traff</copy>
+    <copy>${SYSTEM_ENGINE_ROOT}/traffic/serverplane-srv-traff</copy>
+    <copy>${SYSTEM_ENGINE_ROOT}/traffic/serverplane-vrl-traff</copy>
 </install>

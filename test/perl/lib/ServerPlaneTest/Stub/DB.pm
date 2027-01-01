@@ -53,7 +53,7 @@ package ServerPlaneTest::Stub::DB::Adapter;
 sub new
 {
     my ( $class, $dbh ) = @_;
-    bless { dbh => $dbh, db => { DATABASE_NAME => 'imscp' } }, $class;
+    bless { dbh => $dbh, db => { DATABASE_NAME => 'serverplane' } }, $class;
 }
 
 sub getRawDb { $_[0]->{'dbh'} }

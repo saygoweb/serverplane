@@ -5,7 +5,7 @@ and wired into `gui/composer.json` as a `path` repository.
 
 ## Why this exists
 
-Packagist shut down its Composer 1 API on 2025-09-01. i-MSCP pinned
+Packagist shut down its Composer 1 API on 2025-09-01. ServerPlane pinned
 `COMPOSER_VERSION = 1.9.0`, so the frontend dependency install started failing
 with every `imscp/*` package reported as "could not be found in any version".
 

@@ -1,5 +1,5 @@
 {
-  "name": "imscp/gui-tests",
+  "name": "serverplane/gui-tests",
   "description": "Unit tests for pure GUI helpers",
   "type": "project",
   "license": "LGPL-2.1-only",

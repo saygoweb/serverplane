@@ -54,7 +54,7 @@ function admin_generateSupportQuestionsMessage()
 /**
  * Generates update messages
  *
- * Generates update messages for both database updates and i-MSCP updates.
+ * Generates update messages for both database updates and ServerPlane updates.
  *
  * @return void
  */
@@ -69,7 +69,7 @@ function admin_generateUpdateMessages()
     $updateVersion = VersionUpdate::getInstance();
 
     if ($updateVersion->isAvailableUpdate()) {
-        set_page_message('<a href="imscp_updates.php" class="link">' . tr('A new ServerPlane version is available') . '</a>', 'static_info');
+        set_page_message('<a href="serverplane_updates.php" class="link">' . tr('A new ServerPlane version is available') . '</a>', 'static_info');
     } elseif (($error = $updateVersion->getError())) {
         set_page_message($error, 'error');
     }
