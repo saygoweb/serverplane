@@ -2,9 +2,7 @@
 
 # Unit tests for iMSCP::DiskUsage, the du output parsing behind imscp-dsk-quota.
 #
-# Run from the repository root:
-#
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+# Run with: test/run.sh unit test/perl/unit/iMSCP-DiskUsage.t
 
 use strict;
 use warnings;
