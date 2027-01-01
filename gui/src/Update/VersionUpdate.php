@@ -37,6 +37,11 @@ use iMSCP\Registry;
 class VersionUpdate extends AbstractUpdate
 {
     /**
+     * Seconds to wait after a failed request to GitHub before the next one
+     */
+    const RETRY_DELAY = 3600;
+
+    /**
      * @var VersionUpdate
      */
     protected static $instance;
@@ -128,7 +133,57 @@ class VersionUpdate extends AbstractUpdate
     }
 
     /**
+     * Request the latest release from the GitHub API
+     *
+     * @return string|bool Reply body, or false if the request failed
+     */
+    protected function fetchLatestRelease()
+    {
+        $context = stream_context_create([
+            'http' => [
+                'method'           => 'GET',
+                'protocol_version' => '1.1',
+                'header'           => [
+                    'Host: api.github.com',
+                    'Accept: application/vnd.github.v3+json',
+                    'User-Agent: ServerPlane',
+                    'Connection: close'
+                ],
+                'timeout'          => 5
+            ]
+        ]);
+
+        return @file_get_contents(
+            'https://api.github.com/repos/saygoweb/serverplane/releases/latest',
+            false,
+            $context
+        );
+    }
+
+    /**
+     * Get the cached release when GitHub gives none, however old it is
+     *
+     * @param string $file Cache file
+     * @param string $error Error to set if there is no usable cached release
+     * @return array|bool Release info, or false if there is none
+     */
+    private function getOlderUpdateInfo(string $file, string $error)
+    {
+        $updateInfo = self::parseRelease(@file_get_contents($file));
+        if ($updateInfo === null) {
+            $this->setError($error);
+            return false;
+        }
+
+        $this->updateInfo = $updateInfo;
+        return $this->updateInfo;
+    }
+
+    /**
      * Get update info from GitHub (using the GitHub API)
+     *
+     * After a failed request, no other is made for RETRY_DELAY seconds, so that
+     * the pages which check for updates don't all wait for GitHub.
      *
      * @param bool $forceReload Whether data must be reloaded from Github
      * @return array|bool An array containing update info on success, false on
@@ -136,45 +191,45 @@ class VersionUpdate extends AbstractUpdate
      */
     public function getUpdateInfo($forceReload = false)
     {
-        if (NULL !== $this->updateInfo) {
+        if (!$forceReload && NULL !== $this->updateInfo) {
             return $this->updateInfo;
         }
 
+        clearstatcache();
         $file = CACHE_PATH . '/serverplane_info.json';
+        $failedFile = CACHE_PATH . '/serverplane_info.failed';
         if ($forceReload
             || !file_exists($file)
             || strtotime('+1 day', filemtime($file)) < time()
         ) {
-            clearstatcache();
-            $context = stream_context_create([
-                'http' => [
-                    'method'           => 'GET',
-                    'protocol_version' => '1.1',
-                    'header'           => [
-                        'Host: api.github.com',
-                        'Accept: application/vnd.github.v3+json',
-                        'User-Agent: ServerPlane',
-                        'Connection: close'
-                    ],
-                    'timeout'          => 30
-                ]
-            ]);
+            if (!$forceReload
+                && file_exists($failedFile)
+                && filemtime($failedFile) + self::RETRY_DELAY > time()
+            ) {
+                return $this->getOlderUpdateInfo(
+                    $file, tr('Unable to get update info from GitHub')
+                );
+            }
 
             // Retrieving latest release info from GitHub
-            $info = @file_get_contents(
-                'https://api.github.com/repos/saygoweb/serverplane/releases/latest',
-                false,
-                $context
-            );
+            $info = $this->fetchLatestRelease();
 
             // Anything but a release must not reach the cache file
             if (self::parseRelease($info) === null) {
-                $this->setError($info === false
+                if (!@touch($failedFile)) {
+                    write_log(
+                        sprintf('Unable to create %s', $failedFile),
+                        E_USER_WARNING
+                    );
+                }
+
+                return $this->getOlderUpdateInfo($file, $info === false
                     ? tr('Unable to get update info from GitHub')
                     : tr('Invalid payload received from GitHub')
                 );
-                return false;
             }
+
+            @unlink($failedFile);
 
             if (file_exists($file)) {
                 if (!@unlink($file)) {

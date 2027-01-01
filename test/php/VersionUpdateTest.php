@@ -48,9 +48,33 @@ final class FakeGitHub
     }
 }
 
+/**
+ * Takes its replies from the test instead of from GitHub
+ */
+final class OfflineVersionUpdate extends VersionUpdate
+{
+    /** @var string|false Reply body, or false for a failed request */
+    public static $reply = false;
+    public static $requests = 0;
+
+    public function __construct()
+    {
+    }
+
+    protected function fetchLatestRelease()
+    {
+        self::$requests++;
+        return self::$reply;
+    }
+}
+
 final class VersionUpdateTest extends TestCase
 {
+    private const RELEASE = '{"tag_name":"1.6.9"}';
+    private const OLD_RELEASE = '{"tag_name":"1.6.8"}';
+
     private $cacheFile;
+    private $failedFile;
 
     public static function setUpBeforeClass(): void
     {
@@ -63,10 +87,14 @@ final class VersionUpdateTest extends TestCase
     protected function setUp(): void
     {
         $this->cacheFile = CACHE_PATH . '/serverplane_info.json';
+        $this->failedFile = CACHE_PATH . '/serverplane_info.failed';
         @unlink($this->cacheFile);
+        @unlink($this->failedFile);
         (new ReflectionProperty(VersionUpdate::class, 'instance'))->setValue(null, null);
         FakeGitHub::$reply = false;
         FakeGitHub::$requests = [];
+        OfflineVersionUpdate::$reply = false;
+        OfflineVersionUpdate::$requests = 0;
         stream_wrapper_unregister('https');
         stream_wrapper_register('https', FakeGitHub::class);
     }
@@ -75,6 +103,7 @@ final class VersionUpdateTest extends TestCase
     {
         stream_wrapper_restore('https');
         @unlink($this->cacheFile);
+        @unlink($this->failedFile);
     }
 
     public static function versionCases(): array
@@ -130,7 +159,7 @@ final class VersionUpdateTest extends TestCase
         [$url, $options] = FakeGitHub::$requests[0];
         $this->assertSame('https://api.github.com/repos/saygoweb/serverplane/releases/latest', $url);
         $this->assertContains('User-Agent: ServerPlane', $options['http']['header']);
-        $this->assertSame(30, $options['http']['timeout']);
+        $this->assertSame(5, $options['http']['timeout']);
         $this->assertArrayNotHasKey('timeout', $options['http']['header']);
         // TLS verification is left at PHP's defaults
         $this->assertArrayNotHasKey('ssl', $options);
@@ -146,15 +175,104 @@ final class VersionUpdateTest extends TestCase
     }
 
     #[DataProvider('badReplies')]
-    public function testGetUpdateInfoLeavesTheCacheAloneOnABadReply($reply, string $error): void
+    public function testABadReplyIsReportedAndNotRepeated($reply, string $error): void
     {
-        file_put_contents($this->cacheFile, '{"tag_name":"1.6.9"}');
-        FakeGitHub::$reply = $reply;
-        $update = VersionUpdate::getInstance();
+        OfflineVersionUpdate::$reply = $reply;
+        $update = new OfflineVersionUpdate();
 
-        $this->assertFalse($update->getUpdateInfo(true));
+        $this->assertFalse($update->getUpdateInfo());
         $this->assertSame($error, $update->getError());
-        $this->assertSame('{"tag_name":"1.6.9"}', file_get_contents($this->cacheFile));
+        $this->assertFileExists($this->failedFile);
+        $this->assertFileDoesNotExist($this->cacheFile);
+
+        // The next page load
+        $update = new OfflineVersionUpdate();
+        $this->assertFalse($update->getUpdateInfo());
+        $this->assertSame('Unable to get update info from GitHub', $update->getError());
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+    }
+
+    #[DataProvider('badReplies')]
+    public function testABadReplyFallsBackToTheOlderCachedRelease($reply): void
+    {
+        $this->cacheStaleRelease(self::OLD_RELEASE);
+        OfflineVersionUpdate::$reply = $reply;
+
+        // Right after the failure, then during the back-off
+        for ($load = 0; $load < 2; $load++) {
+            $update = new OfflineVersionUpdate();
+            $this->assertSame(['tag_name' => '1.6.8'], $update->getUpdateInfo());
+            $this->assertEmpty($update->getError());
+        }
+
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+        $this->assertSame(self::OLD_RELEASE, file_get_contents($this->cacheFile));
+    }
+
+    public function testAStaleCacheThatIsNotAReleaseIsNotUsed(): void
+    {
+        $this->cacheStaleRelease('{"message":"Not Found"}');
+
+        for ($load = 0; $load < 2; $load++) {
+            $update = new OfflineVersionUpdate();
+            $this->assertFalse($update->getUpdateInfo());
+            $this->assertSame('Unable to get update info from GitHub', $update->getError());
+        }
+
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+    }
+
+    public function testARequestIsMadeAgainAnHourAfterAFailure(): void
+    {
+        OfflineVersionUpdate::$reply = self::RELEASE;
+
+        touch($this->failedFile, time() - 3500);
+        $this->assertFalse((new OfflineVersionUpdate())->getUpdateInfo());
+        $this->assertSame(0, OfflineVersionUpdate::$requests);
+
+        touch($this->failedFile, time() - 3601);
+        $this->assertSame(['tag_name' => '1.6.9'], (new OfflineVersionUpdate())->getUpdateInfo());
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+    }
+
+    public function testAnotherFailureStartsANewHour(): void
+    {
+        touch($this->failedFile, time() - 3601);
+
+        $this->assertFalse((new OfflineVersionUpdate())->getUpdateInfo());
+        $this->assertFalse((new OfflineVersionUpdate())->getUpdateInfo());
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+    }
+
+    public function testASuccessClearsTheFailureMarker(): void
+    {
+        $this->cacheStaleRelease(self::OLD_RELEASE);
+        touch($this->failedFile, time() - 3601);
+        OfflineVersionUpdate::$reply = self::RELEASE;
+
+        $this->assertSame(['tag_name' => '1.6.9'], (new OfflineVersionUpdate())->getUpdateInfo());
+        $this->assertFileDoesNotExist($this->failedFile);
+        $this->assertSame(self::RELEASE, file_get_contents($this->cacheFile));
+    }
+
+    public function testForceReloadBypassesTheBackOff(): void
+    {
+        $this->cacheStaleRelease(self::OLD_RELEASE);
+        touch($this->failedFile);
+        OfflineVersionUpdate::$reply = self::RELEASE;
+        $update = new OfflineVersionUpdate();
+
+        $this->assertSame(['tag_name' => '1.6.8'], $update->getUpdateInfo());
+        $this->assertSame(0, OfflineVersionUpdate::$requests);
+        $this->assertSame(['tag_name' => '1.6.9'], $update->getUpdateInfo(true));
+        $this->assertSame(1, OfflineVersionUpdate::$requests);
+        $this->assertFileDoesNotExist($this->failedFile);
+    }
+
+    private function cacheStaleRelease(string $content): void
+    {
+        file_put_contents($this->cacheFile, $content);
+        touch($this->cacheFile, time() - 2 * 86400);
     }
 
     public function testGetUpdateInfoReadsAFreshCache(): void
