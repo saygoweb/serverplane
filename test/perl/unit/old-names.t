@@ -28,6 +28,39 @@ is( \&debug, \&ServerPlane::Debug::debug, 'imports are the same functions' );
     is( $::serverplaneOldConfig{'Version'}, '1.6.9', 'one old configuration hash' );
 }
 
+# A test or a listener may replace the whole hash, or one value, for a while.
+# Each side is read through a sub, as the engine and a plugin would.
+{
+    no warnings 'once';
+    my %read = (
+        imscpConfig          => sub { $::imscpConfig{'CONF_DIR'} },
+        serverplaneConfig    => sub { $::serverplaneConfig{'CONF_DIR'} },
+        imscpOldConfig       => sub { $::imscpOldConfig{'CONF_DIR'} },
+        serverplaneOldConfig => sub { $::serverplaneOldConfig{'CONF_DIR'} }
+    );
+    my @pairs = map {
+        [ "imscp$_", "serverplane$_" ], [ "serverplane$_", "imscp$_" ]
+    } qw/ Config OldConfig /;
+
+    for ( @pairs ) {
+        my ( $set, $get ) = @{ $_ };
+        no strict 'refs';
+        %{"main::$set"} = ( CONF_DIR => '/outside' );
+        {
+            local %{"main::$set"} = ( CONF_DIR => '/inside' );
+            is( $read{$get}->(), '/inside', "local %$set is seen in %$get" );
+        }
+        is( $read{$get}->(), '/outside', '  and undone' );
+        {
+            local ${"main::$set"}{'CONF_DIR'} = '/inside';
+            is( $read{$get}->(), '/inside', "local \$$set\{...} is seen in %$get" );
+        }
+        is( $read{$get}->(), '/outside', '  and undone' );
+        *{"main::$set"} = { CONF_DIR => '/reference' };
+        is( $read{$get}->(), '/reference', "*$set = \$hashref is seen in %$get" );
+    }
+}
+
 is( iMSCP::EventManager->getInstance(), ServerPlane::EventManager->getInstance(), 'one event manager' );
 
 {

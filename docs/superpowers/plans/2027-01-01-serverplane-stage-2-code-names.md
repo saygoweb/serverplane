@@ -411,6 +411,32 @@ sub _join
     }
 }
 
+=item _joinHash( $old, $new )
+
+ Make $old another name of the global variable $new
+
+ The globs are aliased, not only the hashes in them: `local` and the assignment
+ of a reference put another hash in the glob, and both names must see it.
+ Values that were set under the old name stay, unless the new name has them too.
+
+ Param string $old Variable of main::, without its sigil
+ Param string $new Variable of main::, without its sigil
+ Return void
+
+=cut
+
+sub _joinHash
+{
+    my ( $old, $new ) = map { "main::$_" } @_;
+
+    no strict 'refs';
+    no warnings 'once';
+    for my $key ( keys %{$old} ) {
+        ${$new}{$key} = ${$old}{$key} unless exists ${$new}{$key};
+    }
+    *{$old} = *{$new};
+}
+
 =back
 
 =cut
@@ -433,8 +459,8 @@ BEGIN {
 
     _join( 'main::iMSCP::', 'main::ServerPlane::' ) if exists $main::{'iMSCP::'};
     *{'main::iMSCP::'} = *{'main::ServerPlane::'};
-    *{'main::imscpConfig'} = \%{'main::serverplaneConfig'};
-    *{'main::imscpOldConfig'} = \%{'main::serverplaneOldConfig'};
+    _joinHash( 'imscpConfig', 'serverplaneConfig' );
+    _joinHash( 'imscpOldConfig', 'serverplaneOldConfig' );
 }
 
 1;
