@@ -4,7 +4,7 @@
 #
 # Runs unprivileged from the repository root:
 #
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+#   test/run.sh unit test/perl/unit/iMSCP-PhpFpm-Instance.t
 #
 # Every root the module writes under is pointed at a temporary directory, and
 # iMSCP::Service is replaced by a recorder.

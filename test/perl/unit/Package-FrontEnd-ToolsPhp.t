@@ -3,7 +3,7 @@
 # Package::FrontEnd::ToolsPhp: builds the tools' PHP-FPM instances and pools
 # from what each tool declared during setup.
 #
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+#   test/run.sh unit test/perl/unit/Package-FrontEnd-ToolsPhp.t
 #
 # Real iMSCP::PhpFpm::Instance, every root in a temp dir, service recorded,
 # chown and dpkg-query stubbed.
@@ -43,7 +43,7 @@ use iMSCP::PhpFpm::Instance;
     sub isRunning { $_[0]{running}{ $_[1] } ? 1 : 0 }
 }
 
-my $repo = "$FindBin::Bin/../..";
+my $repo = "$FindBin::Bin/../../..";
 sub slurp { local ( @ARGV, $/ ) = @_; <> }
 sub spew { open my $fh, '>', $_[0] or die "$_[0]: $!"; print {$fh} $_[1]; close $fh }
 

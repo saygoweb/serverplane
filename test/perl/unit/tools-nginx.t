@@ -2,7 +2,7 @@
 
 # Each in-tree tool passes PHP to its own pool, and declares its PHP version.
 #
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+#   test/run.sh unit test/perl/unit/tools-nginx.t
 
 use strict;
 use warnings;
@@ -10,7 +10,7 @@ use FindBin;
 use Test::More;
 use iMSCP::TemplateParser 'process';
 
-my $pkgs = "$FindBin::Bin/../../gui/composer-packages";
+my $pkgs = "$FindBin::Bin/../../../gui/composer-packages";
 sub slurp { local ( @ARGV, $/ ) = @_; <> }
 
 for my $case (

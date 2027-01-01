@@ -3,7 +3,7 @@
 # The FrontEnd templates the tool PHP pools are built from, and the nginx
 # fastcgi split.
 #
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+#   test/run.sh unit test/perl/unit/Package-FrontEnd-templates.t
 
 use strict;
 use warnings;
@@ -11,7 +11,7 @@ use FindBin;
 use Test::More;
 use iMSCP::TemplateParser 'process';
 
-my $dir = "$FindBin::Bin/../../configs/debian/default/frontend";
+my $dir = "$FindBin::Bin/../../../configs/debian/default/frontend";
 sub slurp { local ( @ARGV, $/ ) = @_; <> }
 
 subtest 'imscp_fastcgi.conf = params + the panel upstream' => sub {
@@ -80,7 +80,7 @@ subtest 'install.xml ships the new templates' => sub {
 };
 
 subtest 'tmpfiles creates /run/imscp/tools' => sub {
-    like slurp( "$FindBin::Bin/../../configs/debian/default/systemd/imscp_panel.conf" ),
+    like slurp( "$FindBin::Bin/../../../configs/debian/default/systemd/imscp_panel.conf" ),
         qr{^\s*d\s+/run/imscp/tools\s+0755\s+root\s+root\s}m;
 };
 

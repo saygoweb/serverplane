@@ -3,7 +3,7 @@
 # Package::FrontEnd::dpkgPostInvokeTasks runs the tools step even when the
 # panel step fails.
 #
-#   prove -Iengine/PerlLib -Iengine/PerlVendor test/perl
+#   test/run.sh unit test/perl/unit/Package-FrontEnd-dpkgPostInvoke.t
 #
 # Package::FrontEnd needs modules a test host may lack, so the sub's source is
 # taken from the file and compiled into a stub package.
@@ -13,7 +13,7 @@ use warnings;
 use FindBin;
 use Test::More;
 
-my $file = "$FindBin::Bin/../../engine/PerlLib/Package/FrontEnd.pm";
+my $file = "$FindBin::Bin/../../../engine/PerlLib/Package/FrontEnd.pm";
 my $source = do { local ( @ARGV, $/ ) = $file; <> };
 my ( $sub ) = $source =~ /^(sub dpkgPostInvokeTasks\n\{\n.*?^\})/ms
     or BAIL_OUT( "no dpkgPostInvokeTasks in $file" );
