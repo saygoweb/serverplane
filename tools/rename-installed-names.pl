@@ -27,10 +27,10 @@ chdir $root or die "$root: $!\n";
 my $changes = 0;
 
 my $SCOPE = qr{
-    ^(?:autoinstaller|configs|contrib|daemon|engine|gui|i18n|test/perl|test/php)/
+    ^(?:\.github|autoinstaller|configs|contrib|daemon|docker|engine|gui|i18n|test/(?:ci|perl|php))/
     | ^docs/(?:Debian|Devuan|Ubuntu)/
     | ^docs/(?:preseed\.pl|[^/]+\.conf)$
-    | ^test/panel-sweep\.sh$
+    | ^test/(?:panel-sweep|run)\.sh$
     | ^(?:(?:imscp|serverplane)-autoinstall|README\.md|\.gitignore)$
 }x;
 
@@ -52,6 +52,8 @@ my $SKIP = qr{
     | ^test/perl/unit/(?:installed-names|brand-strings|autoinstaller-Functions-obsolete)\.t$
     | ^test/perl/unit/(?:ServerPlane-InstalledNames|ServerPlane-Service-oldNames|old-(?:settings|markers))\.t$
     | ^test/php/(?:DatabaseUpdate|OldSettings)Test\.php$
+    | ^test/perl/unit/leftovers\.t$
+    | ^test/ci/(?:brand(?:-i18n|-pages)?|composer-names|dev-server-old-stack|image-layout)\.t$
     | \.(?:png|ico|gif|jpg|svg|woff2|ttf|sfd|phar|mo|po|pot|patch)$
 }x;
 
@@ -79,6 +81,7 @@ my $KEEP = qr{
     | (?<![\w/.-])i-MSCP/[\w-]+
     | i-mscp-3rd-party
     | saygoweb/imscp[\w-]*
+    | \bimscp-(?:apache-cache|dns-external|graphql|letsencrypt|mcp|php-version|postfix-auth)\b # plugins
     | /github/official/imscp-\w+
     | \[i-MSCP\.\w+\]                           # Transifex resource
 
@@ -125,7 +128,7 @@ sub files
     # A link stands in for a renamed file, and so does a small file that says so
     grep {
         $_ =~ $SCOPE && $_ !~ $OLD_NAMES && !-l $_ && -f _
-            && slurp( $_ ) !~ /\A(?:<\?php\n)?(?:#|\/\/) Old name of /
+            && slurp( $_ ) !~ /\A(?:<\?php\n|#![^\n]*\n)?(?:#|\/\/) Old name of /
     } @files;
 }
 

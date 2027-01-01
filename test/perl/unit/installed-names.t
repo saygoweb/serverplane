@@ -116,6 +116,19 @@ EOT
     'CHANGELOG'                                          => [ "Fixed: imscp_panel\n" ],
     'docs/Changelog-1.4.x'                               => [ "Fixed: imscp_panel\n" ],
 
+    # Renamed: the Docker tooling and CI. Kept there: the plugins' repositories
+    'docker/ci/some.sh'                                  => [
+        "SCRIPTS=/usr/local/lib/imscp-docker\nCONTAINER=imscp-ci-x # IMSCP_X: old name\ntest .. imscp-php-version\n", undef,
+        "SCRIPTS=/usr/local/lib/serverplane-docker\nCONTAINER=imscp-ci-x # IMSCP_X: old name\ntest .. imscp-php-version\n"
+    ],
+    '.github/workflows/some.yml'                         => [
+        "- imscp-autoinstall\n# ghcr.io/saygoweb/imscp-ci\n", undef,
+        "- serverplane-autoinstall\n# ghcr.io/saygoweb/imscp-ci\n"
+    ],
+    'test/run.sh'                                        => [
+        "MARKER=/etc/imscp/ci-image\n", undef, "MARKER=/etc/serverplane/ci-image\n"
+    ],
+
     # Kept: packages, links and repositories
     'engine/PerlLib/Package/Webmail.pm'                  => [ <<'EOT' ],
 $composer->require( 'imscp/roundcube' ); 'imscp/rainloop'
@@ -166,7 +179,7 @@ EOT
     'gui/src/Update/DatabaseUpdate.php'                  => [ "WHERE name = 'PORT_IMSCP_DAEMON'\n" ],
 
     # Kept: not this script's to change
-    'docker/imscp'                                       => [ "/etc/imscp\n" ],
+    'docker/imscp'                                       => [ "#!/bin/sh\n# Old name of docker/serverplane\n/etc/imscp\n" ],
     'docs/superpowers/plan.md'                           => [ "/etc/imscp\n" ],
     'test/ci/brand.t'                                    => [ "/etc/imscp\n" ]
 );
