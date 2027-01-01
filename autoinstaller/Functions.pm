@@ -77,13 +77,11 @@ sub isOldServer
     # A ServerPlane server, whatever links serverplane-migrate left under the old names
     return FALSE if -e "$root/etc/serverplane/serverplane.conf";
 
-    # The directory becomes a link when serverplane-migrate has moved it
-    my $moved = -l "$root/etc/imscp"; # old name
-
-    for ( qw/ imscp.conf imscpOld.conf / ) { # old name
-        return TRUE if !$moved && -f "$root/etc/imscp/$_"; # old name
-        # Moved, but not yet converted. A link here is a name left behind.
-        return TRUE if !-l "$root/etc/serverplane/$_" && -f "$root/etc/serverplane/$_";
+    # The new directory has them when serverplane-migrate has moved it, but not yet converted them
+    for my $dir ( qw/ imscp serverplane / ) { # old name
+        for ( qw/ imscp.conf imscpOld.conf / ) { # old name
+            return TRUE if -f "$root/etc/$dir/$_";
+        }
     }
 
     FALSE;

@@ -63,8 +63,14 @@ ok isOld( "/etc/serverplane/$CONF" => $conf, $OLD_ETC => '-> serverplane' ),
     'a migration that has not yet converted the configuration';
 ok isOld( "/etc/serverplane/$BACKUP" => $conf, $OLD_ETC => '-> serverplane' ),
     'the same, of an interrupted installation';
-ok !isOld( "/etc/serverplane/$CONF" => '-> serverplane.conf', $OLD_ETC => '-> serverplane' ),
-    'a dangling old name in /etc/serverplane';
+ok !isOld(
+    "/etc/serverplane/$CONF"   => '-> serverplane.conf',
+    "/etc/serverplane/$BACKUP" => '-> serverplane.conf',
+    $OLD_ETC                   => '-> serverplane'
+), 'the links of a migrated server, dangling without serverplane.conf';
+# Relative, to stay under the temporary directory
+ok isOld( $OLD_ETC => '-> ../srv/imscp-conf', "/srv/imscp-conf/$CONF" => $conf ), # old name
+    "an old server whose directory is the administrator's own link";
 ok !isOld( "$OLD_ETC/$CONF" => '-> gone.conf' ), 'a dangling configuration file';
 ok !isOld( $OLD_ETC => '-> serverplane' ), 'a dangling link for the old directory';
 ok isOld( "$OLD_ETC/$CONF" => $conf, '/etc/serverplane/serverplane.conf' => '-> gone.conf' ),
