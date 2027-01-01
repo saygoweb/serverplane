@@ -32,15 +32,15 @@ expose.
 
 ## How the development tree is wired up
 
-This checkout is bind-mounted at `/var/www/imscp-git`, and the installer is run
+This checkout is bind-mounted at `/var/www/serverplane-git`, and the installer is run
 straight out of it — so what gets installed is exactly what you have committed
 and uncommitted. Afterwards `docker/serverplane link` (which `up` runs for you)
 replaces the installed code with symlinks back to it:
 
 ```
-/var/www/imscp/engine             -> /var/www/imscp-git/engine
-/var/www/imscp/gui                -> /var/www/imscp-git/gui
-/var/www/imscp/gui/plugins/<Name> -> /var/www/imscp-plugins/<checkout>
+/var/www/serverplane/engine             -> /var/www/serverplane-git/engine
+/var/www/serverplane/gui                -> /var/www/serverplane-git/gui
+/var/www/serverplane/gui/plugins/<Name> -> /var/www/serverplane-plugins/<checkout>
 ```
 
 Editing `gui/` on the host changes what the panel serves on the next request.
@@ -60,7 +60,7 @@ include __DIR__ . '/../vendor/autoload.php';
 
 and PHP's `__DIR__` is always the *resolved* path. Link only the source
 directories and leave `vendor/` in the installation, and `__DIR__` becomes
-`/var/www/imscp-git/gui/include`, so the panel looks for the autoloader inside
+`/var/www/serverplane-git/gui/include`, so the panel looks for the autoloader inside
 the checkout and dies with `Class 'ServerPlane\Application' not found`. Source and
 generated content have to sit in the same tree, because the code reaches from
 one to the other by relative path — which is also why `gui/` is one link rather
@@ -78,9 +78,9 @@ editor and still `git clean` the tree.
 ### open_basedir
 
 The panel's PHP-FPM pool pins `open_basedir` to the installed tree, and PHP
-tests resolved paths, so `link` adds `/var/www/imscp-git/` and
-`/var/www/imscp-plugins/` to it in `/usr/local/etc/imscp_panel/php-fpm.conf` and
-restarts `imscp_panel`. If you reconfigure the frontend by hand and the panel
+tests resolved paths, so `link` adds `/var/www/serverplane-git/` and
+`/var/www/serverplane-plugins/` to it in `/usr/local/etc/serverplane_panel/php-fpm.conf` and
+restarts `serverplane_panel`. If you reconfigure the frontend by hand and the panel
 starts throwing `open_basedir restriction in effect`, run `docker/serverplane link`
 again.
 
@@ -91,8 +91,8 @@ without `follow` and uses `lchown`, so a recursive permission fix retags the
 symlink and stops there.
 
 One thing does write into the checkout as root, by design: the installer builds
-the daemon in place (`make clean imscp_daemon` in `daemon/`), so `daemon/*.o`
-and `daemon/imscp_daemon` come back owned by root. They are gitignored, but a
+the daemon in place (`make clean serverplane_daemon` in `daemon/`), so `daemon/*.o`
+and `daemon/serverplane_daemon` come back owned by root. They are gitignored, but a
 `make clean` run from the host will fail on them. `docker/serverplane perms` hands the
 whole checkout back to you, and is the answer whenever anything else gets
 through too.
@@ -101,7 +101,7 @@ through too.
 
 Plugins are developed in sibling checkouts. The directory holding them — by
 default the one this repository sits in — is mounted whole at
-`/var/www/imscp-plugins`. Which of those checkouts are actually plugins is a
+`/var/www/serverplane-plugins`. Which of those checkouts are actually plugins is a
 separate question, answered in `docker/.env`:
 
 ```shell
@@ -110,13 +110,13 @@ SERVERPLANE_PLUGINS="imscp-php-version imscp-letsencrypt"
 
 Each named checkout is linked into `gui/plugins/<Name>`, where `<Name>` is the
 name the plugin gives itself in its `makefile.json` — so `../imscp-php-version`
-arrives as `/var/www/imscp/gui/plugins/SGW_PhpVersion`, which is what the panel
+arrives as `/var/www/serverplane/gui/plugins/SGW_PhpVersion`, which is what the panel
 expects. `docker/serverplane plugins` shows what will be linked, and
 `docker/serverplane link` applies a change to the list.
 
 Those links land in `gui/plugins/` inside your checkout, since `gui/` *is* the
 checkout; `.gitignore` covers them. The plugin sources stay outside it, under
-`/var/www/imscp-plugins`, so each remains its own repository.
+`/var/www/serverplane-plugins`, so each remains its own repository.
 
 The split between one fixed mount and a list resolved at link time is what makes
 that last sentence true. A bind mount per plugin would put the list into the
@@ -146,14 +146,18 @@ plugins get by default.
   requests (as `:pr-<number>`), then pushes the result.
 - `docker/ci/upgrade-test.sh [<image>] [<installer option>...]` upgrades a server
   of the published image to this checkout, in place, and checks that it still
-  works. `ci-image.yml` runs it before it pushes an image.
+  works. `ci-image.yml` runs it before it pushes an image. Given an image from
+  before the rename, which has to be migrated instead, it checks that the
+  installer refuses to run and changes nothing.
+- `docker/ci/engine-test.sh [--image <ref>]` runs the engine's integration tests
+  on an image with the new names.
 - `docker/ci/prune-images.sh` keeps the registry from growing without end:
   after every build it deletes untagged versions, `pr-<n>` images of closed
   pull requests and all but the newest three `<suite>-<sha>` per suite; the
   moving `<suite>` tags are never touched. A closing pull request's `pr-<n>`
   goes at once. Try it with `--dry-run`, or run `CI image` by hand with the dry-run box ticked.
 - `docker/ci/plugin-test.sh` boots that image with a directory of plugin
-  checkouts mounted at `/var/www/imscp-plugins`, attaches one plugin with
+  checkouts mounted at `/var/www/serverplane-plugins`, attaches one plugin with
   `docker/scripts/ci-attach-plugin.sh` (link, install and enable through the
   panel's plugin manager, fail unless it ends up enabled), and runs the
   plugin's test command in its directory.
@@ -167,12 +171,17 @@ plugins get by default.
         test: cd test/backend && perl all.t
   ```
 
+The scripts ask an image which names it was installed with, and use those, so
+plugins can be tested on images from before the rename too. In a newer image
+the old paths `/var/www/imscp-plugins` and `/usr/local/lib/imscp-docker` are <!-- old name -->
+links to the new ones, for the workflows that name them.
+
 Reproduce a plugin's CI run locally from this checkout, against the published
 image or one you built:
 
 ```shell
-docker/ci/build-image.sh imscp-ci:local       # optional, 20-40 minutes
-docker/ci/plugin-test.sh --image imscp-ci:local .. imscp-php-version -- 'cd test/backend && perl all.t'
+docker/ci/build-image.sh serverplane-ci:local       # optional, 20-40 minutes
+docker/ci/plugin-test.sh --image serverplane-ci:local .. imscp-php-version -- 'cd test/backend && perl all.t'
 ```
 
 Add `--keep` to leave the container running for a look inside.
@@ -185,17 +194,17 @@ Add `--keep` to leave the container running for a look inside.
 | `docker/serverplane up --recreate` | start over from a clean container (discards the installation) |
 | `docker/serverplane stop` / `start` | stop and start, keeping the installation |
 | `docker/serverplane destroy` | throw the whole server away |
-| `docker/serverplane shell` | root shell, in `/var/www/imscp-git` |
+| `docker/serverplane shell` | root shell, in `/var/www/serverplane-git` |
 | `docker/serverplane logs panel` | follow the panel log |
-| `docker/serverplane logs install` | follow `imscp-autoinstall.log` |
-| `docker/serverplane journal -u imscp_daemon` | journalctl inside the container |
+| `docker/serverplane logs install` | follow `serverplane-autoinstall.log` |
+| `docker/serverplane journal -u serverplane_daemon` | journalctl inside the container |
 | `docker/serverplane services` | what is running |
 | `docker/serverplane mysql` | mysql client as root |
-| `docker/serverplane reconfigure` | `imscp-reconfigure`, unlinking and relinking around it |
+| `docker/serverplane reconfigure` | `serverplane-reconfigure`, unlinking and relinking around it |
 
 Editing `gui/` on the host takes effect on the next request. Editing `engine/`
 takes effect on the next backend run; `docker/serverplane exec systemctl restart
-imscp_daemon` if you want it sooner.
+serverplane_daemon` if you want it sooner.
 
 After changing anything the installer generates — a template under `configs/`,
 an `install.xml`, the package lists — you need a real install rather than a
@@ -209,7 +218,7 @@ machine. Everything else that can go in that file is listed, commented, in
 server's host name, the panel credentials, the plugin list, and the install-time
 choices passed through to `preseed.pl`.
 
-The variables were named `IMSCP_*`, and the command `docker/imscp`, before the
+The variables were named `IMSCP_*`, and the command `docker/imscp`, before the <!-- old name -->
 rename to ServerPlane. Both still work until ServerPlane 2.0.0, and a new name
 wins over its old one. An existing `docker/.env` needs no change:
 `docker/serverplane` translates the old names, and `docker-compose.yml` accepts
@@ -224,6 +233,18 @@ self-signed certificate on `localhost:8880` only adds a click-through; and the
 optional package sets (AWStats, webmail, rootkit scanners) default to off
 because they add minutes to an install you will re-run. The header of the file
 explains each choice.
+
+## A development server from before the rename
+
+Up to version 1.6 the paths, services and settings in the container had i-MSCP's <!-- old name -->
+names. Such a server cannot be upgraded in place, and a new container would take
+its place, so `docker/serverplane` stops when it finds one that belongs to this
+checkout, whether it runs or not. It names the server and prints the commands that
+replace it, but runs none of them itself. Until you do, run
+`docker/serverplane` from a checkout of the old version to go on using it.
+
+A `docker/.env` from that time still works for the new server. If it sets the
+project or host name, the new server keeps those.
 
 ## Ports
 
@@ -285,5 +306,6 @@ does it, and reinstalls from scratch. The plugin list is the exception: it is
 applied by `docker/serverplane link` and needs no recreation.
 
 **Several checkouts at once.** Each gets its own container, named after its
-directory, as long as each has run `docker/serverplane init` so their host ports do
+directory (`serverplane-<directory>`, or just `serverplane` for a directory of that
+name), as long as each has run `docker/serverplane init` so their host ports do
 not collide.

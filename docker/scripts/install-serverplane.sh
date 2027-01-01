@@ -1,9 +1,9 @@
 #!/bin/sh
-# Install i-MSCP inside the running container, from the mounted checkout.
+# Install ServerPlane inside the running container, from the mounted checkout.
 #
 # How this differs from an installation on a server:
 #
-#   * The installer is run from /var/www/imscp-git (the bind mount) rather than
+#   * The installer is run from /var/www/serverplane-git (the bind mount) rather than
 #     from a copy, so it installs exactly the tree you are editing.
 #   * The preseed file is docker/preseed.pl in that checkout, which reads its
 #     values from the environment rather than needing to be edited.
@@ -18,7 +18,7 @@ set -eu
 
 . "$(dirname "$0")/env-names.sh"
 
-GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/serverplane-git}"
 PRESEED="${SERVERPLANE_PRESEED:-$GIT_ROOT/docker/preseed.pl}"
 HERE="$(dirname "$0")"
 
@@ -29,7 +29,7 @@ log() { printf '\n\033[36m==>\033[0m %s\n' "$*"; }
 die() { printf '\ninstall-serverplane: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "must run as root"
-[ -f "$GIT_ROOT/imscp-autoinstall" ] || die "$GIT_ROOT does not look like an i-MSCP checkout"
+[ -f "$GIT_ROOT/serverplane-autoinstall" ] || die "$GIT_ROOT does not look like a ServerPlane checkout"
 [ -f "$PRESEED" ] || die "preseed file $PRESEED not found"
 
 log "waiting for systemd to finish booting"
@@ -51,17 +51,17 @@ apt-get --assume-yes install ca-certificates perl
 dpkg --configure -a
 
 # Not a fresh install: take the links down so the installer only ever sees real
-# directories under /var/www/imscp.
-if [ -f /etc/imscp/imscp.conf ]; then
+# directories under /var/www/serverplane.
+if [ -f /etc/serverplane/serverplane.conf ]; then
     log "removing development links before reinstalling"
     sh "$HERE/unlink-dev-tree.sh"
 fi
 
-log "running the i-MSCP installer"
+log "running the ServerPlane installer"
 # --noprompt with --preseed is what makes this unattended; --debug --verbose
 # make the transcript worth keeping when something fails halfway through.
 cd "$GIT_ROOT"
-perl ./imscp-autoinstall --debug --verbose --noprompt --preseed "$PRESEED" "$@"
+perl ./serverplane-autoinstall --debug --verbose --noprompt --preseed "$PRESEED" "$@"
 
 # A CI image wants the opposite: a self-contained installation that can be
 # committed and run with no checkout behind it, so it skips the link. See
@@ -73,4 +73,4 @@ else
     sh "$HERE/link-dev-tree.sh"
 fi
 
-log "i-MSCP installed"
+log "ServerPlane installed"

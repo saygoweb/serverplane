@@ -7,7 +7,7 @@
  * ServerPlane\Plugin\PluginManager methods the page calls, and a plugin ends up in
  * exactly the state the page would have left it in.
  *
- * Run as the panel user (it alone may read /etc/imscp/imscp.conf and write the
+ * Run as the panel user (it alone may read /etc/serverplane/serverplane.conf and write the
  * panel's cache), under the PHP the panel itself runs:
  *
  *   sudo -u vu2000 php7.4 plugin-ctl.php sync
@@ -22,7 +22,7 @@ if (PHP_SAPI !== 'cli') {
     exit("This script must be run from the command line.\n");
 }
 
-require_once '/var/www/imscp/gui/include/serverplane-lib.php';
+require_once '/var/www/serverplane/gui/include/serverplane-lib.php';
 
 use ServerPlane\Registry;
 

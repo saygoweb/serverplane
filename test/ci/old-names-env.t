@@ -32,7 +32,7 @@ for my $shell ( qw/ sh bash / ) {
         '', "$shell: also when it is empty" );
     is( value( $shell, 'SERVERPLANE_PLUGINS', IMSCP_PLUGINS => q{a b $(id) "c" 'd'} ),
         q{a b $(id) "c" 'd'}, "$shell: a value is never evaluated" );
-    is( value( $shell, 'SERVERPLANE_CONF', IMSCP_CONF => '/etc/x' ), 'unset', "$shell: IMSCP_CONF is left alone" );
+    is( value( $shell, 'SERVERPLANE_CONF', IMSCP_CONF => '/etc/x' ), '/etc/x', "$shell: and that of the configuration file" );
     is( value( $shell, 'SERVERPLANE_DOMAIN' ), 'unset', "$shell: nothing set, nothing made up" );
 }
 

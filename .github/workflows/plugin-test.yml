@@ -1,6 +1,6 @@
 name: Plugin test
 
-# Reusable: runs an i-MSCP plugin's tests on an installed server, booted from
+# Reusable: runs a ServerPlane plugin's tests on an installed server, booted from
 # the CI image ci-image.yml publishes. A plugin calls it with
 #
 #   jobs:
@@ -9,7 +9,8 @@ name: Plugin test
 #       with:
 #         test: cd test/backend && perl all.t
 #
-# The plugin checkout is mounted at /var/www/imscp-plugins/<repository name>,
+# The plugin checkout is mounted at /var/www/serverplane-plugins/<repository name>,
+# also reachable as /var/www/imscp-plugins/<repository name>, # old name
 # linked into the panel, installed and enabled (unless install is false), and
 # then `test` runs as root from its directory. docker/ci/plugin-test.sh is the
 # whole of it, and reproduces a job locally.
@@ -60,7 +61,7 @@ jobs:
         with:
           repository: saygoweb/serverplane
           ref: ${{ inputs.serverplane-ref || inputs.imscp-ref }} # imscp-ref: old name
-          path: imscp
+          path: serverplane
           sparse-checkout: docker/ci
 
       - name: Composer cache
@@ -93,5 +94,5 @@ jobs:
           args=()
           [ -n "$SETUP" ] && args+=(--setup "$SETUP")
           [ "$INSTALL" = true ] || args+=(--no-install)
-          imscp/docker/ci/plugin-test.sh "${args[@]}" \
+          serverplane/docker/ci/plugin-test.sh "${args[@]}" \
               plugins "${{ github.event.repository.name }}" -- "$TEST"

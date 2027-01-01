@@ -64,10 +64,10 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'this host is a CI image', 2 if -e '/etc/imscp/ci-image';
+    skip 'this host is a CI image', 2 if -e '/etc/serverplane/ci-image';
     $out = `sh '$run' integration 2>&1`;
     is( $? >> 8, 2, 'integration refuses to run off the CI image' );
-    like( $out, qr{/etc/imscp/ci-image}, 'and names the marker it looked for' );
+    like( $out, qr{/etc/serverplane/ci-image}, 'and names the marker it looked for' );
 }
 
 # `all` passes its arguments to the unit run. A unit failure ends it with 1;
@@ -77,7 +77,7 @@ is( $? >> 8, 1, 'all exits 1 when the unit run fails' );
 unlike( $out, qr/ci-image/, 'and does not go on to integration' );
 
 SKIP: {
-    skip 'this host is a CI image', 2 if -e '/etc/imscp/ci-image';
+    skip 'this host is a CI image', 2 if -e '/etc/serverplane/ci-image';
     $out = `sh '$run' all '$dir/pass.t' 2>&1`;
     is( $? >> 8, 2, 'all exits 2 when integration refuses after a passing unit run' );
     like( $out, qr/pass\.t/, 'having run the unit file it was given' );

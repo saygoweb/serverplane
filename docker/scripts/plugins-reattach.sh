@@ -10,13 +10,13 @@ set -eu
 
 . "$(dirname "$0")/env-names.sh"
 
-IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
-STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
+SERVERPLANE_CONF="${SERVERPLANE_CONF:-/etc/serverplane/serverplane.conf}"
+STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/serverplane-docker-plugins.sql}"
 
 log() { printf '\033[36m==>\033[0m plugins-reattach: %s\n' "$*"; }
 
 conf_get() {
-    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$IMSCP_CONF" | head -n 1
+    sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SERVERPLANE_CONF" | head -n 1
 }
 
 if [ ! -f "$STATE_FILE" ]; then
@@ -24,8 +24,8 @@ if [ ! -f "$STATE_FILE" ]; then
     exit 0
 fi
 
-if [ ! -f "$IMSCP_CONF" ]; then
-    log "i-MSCP is not installed; leaving $STATE_FILE in place"
+if [ ! -f "$SERVERPLANE_CONF" ]; then
+    log "ServerPlane is not installed; leaving $STATE_FILE in place"
     exit 0
 fi
 

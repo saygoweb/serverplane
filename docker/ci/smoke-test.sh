@@ -11,7 +11,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 [ "$#" -eq 1 ] || die "usage: smoke-test.sh <image:tag>"
-CONTAINER="imscp-ci-smoke-$$"
+CONTAINER="serverplane-ci-smoke-$$"
 
 cleanup() {
     rc=$?

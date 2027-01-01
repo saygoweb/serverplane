@@ -11,7 +11,13 @@ name: Test
 #   integration  same-repo pull requests that change the integration tests, their
 #                kit or their runner, and that ci-image.yml does not already
 #                cover: the published image, booted, with the checkout's engine
-#                linked in. A change that ci-image.yml's paths match gets its
+#                linked in. While that image is from before the rename to
+#                ServerPlane, its installation has other paths, settings and
+#                services than this engine, so the job builds an image from the
+#                checkout and tests that instead. The job asks the image which
+#                it is, so this ends by itself with the first release that has
+#                the new names, and it does not matter what the pull request's
+#                base branch is. A change that ci-image.yml's paths match gets its
 #                integration tests there instead, on the image built from it.
 #                Fork pull requests get the unit tests only.
 
@@ -100,7 +106,7 @@ jobs:
           files="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
           printf '%s\n' "$files"
           # The pull_request paths: of ci-image.yml. The two lists must agree.
-          image='^(autoinstaller|configs|docker|engine|gui)/|^imscp-autoinstall$|^\.github/workflows/ci-image\.yml$'
+          image='^(autoinstaller|configs|docker|engine|gui)/|^serverplane-autoinstall$|^\.github/workflows/ci-image\.yml$'
           relevant='^(test/perl/(integration|lib)/|test/run\.sh$|docker/ci/engine-test\.sh$|\.github/workflows/test\.yml$)'
           if printf '%s\n' "$files" | grep -qE "$relevant" \
               && ! printf '%s\n' "$files" | grep -qE "$image"
@@ -117,7 +123,8 @@ jobs:
       needs.changes.outputs.integration == 'true'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Enough to build an image, see the top of this file
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v7
@@ -129,7 +136,23 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the CI image
-        run: docker pull "$SERVERPLANE_CI_IMAGE"
+        id: image
+        run: |
+          docker pull "$SERVERPLANE_CI_IMAGE"
+          . docker/ci/lib.sh
+          ci_layout "$SERVERPLANE_CI_IMAGE"
+          echo "name=$CI_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build an image from the checkout
+        if: steps.image.outputs.name != 'serverplane'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker/ci/build-image.sh serverplane-ci:checkout
+
+      - name: Integration tests, on that image
+        if: steps.image.outputs.name != 'serverplane'
+        run: docker/ci/engine-test.sh --image serverplane-ci:checkout
 
       - name: Integration tests
+        if: steps.image.outputs.name == 'serverplane'
         run: docker/ci/engine-test.sh --image "$SERVERPLANE_CI_IMAGE" --link

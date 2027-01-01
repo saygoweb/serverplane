@@ -37,11 +37,11 @@ case "$*" in
     inspect*) echo true ;;
     *is-system-running*) echo running ;;
     *autoload_psr4*)
-        while [ "$1" != imscp ]; do shift; done # old name
+        while [ "$1" != serverplane ]; do shift; done
         shift
         for arg; do
             shift
-            set -- "$@" "$(printf '%s' "$arg" | sed "s#/var/www/imscp/gui#$FAKE_DIR/server/gui#g")"
+            set -- "$@" "$(printf '%s' "$arg" | sed "s#/var/www/serverplane/gui#$FAKE_DIR/server/gui#g")"
         done
         exec "$@" ;;
     *'install-'*) exit "${FAKE_INSTALL:-0}" ;;

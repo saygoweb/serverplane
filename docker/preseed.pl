@@ -41,7 +41,7 @@ sub env
 
     # Services listen on every interface: the container IP is Docker's to choose.
     BASE_SERVER_IP                      => '0.0.0.0',
-    ADMIN_PASSWORD                      => env( 'SERVERPLANE_ADMIN_PASSWORD', 'imscp1234' ),
+    ADMIN_PASSWORD                      => env( 'SERVERPLANE_ADMIN_PASSWORD', 'serverplane1234' ),
     DEFAULT_ADMIN_ADDRESS               => env( 'SERVERPLANE_ADMIN_EMAIL', 'admin@example.com' ),
 
     # A fresh MariaDB installed by the installer itself, with unix_socket
@@ -54,7 +54,7 @@ sub env
     ###
 
     # Set from the container's hostname/domainname (docker-compose.yml).
-    SERVER_HOSTNAME                     => env( 'SERVERPLANE_HOSTNAME', 'imscp.docker.local' ),
+    SERVER_HOSTNAME                     => env( 'SERVERPLANE_HOSTNAME', 'serverplane.docker.local' ),
 
     # Left blank on purpose, which makes the installer look the WAN IP up
     # (ipinfo.io, then api.ipify.org).
@@ -76,7 +76,7 @@ sub env
     ###
 
     # Nothing here is worth keeping, and the backup cron jobs only add noise.
-    BACKUP_IMSCP                        => 'no',
+    BACKUP_SERVERPLANE                  => 'no',
     BACKUP_DOMAINS                      => 'no',
 
     ###
@@ -86,10 +86,10 @@ sub env
     SQL_SERVER                          => '',
     DATABASE_HOST                       => 'localhost',
     DATABASE_PORT                       => '3306',
-    DATABASE_USER                       => 'imscp_user',
-    DATABASE_PASSWORD                   => env( 'SERVERPLANE_DATABASE_PASSWORD', 'imscp1234' ),
+    DATABASE_USER                       => 'serverplane_user',
+    DATABASE_PASSWORD                   => env( 'SERVERPLANE_DATABASE_PASSWORD', 'serverplane1234' ),
     DATABASE_USER_HOST                  => 'localhost',
-    DATABASE_NAME                       => 'imscp',
+    DATABASE_NAME                       => 'serverplane',
     MYSQL_PREFIX                        => 'none',
 
     ###

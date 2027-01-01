@@ -11,7 +11,7 @@
 # there. See test/perl/README.md.
 #
 # Environment:
-#   SERVERPLANE_ENGINE_DIR  the installed engine, default /var/www/imscp/engine
+#   SERVERPLANE_ENGINE_DIR  the installed engine, default /var/www/serverplane/engine
 #   COVER_DIR               where --cover writes, default ./cover_db
 #   PROVE_ARGS              extra prove options, e.g. "--formatter TAP::Formatter::JUnit"
 #
@@ -31,7 +31,7 @@ case "${COVER_DIR:-}" in
     *) COVER_DIR=$CALLER/$COVER_DIR ;;
 esac
 
-MARKER=/etc/imscp/ci-image
+MARKER=/etc/serverplane/ci-image
 
 usage() {
     { echo 'usage:'; sed -n '4,7p' "$SELF" | sed 's/^# /  /'; } >&2
@@ -74,7 +74,7 @@ integration() {
     fi
     [ "$(id -u)" -eq 0 ] || { echo "$SELF: the integration tests must run as root" >&2; return 2; }
 
-    engine="${SERVERPLANE_ENGINE_DIR:-${IMSCP_ENGINE_DIR:-/var/www/imscp/engine}}" # IMSCP_: old name
+    engine="${SERVERPLANE_ENGINE_DIR:-${IMSCP_ENGINE_DIR:-/var/www/serverplane/engine}}" # IMSCP_: old name
     [ $# -gt 0 ] || set -- test/perl/integration
     # One at a time: each engine run processes every pending row on the server.
     # shellcheck disable=SC2086
