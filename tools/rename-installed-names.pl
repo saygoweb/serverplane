@@ -31,7 +31,7 @@ my $SCOPE = qr{
     | ^docs/(?:Debian|Devuan|Ubuntu)/
     | ^docs/(?:preseed\.pl|[^/]+\.conf)$
     | ^test/(?:panel-sweep|run)\.sh$
-    | ^(?:(?:imscp|serverplane)-autoinstall|README\.md|\.gitignore)$
+    | ^(?:(?:imscp|serverplane)-autoinstall|serverplane-migrate|README\.md|\.gitignore)$
 }x;
 
 # Files of the old code names, which tools/rename-code-names.pl looks after
@@ -50,7 +50,7 @@ my $SKIP = qr{
     | ^autoinstaller/skel-checksums\.
     | ^gui/src/Update/DatabaseUpdate\.php$
     | ^test/perl/unit/(?:installed-names|brand-strings|autoinstaller-Functions-obsolete)\.t$
-    | ^test/perl/unit/(?:ServerPlane-InstalledNames|ServerPlane-Service-oldNames|old-(?:settings|markers))\.t$
+    | ^test/perl/unit/(?:ServerPlane-(?:InstalledNames|Migration[\w-]*|Service-oldNames)|old-(?:settings|markers))\.t$
     | ^test/php/(?:DatabaseUpdate|OldSettings)Test\.php$
     | ^test/perl/unit/leftovers\.t$
     | ^test/ci/(?:brand(?:-i18n|-pages)?|composer-names|dev-server-old-stack|image-layout)\.t$
