@@ -132,21 +132,26 @@ class BcAutoloader
 
                 if (strncmp($class, 'iMSCP\\', 6) === 0) {
                     $new = 'ServerPlane\\' . substr($class, 6);
-                    // Classes of a plugin are its own, under the name it uses
                     if (self::isCore($classLoader, $srcDir, $new)) {
                         class_exists($new);
+                    } elseif (strncmp($class, 'iMSCP\\Plugin\\', 13) === 0) {
+                        self::loadPluginClass($classLoader, $class, $new);
                     }
                     return;
                 }
 
-                if (strncmp($class, 'ServerPlane\\', 12) !== 0
-                    || !self::isCore($classLoader, $srcDir, $class)
-                ) {
+                if (strncmp($class, 'ServerPlane\\', 12) !== 0) {
                     return;
                 }
 
-                $classLoader->loadClass($class);
-                self::alias($class, $legacy[$class] ?? []);
+                if (self::isCore($classLoader, $srcDir, $class)) {
+                    $classLoader->loadClass($class);
+                    self::aliasCore($class, $legacy[$class] ?? []);
+                } elseif (strncmp($class, 'ServerPlane\\Plugin\\', 19) === 0) {
+                    self::loadPluginClass(
+                        $classLoader, $class, 'iMSCP\\' . substr($class, 12)
+                    );
+                }
             },
             true,
             true
@@ -159,7 +164,7 @@ class BcAutoloader
             if (strncmp($class, 'ServerPlane\\', 12) === 0
                 && self::isCore($classLoader, $srcDir, $class)
             ) {
-                self::alias($class, $legacy[$class] ?? []);
+                self::aliasCore($class, $legacy[$class] ?? []);
             }
         }
     }
@@ -171,16 +176,76 @@ class BcAutoloader
      * @param string[] $legacy iMSCP_* names of the class
      * @return void
      */
-    private static function alias(string $class, array $legacy): void
+    private static function aliasCore(string $class, array $legacy): void
     {
         $legacy[] = 'iMSCP\\' . substr($class, 12);
         foreach ($legacy as $old) {
-            if (!class_exists($old, false) && !interface_exists($old, false)
-                && !trait_exists($old, false)
-            ) {
-                class_alias($class, $old);
+            self::alias($class, $old);
+        }
+    }
+
+    /**
+     * Load a class of a plugin, once, under both of its names.
+     *
+     * A plugin declares its classes in one of the two namespaces, and Composer
+     * maps both to the same files: left to it, asking for the other name would
+     * include the file again.
+     *
+     * @param ClassLoader $classLoader
+     * @param string $class Requested class
+     * @param string $twin Its name in the other namespace
+     * @return void
+     */
+    private static function loadPluginClass(
+        ClassLoader $classLoader, string $class, string $twin
+    ): void
+    {
+        if (!self::isDeclared($twin)) {
+            $file = $classLoader->findFile($class);
+            if ($file === false) {
+                return; // A later autoloader may know it
+            }
+
+            if (!in_array(realpath($file), get_included_files(), true)) {
+                $classLoader->loadClass($class);
+            }
+
+            if (!self::isDeclared($class) && !self::isDeclared($twin)) {
+                // The file declares something else, such as iMSCP_Plugin_*:
+                // keep Composer, which comes next, from including it again
+                $classLoader->addClassMap([$class => false]);
             }
         }
+
+        if (self::isDeclared($twin)) {
+            self::alias($twin, $class);
+        }
+    }
+
+    /**
+     * Give a loaded class another name, unless that name is taken.
+     *
+     * @param string $class
+     * @param string $alias
+     * @return void
+     */
+    private static function alias(string $class, string $alias): void
+    {
+        if (!self::isDeclared($alias)) {
+            class_alias($class, $alias);
+        }
+    }
+
+    /**
+     * Is there a class, interface or trait of this name already?
+     *
+     * @param string $name
+     * @return bool
+     */
+    private static function isDeclared(string $name): bool
+    {
+        return class_exists($name, false) || interface_exists($name, false)
+            || trait_exists($name, false);
     }
 
     /**
