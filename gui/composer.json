@@ -196,6 +196,9 @@
       },
       "saygoweb/monsta-ftp": {
         "Security fixes for MonstaFTP 1.8.8 (language file include, SSRF, CSRF, session fixation, saved credentials, escaping)": "patches/monsta-ftp/001-security-fixes.patch"
+      },
+      "imscp/rainloop": {
+        "Mail accounts can't be deleted (wrong directory, and it need not be there)": "patches/rainloop/001-delete-mail.patch"
       }
     }
   }

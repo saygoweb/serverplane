@@ -159,4 +159,11 @@ left="$(docker exec "$CONTAINER" sh -c '
     done')" || die "cannot read the installed Composer packages"
 [ -z "$left" ] || die "Composer packages of the old version are still installed:" $left
 
+# Composer patches a package that is there already only by installing it again,
+# and not at all when it is not to run
+if [[ " $* " != *" --skip-composer-update "* ]]; then
+    docker exec "$CONTAINER" grep -qF 'rainloop/001-delete-mail.patch' \
+        /var/www/serverplane/gui/vendor/composer/installed.json || die "RainLoop has not been patched"
+fi
+
 log "upgraded"
