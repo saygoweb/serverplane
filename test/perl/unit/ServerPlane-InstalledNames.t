@@ -93,8 +93,9 @@ subtest 'the lists' => sub {
     # Each engine script that can be run has its old name
     my %new = map { $_->[1] => 1 } call( 'commands' );
     for my $script ( split /\n/, `cd '$REPO' && find engine -name 'serverplane-*' -type f` ) {
-        ok( $new{"/var/www/serverplane/$script"}, "$script has an old name" );
-        delete $new{"/var/www/serverplane/$script"};
+        # engine/tools/install.xml puts this one elsewhere
+        my $path = $script =~ m{/(serverplane-dpkg-post-invoke\.pl)$} ? "/usr/local/sbin/$1" : "/var/www/serverplane/$script";
+        ok( delete $new{$path}, "$script has an old name" );
     }
     is_deeply( [ keys %new ], [ '/usr/local/sbin/serverplane_panel' ], 'and nothing that is not there has' );
 

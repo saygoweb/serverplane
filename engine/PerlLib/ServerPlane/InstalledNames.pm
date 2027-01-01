@@ -71,12 +71,12 @@ my @COMMANDS = (
         'setup/imscp-uninstaller', # old name
         'setup/imscp-update-db.php', # old name
         'tools/imscp-disable-accounts', # old name
-        'tools/imscp-dpkg-post-invoke.pl', # old name
         'tools/imscp-mountall', # old name
         'tools/imscp-net-traffic-logger', # old name
         'traffic/imscp-srv-traff', # old name
         'traffic/imscp-vrl-traff' # old name
     ) ),
+    [ '/usr/local/sbin/imscp-dpkg-post-invoke.pl', '/usr/local/sbin/serverplane-dpkg-post-invoke.pl' ], # old name
     [ '/usr/local/sbin/imscp_panel', '/usr/local/sbin/serverplane_panel' ] # old name
 );
 
