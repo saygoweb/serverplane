@@ -1,6 +1,6 @@
 # CGI support
 
-i-MSCP supports execution of CGI scripts through a specific `cgi-bin` folder located at root of each domain' Web folder.
+ServerPlane supports execution of CGI scripts through a specific `cgi-bin` folder located at root of each domain' Web folder.
 
 In order, to work with CGI scripts, a customer must have CGI privileges, given by his reseller. Any CGI script must be
 uploaded into the `cgi-bin` folder with correct permissions and ownership. For instance:
@@ -21,4 +21,4 @@ URLs for end-users will be:
 - http(s)://domain.tld/cgi-bin/sample.py
 - http(s)://domain.tld/cgi-bin/sample.rb
 
-You can find a CGI script sample for Perl, Python and Ruby in the ./docs/cgi directory inside the i-MSCP archive.
+You can find a CGI script sample for Perl, Python and Ruby in the ./docs/cgi directory inside the ServerPlane archive.

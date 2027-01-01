@@ -10,9 +10,10 @@ use Test::More;
 
 my $root = "$FindBin::Bin/../..";
 
-# The "i-MSCP" that stays in README.md, the install guides and contrib/. Add an
-# entry only for attribution, a licence header or authorship, a code comment, or
-# text that code matches. Anything else people read says ServerPlane.
+# The "i-MSCP" that stays in README.md, docs/cgi/, the install guides and
+# contrib/. Add an entry only for attribution, a licence header or authorship, a
+# code comment, or text that code matches. Anything else people read says
+# ServerPlane.
 my %allowed = (
     'README.md' => [
         # Attribution
@@ -94,7 +95,7 @@ is_deeply(
 );
 
 my @documents = grep {
-    m{^(?:README\.md|docs/(?:Debian|Devuan|Ubuntu)/INSTALL\.md|contrib/)}
+    m{^(?:README\.md|docs/(?:Debian|Devuan|Ubuntu)/INSTALL\.md|docs/cgi/|contrib/)}
 } @files;
 cmp_ok( scalar @documents, '>', 4, 'the documentation and contrib files are there' );
 

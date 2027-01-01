@@ -62,7 +62,7 @@ on the Debian 10 check.
 | System user and group | `imscp` | `serverplane` |
 | Database, SQL user (fresh installs) | `imscp`, `imscp_user` | `serverplane`, `serverplane_user` |
 
-Copyright headers, `AUTHORS`, licence files and the existing changelogs keep
+Copyright headers, `AUTHORS`, licence files and the existing changelogs and errata keep
 the i-MSCP name. The README says ServerPlane is derived from i-MSCP.
 
 ## Stage 1: brand
