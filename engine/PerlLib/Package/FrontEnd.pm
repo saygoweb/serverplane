@@ -117,7 +117,7 @@ sub registerSetupListeners
         $rs ||= $self->setGuiPermissions();
     }, 20 );
     $rs ||= $events->registerOne( 'beforeSetupPreInstallServers', sub {
-        return 0 if ServerPlane::Getopt->skipComposerUpdate;
+        return 0 if $self->_skipComposerUpdate();
 
         eval {
             my $composer = ServerPlane::Composer->new(
@@ -976,6 +976,27 @@ sub _mergeConfig
 }
 
 # Installation routines
+
+=item _skipComposerUpdate( )
+
+ Whether to leave the PHP dependencies as they are
+
+ The --skip-composer-update option asks for it, but is not followed when the
+ vendor directory predates the rename to ServerPlane, or is missing: its
+ autoloader does not know the panel's classes, so the panel could not start.
+
+ Return bool TRUE if the update must be skipped, FALSE otherwise
+
+=cut
+
+sub _skipComposerUpdate
+{
+    return FALSE unless ServerPlane::Getopt->skipComposerUpdate;
+    return TRUE if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/composer-installers";
+
+    debug( 'Ignoring --skip-composer-update: the PHP dependencies predate the rename to ServerPlane, or are missing' );
+    FALSE;
+}
 
 =item _dialogForMasterAdminUsername( \%dialog )
 
