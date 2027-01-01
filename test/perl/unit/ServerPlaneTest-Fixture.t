@@ -28,6 +28,7 @@ sub columns
     my $db = stub_db(
         qr/^SELECT admin_id FROM admin WHERE admin_name = / => [],
         qr/^SELECT admin_id FROM admin WHERE admin_type = 'admin'/ => [ [ 1 ] ],
+        qr/^SELECT ip_id FROM server_ips/ => [ [ 1 ] ],
         qr/^SHOW COLUMNS FROM `admin`$/ => columns( { Field => 'new_required', Null => 'NO', Default => undef, Extra => '' } ),
     );
     ok( !eval { reseller(); 1 }, 'a NOT NULL column without a default that the fixture does not set stops it' );

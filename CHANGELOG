@@ -31,10 +31,13 @@ BACKEND
            (named-compilezone / Bind9 server implementation)
     Fixed: Missing check for SSL private key and SSL certificate matching
            (iMSCP::OpenSSL library)
+    Fixed: Customer backups are turned off whatever the answer is, when the
+           backup feature is reconfigured
     Fixed: Symlinks must be copied AS THIS instead of being followed
            (iMSCP::Dir, iMSCP::File)
     Fixed: SysVinit script are always reported as enabled (Debian SysVinit init
            provider)
+    Fixed: The server traffic script reports a failure when it succeeds
     Fixed: The 'imscp_panel' service is always restarted even when it should not
            (FrontEnd dpkg(1) post invoke tasks)
     Fixed: The 'is-enabled' support for SysVinit scripts isn't available in
@@ -137,7 +140,7 @@ INSTALLER
              up-to-date
     Changed: All PHP versions are now always installed
     Changed: Default selected PHP version for customers is now 7.3
-    Changed: Required PHP version for the frontEnd is now 7.3
+    Changed: Required PHP version for the frontEnd is now 7.4
     Changed: --skip-composer-update is ignored when the PHP packages predate
              the rename to ServerPlane, or were not installed completely
     Enhancement: Make it possible to keep local SQL server installed when the

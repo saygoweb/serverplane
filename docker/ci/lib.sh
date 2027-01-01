@@ -52,6 +52,26 @@ ci_check_page() {
     fi
 }
 
+# ci_check_scripts <container>
+#
+# Die unless the scripts that cron and apt run succeed. Cron sends their output
+# to a log file, so a failure goes unseen on a server.
+ci_check_scripts() {
+    local container="$1" script output
+    for script in traffic/imscp-srv-traff traffic/imscp-vrl-traff quota/imscp-dsk-quota \
+        backup/imscp-backup-all backup/imscp-backup-imscp tools/imscp-disable-accounts \
+        imscp-rqst-mngr
+    do
+        output="$(docker exec "$container" perl "/var/www/imscp/engine/$script" 2>&1)" || {
+            printf '%s\n' "$output" | tail -n 40 >&2
+            die "$script fails"
+        }
+    done
+    docker exec "$container" perl /usr/local/sbin/imscp-dpkg-post-invoke.pl >/dev/null \
+        || die "the apt hook fails"
+    log "scheduled scripts run"
+}
+
 # ci_check_server <container>
 #
 # Die unless the installed server works: the services, the database, the panel,
@@ -102,4 +122,6 @@ ci_check_server() {
             || die "the panel cannot read /etc/imscp/$file"
     done
     log "panel can read the server configuration files"
+
+    ci_check_scripts "$container"
 }

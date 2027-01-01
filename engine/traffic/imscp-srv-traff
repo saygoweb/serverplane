@@ -107,6 +107,9 @@ sub run
 
     # Reset both input and output i-MSCP chains
     ServerPlane::Service->getInstance->restart( 'imscp_traffic' );
+
+    # restart() returns true, or dies; this is the exit status
+    0;
 }
 
 sub _parseTrafficData

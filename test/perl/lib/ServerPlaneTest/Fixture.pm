@@ -75,7 +75,10 @@ sub reseller
     );
     $adminId or croak( 'there is no admin account: is i-MSCP installed?' );
 
-    _insert(
+    my ( $ipId ) = dbh()->selectrow_array( 'SELECT ip_id FROM server_ips ORDER BY ip_id LIMIT 1' );
+    $ipId or croak( 'there is no server IP' );
+
+    $id = _insert(
         'admin',
         admin_name     => 'citest-reseller',
         admin_pass     => '!',
@@ -85,6 +88,10 @@ sub reseller
         domain_created => time(),
         admin_status   => 'ok'
     );
+    # The defaults are no limits
+    _insert( 'reseller_props', reseller_id => $id, reseller_ips => "$ipId;" );
+    _insert( 'user_gui_props', user_id => $id, lang => 'auto', layout => 'default' );
+    $id;
 }
 
 sub customer
