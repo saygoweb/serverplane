@@ -102,7 +102,10 @@ class BcAutoloader
         // library/iMSCP/Utility
         'iMSCP_Utility_OpcodeCache'                => 'ServerPlane\\Utility\\OpcodeCache',
         // library/iMSCP/Validate
-        'iMSCP_Validate_Uri'                       => 'ServerPlane\\Validate\\Uri'
+        'iMSCP_Validate_Uri'                       => 'ServerPlane\\Validate\\Uri',
+        // Classes whose own name has changed, not only the namespace
+        'iMSCP\\Assertion\\AdminCanViewImscpUpdatesAssertion'
+                                                   => 'ServerPlane\\Assertion\\AdminCanViewServerplaneUpdatesAssertion'
     ];
 
     /**
