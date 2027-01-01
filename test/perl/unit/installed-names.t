@@ -38,9 +38,9 @@ CONF_DIR = /etc/serverplane
 EOT
     ],
     'configs/debian/default/systemd/imscp_panel.service' => [
-        "PIDFile=/run/imscp/imscp_panel.pid\n",
+        "PIDFile=/run/imscp/imscp_panel.pid\nAlias=imscp_panel.service\n",
         'configs/debian/default/systemd/serverplane_panel.service',
-        "PIDFile=/run/serverplane/serverplane_panel.pid\n"
+        "PIDFile=/run/serverplane/serverplane_panel.pid\nAlias=imscp_panel.service\n"
     ],
     'configs/debian/default/postfix/master.cf'           => [
         "imscp-arpl unix - n\n user={UID}:{IMSCP_GROUP}\n", undef,

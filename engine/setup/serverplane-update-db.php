@@ -21,6 +21,7 @@
 /** @noinspection PhpIncludeInspection */
 
 define('SERVERPLANE_SETUP', true);
+define('IMSCP_SETUP', true); // old name, for plugins
 
 use ServerPlane\Registry;
 use ServerPlane\Update\DatabaseUpdate;

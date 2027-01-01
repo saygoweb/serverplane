@@ -44,6 +44,9 @@ use Serializable;
  *
  * Class to handle configuration parameters from a database.
  *
+ * A row that still has the old name of a parameter, before database update 289,
+ * is read as the new one. What is written has the new name.
+ *
  * @property string MAIL_BODY_FOOTPRINTS Mail body footprint
  * @property int FAILED_UPDATE Failed database update
  * @property string PORT_SERVERPLANE_DAEMON ServerPlane daemon service properties
@@ -63,6 +66,12 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      * @var array Configuration parameters
      */
     protected $parameters = [];
+
+    /**
+     * @var string[] Old names of the rows that were read as another parameter,
+     *               by their new names
+     */
+    protected $oldRows = [];
 
     /**
      * @var PDOStatement to insert a configuration parameter in the database
@@ -220,10 +229,34 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
         $keyColumn = $this->_keysColumn;
         $valueColumn = $this->_valuesColumn;
 
+        $rows = [];
         foreach ($stmt->fetchAll() as $row) {
-            $this->parameters[$row[$keyColumn]] = $row[$valueColumn];
+            $rows[$row[$keyColumn]] = $row[$valueColumn];
         }
 
+        $this->setRows($rows);
+    }
+
+    /**
+     * Set the parameters from the rows of the database.
+     *
+     * @param array $rows
+     * @return void
+     */
+    protected function setRows(array $rows)
+    {
+        $this->oldRows = [];
+        foreach (self::OLD_NAMES as $old => $new) {
+            if (array_key_exists($old, $rows)) {
+                if (!array_key_exists($new, $rows)) {
+                    $rows[$new] = $rows[$old];
+                    $this->oldRows[$new] = $old;
+                }
+                unset($rows[$old]);
+            }
+        }
+
+        $this->parameters = $rows;
     }
 
     /**
@@ -290,11 +323,13 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function set($key, $value)
     {
+        $key = static::newName($key);
         $this->_key = $key;
         $this->_value = $value;
 
-        if (!$this->exists($key)) {
+        if (!$this->exists($key) || isset($this->oldRows[$key])) {
             $this->_insert();
+            unset($this->oldRows[$key]);
         } elseif ($this->parameters[$key] != $value) {
             $this->_update();
         } else {
@@ -312,7 +347,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function exists($key)
     {
-        return array_key_exists($key, $this->parameters);
+        return array_key_exists(static::newName($key), $this->parameters);
     }
 
     /**
@@ -386,11 +421,12 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function get($key)
     {
-        if (!isset($this->parameters[$key])) {
+        $name = static::newName($key);
+        if (!isset($this->parameters[$name])) {
             throw new Exception("Configuration variable `$key` is missing.");
         }
 
-        return $this->parameters[$key];
+        return $this->parameters[$name];
     }
 
     /**
@@ -442,7 +478,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function __isset($key)
     {
-        return isset($this->parameters[$key]);
+        return isset($this->parameters[static::newName($key)]);
     }
 
     /**
@@ -469,10 +505,16 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function del($key)
     {
+        $key = static::newName($key);
         $this->_key = $key;
         $this->_delete();
 
-        unset($this->parameters[$key]);
+        if (isset($this->oldRows[$key])) {
+            $this->_key = $this->oldRows[$key];
+            $this->_delete();
+        }
+
+        unset($this->parameters[$key], $this->oldRows[$key]);
     }
 
     /**
@@ -573,7 +615,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function offsetExists($offset)
     {
-        return array_key_exists($offset, $this->parameters);
+        return $this->exists($offset);
     }
 
     /**
@@ -632,7 +674,14 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function serialize()
     {
-        return serialize($this->parameters);
+        // As the rows are, for unserialize() to know which ones are old
+        $rows = $this->parameters;
+        foreach ($this->oldRows as $new => $old) {
+            $rows[$old] = $rows[$new];
+            unset($rows[$new]);
+        }
+
+        return serialize($rows);
     }
 
     /**
@@ -640,7 +689,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
      */
     public function unserialize($serialized)
     {
-        $this->parameters = unserialize($serialized);
+        $this->setRows(unserialize($serialized));
     }
 
     /**

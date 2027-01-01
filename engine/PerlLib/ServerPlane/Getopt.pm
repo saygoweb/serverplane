@@ -27,6 +27,7 @@ use strict;
 use warnings;
 use ServerPlane::Compat;
 use ServerPlane::Boolean;
+use ServerPlane::InstalledNames;
 use Text::Wrap;
 use fields qw/
     clearComposerCache debug fixPermissions noprompt preseed reconfigure
@@ -251,6 +252,10 @@ sub preseed
         package main;
         require $file;
     }
+
+    # A preseed file may have the old names of the settings
+    no warnings 'once';
+    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     $options->{'preseed'} = TRUE;
 }

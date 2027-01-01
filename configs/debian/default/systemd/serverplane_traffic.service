@@ -12,3 +12,4 @@ ExecStop=/usr/bin/perl /var/www/serverplane/engine/tools/serverplane-net-traffic
 
 [Install]
 WantedBy=multi-user.target
+Alias=imscp_traffic.service

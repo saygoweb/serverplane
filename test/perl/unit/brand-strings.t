@@ -18,6 +18,7 @@ my $oldName = qr/i-mscp|internet\s+multi\s+server/i;
 # Old names that stay. Each is matched by code or credits the project
 # ServerPlane is derived from.
 my @kept = (
+    qr/#.*\bold name\b/,                        # says so itself: read until 2.0.0
     qr/Based on i-MSCP/,
     qr/'FTPD_BANNER' && \$value eq '/,           # the former default, to replace
     qr/Re-written by Laurent Declercq.* for i-MSCP project/ # authorship

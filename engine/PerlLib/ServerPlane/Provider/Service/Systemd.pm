@@ -42,7 +42,7 @@ our %COMMANDS = (
 
 # Paths in which service units must be searched
 # Order is signifiant, specially for the remove action
-my @UNITFILEPATHS = (
+our @UNITFILEPATHS = (
     '/etc/systemd/system',
     '/usr/local/lib/systemd/system',
     '/lib/systemd/system',
@@ -199,6 +199,9 @@ sub remove
     my ( $self, $unit ) = @_;
 
     defined $unit or croak( 'Missing or undefined $unit parameter' );
+
+    return if $self->newName( $unit ) ne $unit;
+    local $ServerPlane::Provider::Service::SysVinit::EXACT = TRUE;
 
     return unless $self->hasService( $unit );
 
@@ -384,6 +387,7 @@ sub resolveUnit
     my ( $self, $unit, $withpath, $nocache ) = @_;
 
     defined $unit or croak( 'Missing or undefined $unit parameter' );
+    $unit = $self->newName( $unit );
 
     CORE::state %resolved;
 
@@ -453,6 +457,29 @@ sub daemonReload
     my ( $self ) = @_;
 
     $self->_exec( [ $COMMANDS{'systemctl'}, 'daemon-reload' ] );
+}
+
+=back
+
+=head1 PRIVATE METHODS
+
+=over 4
+
+=item _servicePaths( $unit )
+
+ See ServerPlane::Provider::Service::SysVinit::_servicePaths()
+
+=cut
+
+sub _servicePaths
+{
+    my ( $self, $unit ) = @_;
+
+    my $unitFQ = $unit =~ /\.service$/ ? $unit : "$unit.service";
+    (
+        ( map { File::Spec->join( $_, $unitFQ ) } @UNITFILEPATHS ),
+        $self->SUPER::_servicePaths( $unit )
+    );
 }
 
 =back

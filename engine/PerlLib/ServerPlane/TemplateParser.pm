@@ -36,6 +36,11 @@ our @EXPORT = qw/ process getBloc replaceBloc /;
  The template parser allow to parse pseudo-variables within ServerPlane template files. It can parse simple variables
  or variable tag pairs
 
+ The name in the markers around an entry, such as `# serverplane [x] entry BEGIN`
+ and `### START ServerPlane PROTECTION ###`, was another one before 1.7.0. Files,
+ plugins and local listeners may have either. getBloc() and replaceBloc() take
+ one for the other. What they write is what the caller passed.
+
 =head1 PUBLIC METHODS
 
 =over 4
@@ -80,8 +85,7 @@ sub getBloc( $$$;$ )
 {
     my ($beginTag, $endingTag, $template, $includeTags) = @_;
 
-    $beginTag = "\Q$beginTag\E" unless ref $beginTag eq 'Regexp';
-    $endingTag = "\Q$endingTag\E" unless ref $endingTag eq 'Regexp';
+    ( $beginTag, $endingTag ) = map { _tagToRegexp( $_ ) } $beginTag, $endingTag;
     ( $includeTags
         ? $template =~ /([\t ]*$beginTag.*?[\t ]*$endingTag)/s
         : $template =~ /[\t ]*$beginTag(.*?)[\t ]*$endingTag/s
@@ -93,7 +97,8 @@ sub getBloc( $$$;$ )
  Replace all blocs matching the given begin and ending tags within the given template
  
  Note that when passing Regexp for begin or ending tags and that you want preserve tags,
- you're responsible for adding capturing parentheses.
+ you're responsible for adding capturing parentheses. A tag given as a string is written
+ as it was given.
 
  Param string|Regexp $beginTag Bloc begin tag
  Param string|Regexp $endingTag Bloc ending tag
@@ -109,14 +114,49 @@ sub replaceBloc( $$$$;$ )
     my ($beginTag, $endingTag, $repl, $template, $preserveTags) = @_;
 
     if ( $preserveTags ) {
-        $beginTag = "(\Q$beginTag\E)" unless ref $beginTag eq 'Regexp';
-        $endingTag = "(\Q$endingTag\E)" unless ref $endingTag eq 'Regexp';
-        return $template =~ s/[\t ]*$beginTag.*?[\t ]*$endingTag/$repl$1$2/grs;
+        my ( $begin, $ending ) = map {
+            ref $_ eq 'Regexp' ? _tagToRegexp( $_ ) : '(' . _tagToRegexp( $_ ) . ')'
+        } $beginTag, $endingTag;
+        return $template =~ s{[\t ]*$begin.*?[\t ]*$ending}{
+            $repl
+                . ( ref $beginTag eq 'Regexp' ? $1 : $beginTag )
+                . ( ref $endingTag eq 'Regexp' ? $2 : $endingTag )
+        }egrs;
     }
 
-    $beginTag = "\Q$beginTag\E" unless ref $beginTag eq 'Regexp';
-    $endingTag = "\Q$endingTag\E" unless ref $endingTag eq 'Regexp';
+    ( $beginTag, $endingTag ) = map { _tagToRegexp( $_ ) } $beginTag, $endingTag;
     $template =~ s/[\t ]*$beginTag.*?[\t ]*$endingTag/$repl/grs;
+}
+
+=back
+
+=head1 PRIVATE FUNCTIONS
+
+=over 4
+
+=item _tagToRegexp( $tag )
+
+ Get the regular expression for a tag, with any name that a marker can have
+
+ Param string|Regexp $tag
+ Return string|Regexp
+
+=cut
+
+sub _tagToRegexp
+{
+    my ($tag) = @_;
+
+    my $regexp = ref $tag eq 'Regexp' ? "$tag" : quotemeta $tag;
+    my $name = qr/(?:serverplane|imscp|i\\?-MSCP|ServerPlane)/; # old name
+    my $any = '(?:serverplane|imscp|i-MSCP|ServerPlane)'; # old name
+
+    # The backslashes that are optional are those of quotemeta
+    my $found = $regexp =~ s/$name(?=\\? \\\[)/$any/g;
+    $found += $regexp =~ s/((?:START|END)\\? )$name(?=\\? PROTECTION)/$1$any/g;
+
+    # As it was, if it has no marker: it may have code in it
+    $found || !ref $tag ? $regexp : $tag;
 }
 
 =back

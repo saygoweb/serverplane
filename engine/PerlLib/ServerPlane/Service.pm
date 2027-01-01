@@ -115,6 +115,10 @@ sub remove
 
     defined $service or croak( 'Missing or undefined $service parameter' );
 
+    # An old name that stands for a service of ours: see newName()
+    return if $self->getProvider( 'Systemd' )->newName( $service ) ne $service;
+    local $ServerPlane::Provider::Service::SysVinit::EXACT = TRUE;
+
     eval {
         $self->{'provider'}->remove( $service );
 

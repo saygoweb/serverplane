@@ -47,6 +47,7 @@ use POSIX 'locale_h';
     '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
     TRUE
 );
+ServerPlane::Compat::shareEnvironment();
 delete $ENV{'LANGUAGE'};
 setlocale( LC_MESSAGES, 'C.UTF-8' );
 

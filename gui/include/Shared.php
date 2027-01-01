@@ -2077,7 +2077,7 @@ function getRequestBaseUrl()
  */
 function write_log($msg, $logLevel = E_USER_WARNING)
 {
-    if (defined('SERVERPLANE_SETUP')) {
+    if (defined('SERVERPLANE_SETUP') || defined('IMSCP_SETUP')) { // old name
         return;
     }
 

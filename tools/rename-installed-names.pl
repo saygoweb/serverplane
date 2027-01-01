@@ -50,7 +50,8 @@ my $SKIP = qr{
     | ^autoinstaller/skel-checksums\.
     | ^gui/src/Update/DatabaseUpdate\.php$
     | ^test/perl/unit/(?:installed-names|brand-strings|autoinstaller-Functions-obsolete)\.t$
-    | ^test/php/DatabaseUpdateTest\.php$
+    | ^test/perl/unit/(?:ServerPlane-InstalledNames|ServerPlane-Service-oldNames|old-(?:settings|markers))\.t$
+    | ^test/php/(?:DatabaseUpdate|OldSettings)Test\.php$
     | \.(?:png|ico|gif|jpg|svg|woff2|ttf|sfd|phar|mo|po|pot|patch)$
 }x;
 
@@ -102,6 +103,7 @@ my $KEEP = qr{
     | (?:\$|\bo)\.imscp(?=\s*=\s*(?:\$|o)\.serverplane)
     | /imscp[_]logo
     | Welcome\ to\ i-MSCP
+    | (?<=^Alias=)imscp_\w+\.service         # a unit has no comments at the end of a line
 }x;
 
 sub slurp { open my $h, '<:raw', $_[0] or die "$_[0]: $!"; local $/; <$h> // '' }

@@ -43,6 +43,7 @@ use ServerPlane::Dialog;
 use ServerPlane::Dir;
 use ServerPlane::File;
 use ServerPlane::Getopt;
+use ServerPlane::InstalledNames;
 use ServerPlane::Packages;
 use ServerPlane::Servers;
 use ServerPlane::Service;
@@ -112,6 +113,8 @@ EOF
         [ \&_removeSqlData, 'Removing ServerPlane SQL data' ],
         [ \&_removeSystemUser, 'Removing ServerPlane system user' ],
         [ \&_removeFiles, 'Removing ServerPlane files' ],
+        # Last: the uninstaller itself may have been run through one of them
+        [ \&ServerPlane::InstalledNames::removeLinks, 'Removing the links by the old names' ]
     );
 
     my ( $step, $rs ) = ( 1, 0 );

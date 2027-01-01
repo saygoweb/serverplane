@@ -13,9 +13,13 @@ use File::Find 'find';
 
 =head1 DESCRIPTION
 
- Makes iMSCP:: the same symbol table as ServerPlane::, and %::imscpConfig and
- %::imscpOldConfig the same hashes as the new ones, for plugins and listeners
- written for i-MSCP. iMSCP/X.pm, which each module has, loads this first.
+ Makes iMSCP:: the same symbol table as ServerPlane::, and %::imscpConfig,
+ %::imscpOldConfig, $::imscpDBKey and $::imscpDBiv the same variables as the new
+ ones, for plugins and listeners written for i-MSCP. iMSCP/X.pm, which each
+ module has, loads this first. Environment variables are shared too, but those
+ are copies: see shareEnvironment().
+
+ The installed names, such as paths and settings, are in InstalledNames.pm.
 
  Perl records a module in %INC under the name of the file it was asked for.
  Here that is one of two names, and code that looks in %INC for the other one
@@ -93,6 +97,28 @@ sub _joinHash
     *{$old} = *{$new};
 }
 
+=item _joinScalar( $old, $new )
+
+ Make $old another name of the global variable $new
+
+ A value that was set under the old name stays, unless the new name has one.
+
+ Param string $old Variable of main::, without its sigil
+ Param string $new Variable of main::, without its sigil
+ Return void
+
+=cut
+
+sub _joinScalar
+{
+    my ( $old, $new ) = map { "main::$_" } @_;
+
+    no strict 'refs';
+    no warnings 'once';
+    ${$new} //= ${$old};
+    *{$old} = *{$new};
+}
+
 =item _files( $package )
 
  Param string $package New name of a module of the engine
@@ -157,6 +183,27 @@ sub loaded
     $INC{$old} //= $INC{$new};
 }
 
+=item shareEnvironment( )
+
+ Give the environment variables that have an old and a new name both of them
+
+ The engine reads the new ones, plugins and the scripts of external packages
+ may read the old ones. Called when the engine is loaded, for what the caller
+ of a script has set, and again by what sets one of them.
+
+ Return void
+
+=cut
+
+sub shareEnvironment
+{
+    for ( qw/ CONF SETUP PKG_DEVELOPMENT DIALOG_FORCE_WHIPTAIL / ) {
+        my ( $old, $new ) = ( "IMSCP_$_", "SERVERPLANE_$_" );
+        $ENV{$new} = $ENV{$old} if !defined $ENV{$new} && defined $ENV{$old};
+        $ENV{$old} = $ENV{$new} if defined $ENV{$new};
+    }
+}
+
 =back
 
 =cut
@@ -181,6 +228,9 @@ BEGIN {
     *{'main::iMSCP::'} = *{'main::ServerPlane::'};
     _joinHash( 'imscpConfig', 'serverplaneConfig' );
     _joinHash( 'imscpOldConfig', 'serverplaneOldConfig' );
+    _joinScalar( 'imscpDBKey', 'serverplaneDBKey' );
+    _joinScalar( 'imscpDBiv', 'serverplaneDBiv' );
+    shareEnvironment();
 }
 
 1;

@@ -988,7 +988,7 @@ sub _preserveAuthlibMarkers
     my $pristine = "$dest.serverplane-pristine";
     my $base;
 
-    for my $candidate ( $pristine, $dest ) {
+    for my $candidate ( $pristine, "$dest.imscp-pristine", $dest ) { # old name
         next unless -f $candidate;
         my $content = ServerPlane::File->new( filename => $candidate )->get();
         next unless defined $content && $content =~ /^##NAME:/m;

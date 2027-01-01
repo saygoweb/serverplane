@@ -134,6 +134,8 @@ class FileConfig extends ArrayConfig
         if (is_null($pathFile)) {
             if (getenv('SERVERPLANE_CONF')) {
                 $pathFile = getenv('SERVERPLANE_CONF');
+            } elseif (getenv('IMSCP_CONF')) { // old name
+                $pathFile = getenv('IMSCP_CONF'); // old name
             } else {
                 switch (PHP_OS) {
                     case 'FreeBSD':
@@ -168,7 +170,11 @@ class FileConfig extends ArrayConfig
         foreach (explode(PHP_EOL, $fd) as $line) {
             if (!empty($line) && $line[0] != '#' && strpos($line, '=')) {
                 list($key, $value) = explode('=', $line, 2);
-                $this[trim($key)] = trim($value);
+                $key = trim($key);
+                // Where a file has both names of a parameter, the new one counts
+                if (static::newName($key) === $key || !$this->exists($key)) {
+                    $this[$key] = trim($value);
+                }
             }
         }
     }

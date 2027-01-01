@@ -31,8 +31,13 @@ use File::Spec;
 use ServerPlane::Boolean;
 use ServerPlane::Debug qw/ debug getMessageByType /;
 use ServerPlane::File;
+use ServerPlane::InstalledNames;
 use ServerPlane::LsbRelease;
 use parent qw/ ServerPlane::Provider::Service::Abstract /;
+
+# While this is true, the old name of a service means a service that really has
+# that name. See newName()
+our $EXACT = FALSE;
 
 =head1 DESCRIPTION
 
@@ -53,6 +58,8 @@ sub remove
     my ( $self, $service ) = @_;
 
     defined $service or croak( 'Missing or undefined $service parameter' );
+    return if $self->newName( $service ) ne $service;
+    local $EXACT = TRUE;
 
     return unless $self->hasService( $service );
 
@@ -231,6 +238,8 @@ sub resolveSysVinitScript
 {
     my ( $self, $service, $nocache ) = @_;
 
+    $service = $self->newName( $service );
+
     CORE::state %resolved;
 
     if ( $nocache ) {
@@ -261,6 +270,33 @@ sub resolveSysVinitScript
     $resolved{$service} or croak( sprintf(
         "Couldn't resolve the %s SysVinit script", $service
     ));
+}
+
+=item newName( $service )
+
+ Get the new name of a service that plugins may ask for by its old one
+
+ There is an alias or a link by the old name too, but the init system treats
+ some of those as another service. A service that really has the old name is
+ left as it is: a server that is being migrated has one.
+
+ remove() does nothing for an old name that stands for a new service. It may be
+ called again after the real one is gone, and must not take the new one then.
+
+ Param string $service Service or unit name
+ Return string
+
+=cut
+
+sub newName
+{
+    my ( $self, $service ) = @_;
+
+    my $new = ServerPlane::InstalledNames::service( $service );
+    return $service if $EXACT || $new eq $service
+        || grep { -f && !-l } $self->_servicePaths( $service );
+
+    $new;
 }
 
 =back
@@ -297,6 +333,21 @@ sub _init
     }
 
     $self;
+}
+
+=item _servicePaths( $service )
+
+ Param string $service Service or unit name
+ Return list Paths of the files that can define the service
+
+=cut
+
+sub _servicePaths
+{
+    my ( $self, $service ) = @_;
+
+    ( my $script = $service ) =~ s/\.service$//;
+    map { File::Spec->join( $_, $script ) } @{ $self->{'sysvinitscriptpaths'} };
 }
 
 =item _getPs( )

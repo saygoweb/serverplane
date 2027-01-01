@@ -34,6 +34,7 @@ use ServerPlane::EventManager;
 use ServerPlane::Execute 'executeNoWait';
 use ServerPlane::File;
 use ServerPlane::Getopt;
+use ServerPlane::InstalledNames;
 use ServerPlane::Packages;
 use ServerPlane::Plugins;
 use ServerPlane::Rights 'setRights';
@@ -67,6 +68,11 @@ sub setupInstallFiles
         my $dir = ServerPlane::Dir->new( dirname => $::{'INST_PREF'} );
         $dir->rcopy( '/' );
         $dir->remove();
+
+        # The old names of what is installed so far. See also
+        # setupRegisterListeners() and setupServersAndPackages().
+        $rs = ServerPlane::InstalledNames::createLinks();
+        return $rs if $rs;
 
         ServerPlane::EventManager->getInstance()->trigger(
             'afterSetupInstallFiles', $::{'INST_PREF'}
@@ -119,6 +125,15 @@ sub setupBoot
 sub setupRegisterListeners
 {
     my $events = ServerPlane::EventManager->getInstance();
+
+    # Local listener files put files of their own in the configuration
+    # directories of Postfix and Dovecot, which these servers have just made
+    my $rs = $events->register(
+        [ 'afterMtaMakeDirs', 'beforePoBuildConf' ],
+        sub { ServerPlane::InstalledNames::createLinks(); },
+        999
+    );
+    return $rs if $rs;
 
     for my $server ( ServerPlane::Servers->getInstance()->getList() ) {
         ( my $sub = $server->can( 'registerSetupListeners' ) ) or next;
@@ -225,6 +240,9 @@ sub setupSaveQuestions
         error( $@ );
         return 1;
     }
+
+    # A listener may have answered a question by its old name
+    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     while ( my ( $key, $value ) = each( %::questions ) ) {
         next unless exists $::serverplaneConfig{$key};
@@ -552,6 +570,9 @@ sub setupServersAndPackages
         last if $rs;
     }
 
+    # The old names of the files that were made on the way, such as the nginx
+    # files that the webmail packages include: before services are restarted
+    $rs ||= ServerPlane::InstalledNames::createLinks();
     $rs ||= $events->trigger( 'afterSetupServersAndPackages' );
 }
 
@@ -643,6 +664,8 @@ sub setupGetQuestion
 {
     my ( $qname, $default ) = @_;
     $default //= '';
+    $qname = ServerPlane::InstalledNames::setting( $qname );
+    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     if ( ServerPlane::Getopt->preseed ) {
         return length $::questions{$qname} ? $::questions{$qname} : $default;
@@ -657,7 +680,7 @@ sub setupGetQuestion
 
 sub setupSetQuestion
 {
-    $::questions{$_[0]} = $_[1];
+    $::questions{ ServerPlane::InstalledNames::setting( $_[0] ) } = $_[1];
 }
 
 1;

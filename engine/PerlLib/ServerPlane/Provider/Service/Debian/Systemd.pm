@@ -102,6 +102,8 @@ sub remove
     my ( $self, $unit ) = @_;
 
     defined $unit or die( 'parameter $unit is not defined' );
+    return if $self->newName( $unit ) ne $unit;
+    local $ServerPlane::Provider::Service::SysVinit::EXACT = TRUE;
 
     # For the SysVinit scripts, we want operate only on services
     my ( $init, undef, $suffix ) = fileparse( $unit, qr/\.[^.]*/ );
