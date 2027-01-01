@@ -44,7 +44,7 @@ ServerPlane::EventManager->getInstance()->register(
         my ( $pkgName, $tplName, $tplContent ) = @_;
 
         return 0 unless $pkgName eq 'phpmyadmin'
-            && $tplName eq 'serverplane.config.inc.php'
+            && $tplName eq 'config.inc.php'
             && -f $CONFIG_TPL_FILE_PATH;
 
         ${ $tplContent } = ServerPlane::File->new(

@@ -105,7 +105,7 @@ ServerPlane::EventManager->getInstance()->register( 'beforeNamedAddDmnDb', sub
             {
                 NS_NAME    => $nameserver->[0] . '.',
                 NS_IP_TYPE => $net->getAddrVersion(
-                    ${ $nameserver }->[1]
+                    $nameserver->[1]
                 ) eq 'ipv4' ? 'A' : 'AAAA',
                 NS_IP      => $nameserver->[1]
             },

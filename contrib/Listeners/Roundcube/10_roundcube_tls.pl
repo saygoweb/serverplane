@@ -25,6 +25,7 @@ package Listener::Roundcube::TLS;
 use strict;
 use warnings;
 use ServerPlane::EventManager;
+use ServerPlane::File;
 
 #
 ## Please, don't edit anything below this line unless you known what you're doing
@@ -34,8 +35,10 @@ ServerPlane::EventManager->getInstance()->register(
     'afterSetupTasks',
     sub
     {
+        # The link in public/tools is to the public_html directory of Roundcube,
+        # which has the config directory next to it
         my $file = ServerPlane::File->new(
-            filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/roundcube/config/config.inc.php"
+            filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/roundcube/../config/config.inc.php"
         );
         return 1 unless defined( my $fileContent = $file->getAsRef());
 

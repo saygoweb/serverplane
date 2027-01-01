@@ -32,6 +32,7 @@ package Listener::Postfix::PFS;
 use strict;
 use warnings;
 use ServerPlane::EventManager;
+use Servers::mta;
 
 ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',

@@ -54,7 +54,7 @@ ServerPlane::EventManager->getInstance()->register(
 
         0;
     }
-);
+) if length $CUSTOM_THEME_PATH;
 
 1;
 __END__

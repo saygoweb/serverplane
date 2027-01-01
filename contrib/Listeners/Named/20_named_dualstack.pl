@@ -58,7 +58,7 @@ ServerPlane::EventManager->getInstance()->register(
         my $net = ServerPlane::Net->getInstance();
         my @ipList = uniq(
             map $net->normalizeAddr( $_ ), grep {
-                $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/
+                $net->isValidAddr( $_ ) && $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/
             } (
                 @ADDITIONAL_IPS,
                 ( ref $PER_DOMAIN_ADDITIONAL_IPS{$data->{'DOMAIN_NAME'}} eq 'ARRAY'
@@ -79,15 +79,9 @@ ServerPlane::EventManager->getInstance()->register(
             }
         }
 
-        ${ $tplDbFileContent } = replaceBloc(
-            "; custom DNS records BEGIN\n",
-            "; custom DNS records ENDING\n",
-            "; dualstack DNS records BEGIN\n"
-                . join( '', @formattedEntries )
-                . "; dualstack DNS records END\n",
-            ${ $tplDbFileContent },
-            'PreserveTags'
-        );
+        # Before the subdomains, which change the origin
+        my $entries = join( '', @formattedEntries );
+        ${ $tplDbFileContent } =~ s/^(?=; subdomain records BEGIN\n)/; dualstack DNS records BEGIN\n$entries; dualstack DNS records END\n/m;
 
         0;
     }
@@ -102,7 +96,7 @@ ServerPlane::EventManager->getInstance()->register(
         my $net = ServerPlane::Net->getInstance();
         my @ipList = uniq(
             map $net->normalizeAddr( $_ ), grep {
-                $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/
+                $net->isValidAddr( $_ ) && $net->getAddrType( $_ ) =~ /^(?:PRIVATE|UNIQUE-LOCAL-UNICAST|PUBLIC|GLOBAL-UNICAST)$/
             } (
                 @ADDITIONAL_IPS,
                 ( ref $PER_DOMAIN_ADDITIONAL_IPS{$data->{'DOMAIN_NAME'}} eq 'ARRAY'

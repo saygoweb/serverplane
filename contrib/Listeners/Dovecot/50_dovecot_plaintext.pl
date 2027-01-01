@@ -33,9 +33,11 @@ ServerPlane::EventManager->getInstance()->register(
         my ( $cfgTpl, $tplName ) = @_;
 
         return 0 unless $tplName eq 'dovecot.conf'
-            && $cfgTpl =~ /^ssl\s+=\s+yes/;
+            && ${ $cfgTpl } =~ /^ssl\s+=\s+yes/m;
 
-        ${ $cfgTpl } =~ s/^(disable_plaintext_auth\s+=\s+).*/$1yes/;
+        ${ $cfgTpl } =~ s/^(disable_plaintext_auth\s+=\s+).*/$1yes/m;
+        # Its name and meaning since Dovecot 2.4
+        ${ $cfgTpl } =~ s/^(auth_allow_cleartext\s+=\s+).*/$1no/m;
         0;
     }
 );

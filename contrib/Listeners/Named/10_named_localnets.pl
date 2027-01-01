@@ -26,7 +26,7 @@ use warnings;
 use ServerPlane::EventManager;
 
 ServerPlane::EventManager->getInstance()->register(
-    'beforeNamedBuildConf',
+    'afterNamedBuildConf',
     sub
     {
         my ( $tplContent, $tplName ) = @_;
