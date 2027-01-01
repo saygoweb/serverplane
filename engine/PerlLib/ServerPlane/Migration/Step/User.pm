@@ -64,6 +64,12 @@ sub apply
     if ( my $user = _only( $context, 'passwd', 'user', $OLD, $NEW )) {
         $context->run( [ 'usermod', '-l', $NEW, '-d', ServerPlane::Migration::Names::convertPath( $user->[5] ), $OLD ] );
     }
+    # The installer would try to move the home of the panel's web user
+    for ( _accounts( $context->path( '/etc/passwd' ))) {
+        my ( $name, $home ) = @{ $_ }[0, 5];
+        my $new = ServerPlane::Migration::Names::convertPath( $home );
+        $context->run( [ 'usermod', '-d', $new, $name ] ) if $new ne $home;
+    }
     $context->run( [ 'groupmod', '-n', $NEW, $OLD ] ) if _only( $context, 'group', 'group', $OLD, $NEW );
     $class->nameGroup( $context );
     _further( $context, $OLD, $NEW );
@@ -73,11 +79,13 @@ sub undo
 {
     my ( undef, $context ) = @_;
 
-    if ( _only( $context, 'passwd', 'user', $NEW, $OLD )) {
-        # The installer changes the comment as well
-        my ( $comment, $home ) = slurp( $context->backup( 'accounts/passwd' )) =~ /^\Q$OLD\E:(?:[^:]*:){3}([^:]*):([^:]*):/m
-            or die( "The backup of /etc/passwd doesn't have the user $OLD\n" );
-        $context->run( [ 'usermod', '-l', $OLD, '-c', $comment, '-d', $home, $NEW ] );
+    $context->run( [ 'usermod', '-l', $OLD, $NEW ] ) if _only( $context, 'passwd', 'user', $NEW, $OLD );
+    # The installer gives the panel's users and the customers' another comment
+    for ( _accounts( $context->backup( 'accounts/passwd' ))) {
+        my ( $name, $id, $comment, $home ) = @{ $_ }[0, 2, 4, 5];
+        my $is = ServerPlane::Migration::Names::account( $context, 'passwd', $name ) or next;
+        $context->run( [ 'usermod', '-c', $comment, '-d', $home, $name ] )
+            if $is->[2] == $id && "$is->[4]:$is->[5]" =~ /serverplane/i && "$is->[4]:$is->[5]" ne "$comment:$home";
     }
     $context->run( [ 'groupmod', '-n', $OLD, $NEW ] ) if _only( $context, 'group', 'group', $NEW, $OLD );
     _nameGroup( $context, $NEW, $OLD );
@@ -119,6 +127,17 @@ sub _only
     die( "There is a $what $OLD and a $what $NEW. Remove the one that isn't the panel's.\n" )
         if ServerPlane::Migration::Names::account( $context, $database, $to );
     $account;
+}
+
+=item _accounts( $file )
+
+ Return list of arrayrefs, the fields of the lines of a file like /etc/passwd
+
+=cut
+
+sub _accounts
+{
+    map { [ split /:/, $_, -1 ] } split /\n/, slurp( $_[0] );
 }
 
 =item _nameGroup( $context, $from, $to )

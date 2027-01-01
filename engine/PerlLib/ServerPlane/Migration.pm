@@ -63,6 +63,7 @@ my @BACKUP_PATHS = (
     '/var/www/imscp/daemon', # old name
     '/var/www/imscp/engine', # old name
     '/var/www/imscp/gui', # old name
+    '/var/www/virtual/domain_disabled_pages',
     # The services that it manages
     '/etc/apache2',
     '/etc/bind',

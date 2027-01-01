@@ -41,7 +41,7 @@ sub modify
 sub old
 {
     my %files = (
-        '/etc/passwd' => "imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:/bin/false\nvu2000:x:1001:1001::/:/bin/false\n",
+        '/etc/passwd' => "imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:/bin/false\nvu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:/bin/false\n",
         '/etc/group'  => "imscp:x:1000:vu2000,vmail\nmail:x:8:imscp,vu2000\n",
         '/etc/subuid' => "imscp:100000:65536\n",
         '/etc/subgid' => "imscp:100000:65536\n",
@@ -67,8 +67,9 @@ subtest 'applied' => sub {
     my $s = old();
     $STEP->apply( $s );
     is slurp( $s->path( '/etc/passwd' )),
-        "serverplane:x:1000:1000:i-MSCP master user:/var/local/serverplane:/bin/false\nvu2000:x:1001:1001::/:/bin/false\n",
-        'the user has its new name and home, and the same ID';
+        "serverplane:x:1000:1000:i-MSCP master user:/var/local/serverplane:/bin/false\n"
+            . "vu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/serverplane/gui:/bin/false\n",
+        "the user has its new name and home, and the same ID; the web user has its new home, which the installer can't give it";
     is slurp( $s->path( '/etc/group' )), "serverplane:x:1000:vu2000,vmail\nmail:x:8:serverplane,vu2000\n", 'the groups';
     is slurp( $s->path( '/etc/subuid' )), "serverplane:100000:65536\n", 'its further IDs';
     ok -f $s->path( '/var/spool/cron/crontabs/serverplane' ) && !-e $s->path( '/var/spool/cron/crontabs/imscp' ), 'its crontab';
@@ -86,14 +87,16 @@ subtest 'after the installer' => sub {
     my $s = old();
     $STEP->apply( $s );
     modify( 'passwd', $s, [ '-c', 'ServerPlane master user', 'serverplane' ] );
+    modify( 'passwd', $s, [ '-c', 'ServerPlane Control Panel Web User', 'vu2000' ] );
     $STEP->undo( $s );
     like slurp( $s->path( '/etc/passwd' )), qr{^imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:}m, 'its name, comment and home';
+    like slurp( $s->path( '/etc/passwd' )), qr{^vu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:}m, "the web user's too";
 };
 
 subtest 'another user' => sub {
     my $s = old( '/etc/passwd' => "panel:x:1000:1000::/var/local/imscp:/bin/false\n", '/etc/group' => "panel:x:1000:\n" );
     $STEP->apply( $s );
-    is slurp( $s->path( '/etc/passwd' )), "panel:x:1000:1000::/var/local/imscp:/bin/false\n", 'is not renamed';
+    is slurp( $s->path( '/etc/passwd' )), "panel:x:1000:1000::/var/local/serverplane:/bin/false\n", 'keeps its name, and gets its new home';
 
     $s = old( '/etc/passwd' => "imscp:x:1:1::/:/x\nserverplane:x:2:2::/:/x\n" );
     like error( sub { $STEP->apply( $s ) } ), qr/^There is a user imscp and a user serverplane/, 'both are there';

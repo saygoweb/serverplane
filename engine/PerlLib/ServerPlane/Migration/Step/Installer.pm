@@ -144,10 +144,11 @@ sub undo
     my $found = ServerPlane::Migration::Restore::restore( $context, $after );
     _tell( $context, $found, $after );
     ServerPlane::Migration::Step::User->nameGroup( $context );
-    _restoreAccounts( $context );
     remove( $context->path( $_ )) for ServerPlane::Migration::Names::added();
 
     ServerPlane::Migration::Services::reloadUnits( $context );
+    # Only the entry in systemd's list: its program is gone
+    ServerPlane::Migration::Services::stop( $context, 'serverplane_mountall' );
     # The old service doesn't look at what is mounted already
     $context->run( [
         '/usr/bin/perl', ServerPlane::Migration::Names::OLD_ROOT . '/engine/tools/imscp-mountall', 'stop' # old name
@@ -294,25 +295,6 @@ sub _addCronEntries
     return unless length $more;
     copy( $context, $new, $context->backup( 'cron.installed' ));
     ServerPlane::Migration::Files::rewrite( $context, $new, sub { $_[0] =~ s/\n*\z/\n\n$more\n/r } );
-}
-
-=item _restoreAccounts( $context )
-
- The installer gives the panel's users another comment and home. That of the
- master user goes back with its name
-
-=cut
-
-sub _restoreAccounts
-{
-    my ( $context ) = @_;
-
-    for ( split /\n/, slurp( $context->backup( 'accounts/passwd' ))) {
-        my ( $name, undef, $uid, undef, $comment, $home ) = split /:/, $_, -1;
-        my $is = ServerPlane::Migration::Names::account( $context, 'passwd', $name ) or next;
-        next if $is->[2] != $uid || "$is->[4]:$is->[5]" !~ /serverplane/i || "$is->[4]:$is->[5]" eq "$comment:$home";
-        $context->run( [ 'usermod', '-c', $comment, '-d', $home, $name ] );
-    }
 }
 
 =item _tell( $context, \%found, $after )

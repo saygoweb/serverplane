@@ -19,7 +19,6 @@ use Test::More;
 my $STEP = 'ServerPlane::Migration::Step::Installer';
 my $GUARD = '/etc/nginx/conf.d/00_serverplane_migration.conf';
 my $UNITS = '/etc/systemd/system';
-my $PASSWD = "imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:/bin/false\nvu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:/bin/false\n";
 
 my $CRON = <<'EOT';
 PATH=/usr/bin:/bin
@@ -50,7 +49,6 @@ my @database;
 sub old
 {
     my $s = server(
-        '/etc/passwd'                       => $PASSWD =~ s/^imscp(.*)imscp:/serverplane$1serverplane:/r,
         '/etc/group'                        => "serverplane:x:1000:\n",
         '/etc/serverplane/serverplane.conf' => "CONF_DIR = /etc/serverplane\n",
         '/etc/serverplane/imscp.conf'       => { link => 'serverplane.conf' },
@@ -73,18 +71,10 @@ sub old
     $before{'/etc/cron.d'} = survey( $s->path( '/etc/cron.d' ));
     spew( saved( $s, $GUARD ), 'closed', 0644 );
     spew( $s->backup( 'before.json' ), encode_json( \%before ));
-    spew( $s->backup( 'accounts/passwd' ), $PASSWD );
     spew( $s->backup( 'active.json' ), encode_json( [ qw/ apache2 mariadb php7.4-fpm ssh / ] ));
     spew( $s->backup( 'cron' ), $CRON );
     $s->{'active'} = { map { $_ => 1 } qw/ nginx apache2 mariadb ssh / };
     $s->{'answers'}->{'//serverplane-autoinstall'} = \&install;
-    $s->{'answers'}->{'usermod'} = sub {
-        my ( $self, $arguments ) = @_;
-        my %is = @{ $arguments }[0 .. 3];
-        spew( $self->path( '/etc/passwd' ), slurp( $self->path( '/etc/passwd' ))
-            =~ s/^(\Q$arguments->[-1]\E:x:\d+:\d+):.*?:.*?:/$1:$is{'-c'}:$is{'-d'}:/mr );
-        0;
-    };
     $s;
 }
 
@@ -96,13 +86,12 @@ sub install
     spew( $s->path( '/etc/cron.d/serverplane' ), $NEW_CRON );
     spew( $s->path( '/etc/nginx/serverplane_pma.conf' ), 'pma' );
     spew( $s->path( '/usr/local/sbin/serverplane_panel' ), 'php' );
-    spew( $s->path( '/etc/passwd' ), slurp( $s->path( '/etc/passwd' )) =~ s/i-MSCP/ServerPlane/gr =~ s{/www/imscp}{/www/serverplane}gr );
     $s->{'active'}->{$_} = 1 for qw/ serverplane_panel serverplane_daemon serverplane_mountall /;
     0;
 }
 
 # Undoing it gives the state before the step Configuration, which undoes the rest
-my $VIEW = qr{^/etc/(?:serverplane|passwd$|nginx/imscp_pma\.conf)};
+my $VIEW = qr{^/etc/(?:serverplane|nginx/imscp_pma\.conf)};
 
 subtest 'interruptions' => sub { survives( $STEP, \&old, $VIEW ); };
 
@@ -198,13 +187,11 @@ subtest 'undone' => sub {
     ok !-e $s->path( $_ ), "$_ is gone" for '/etc/cron.d/serverplane', '/etc/nginx/serverplane_pma.conf', '/usr/local/sbin/serverplane_panel';
     is_deeply \@database, [ 'restored' ], 'the databases';
     ok !$s->{'active'}->{$_}, "$_ is stopped" for qw/ serverplane_panel serverplane_daemon /;
-    like slurp( $s->path( '/etc/passwd' )), qr{^vu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:}m,
-        "the panel's web user has its comment and home";
     is_deeply load( $s->backup( 'restart.json' )), [ qw/ mariadb php7.4-fpm apache2 / ],
         "customers' services are to be restarted, the database first, and no others";
     ok -f $s->path( $GUARD ), 'the panel is still closed';
     my @mounts = grep { !/reset-failed/ } $s->ran( qr/mountall/ );
-    is_deeply \@mounts, [ "/usr/bin/perl /var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
+    is_deeply [ grep { !/is-active/ } @mounts ], [ 'systemctl stop serverplane_mountall.service', "/usr/bin/perl /var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
         "customers' mounts are the old service's again";
 };
 
