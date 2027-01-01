@@ -52,6 +52,12 @@ class VersionUpdate extends AbstractUpdate
     protected $updateInfo;
 
     /**
+     * @var bool Whether $updateInfo is an older release, used because the last
+     *           request to GitHub gave none
+     */
+    private $checkFailing = false;
+
+    /**
      * Singleton - Make new unavailable
      */
     protected function __construct()
@@ -116,6 +122,17 @@ class VersionUpdate extends AbstractUpdate
     }
 
     /**
+     * Whether the last call of getUpdateInfo(), which isAvailableUpdate() makes
+     * too, gave an older cached release because the checks are failing
+     *
+     * @return bool
+     */
+    public function isCheckFailing(): bool
+    {
+        return $this->checkFailing;
+    }
+
+    /**
      * @inheritdoc
      */
     public function getNextUpdate()
@@ -176,6 +193,7 @@ class VersionUpdate extends AbstractUpdate
         }
 
         $this->updateInfo = $updateInfo;
+        $this->checkFailing = true;
         return $this->updateInfo;
     }
 
@@ -195,6 +213,7 @@ class VersionUpdate extends AbstractUpdate
             return $this->updateInfo;
         }
 
+        $this->checkFailing = false;
         clearstatcache();
         $file = CACHE_PATH . '/serverplane_info.json';
         $failedFile = CACHE_PATH . '/serverplane_info.failed';

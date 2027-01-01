@@ -73,6 +73,10 @@ function admin_generateUpdateMessages()
     } elseif (($error = $updateVersion->getError())) {
         set_page_message($error, 'error');
     }
+
+    if ($updateVersion->isCheckFailing()) {
+        set_page_message(tr('Unable to get update info from GitHub'), 'static_warning');
+    }
 }
 
 /**

@@ -45,8 +45,13 @@ function admin_generatePage(TemplateEngine $tpl)
         set_page_message(tr('ServerPlane version update checking is disabled'), 'static_warning');
     } else {
         $updateVersion = VersionUpdate::getInstance();
+        $isAvailableUpdate = $updateVersion->isAvailableUpdate();
 
-        if ($updateVersion->isAvailableUpdate()) {
+        if ($updateVersion->isCheckFailing()) {
+            set_page_message(tr('Unable to get update info from GitHub'), 'static_warning');
+        }
+
+        if ($isAvailableUpdate) {
             if (($updateInfo = $updateVersion->getUpdateInfo())) {
                 $date = new DateTime($updateInfo['published_at']);
                 $tpl->assign(
@@ -71,7 +76,7 @@ function admin_generatePage(TemplateEngine $tpl)
             }
         } elseif ($updateVersion->getError()) {
             set_page_message($updateVersion->getError(), 'error');
-        } else {
+        } elseif (!$updateVersion->isCheckFailing()) {
             set_page_message(tr('No update available'), 'static_info');
         }
     }

@@ -203,6 +203,9 @@ final class VersionUpdateTest extends TestCase
             $update = new OfflineVersionUpdate();
             $this->assertSame(['tag_name' => '1.6.8'], $update->getUpdateInfo());
             $this->assertEmpty($update->getError());
+            // Also when the release comes from memory
+            $update->getUpdateInfo();
+            $this->assertTrue($update->isCheckFailing());
         }
 
         $this->assertSame(1, OfflineVersionUpdate::$requests);
@@ -267,6 +270,7 @@ final class VersionUpdateTest extends TestCase
         $this->assertSame(['tag_name' => '1.6.9'], $update->getUpdateInfo(true));
         $this->assertSame(1, OfflineVersionUpdate::$requests);
         $this->assertFileDoesNotExist($this->failedFile);
+        $this->assertFalse($update->isCheckFailing());
     }
 
     private function cacheStaleRelease(string $content): void
@@ -280,6 +284,7 @@ final class VersionUpdateTest extends TestCase
         file_put_contents($this->cacheFile, '{"tag_name":"1.6.9"}');
 
         $this->assertSame(['tag_name' => '1.6.9'], VersionUpdate::getInstance()->getUpdateInfo());
+        $this->assertFalse(VersionUpdate::getInstance()->isCheckFailing());
         $this->assertSame([], FakeGitHub::$requests);
     }
 
