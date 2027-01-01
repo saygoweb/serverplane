@@ -113,7 +113,7 @@ sub add
     my $home = "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'admin_name'}";
 
     my $rs = $self->{'events'}->trigger(
-        'onBeforeAddImscpUnixUser', $self->{'admin_id'}, $user, \my $pwd, $home, \my $skelPath, \my $shell
+        'onBeforeAddServerPlaneUnixUser', $self->{'admin_id'}, $user, \my $pwd, $home, \my $skelPath, \my $shell
     );
     return $rs if $rs;
 
@@ -167,11 +167,11 @@ sub delete
     my $user = my $group = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
         . ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'admin_id'} );
 
-    my $rs = $self->{'events'}->trigger( 'onBeforeDeleteImscpUnixUser', $user );
+    my $rs = $self->{'events'}->trigger( 'onBeforeDeleteServerPlaneUnixUser', $user );
     $rs ||= $self->SUPER::delete();
     $rs ||= ServerPlane::SystemUser->new( force => TRUE )->delSystemUser( $user );
     $rs ||= ServerPlane::SystemGroup->getInstance()->delSystemGroup( $group );
-    $rs ||= $self->{'events'}->trigger( 'onAfterDeleteImscpUnixUser', $group );
+    $rs ||= $self->{'events'}->trigger( 'onAfterDeleteServerPlaneUnixUser', $group );
 }
 
 =back

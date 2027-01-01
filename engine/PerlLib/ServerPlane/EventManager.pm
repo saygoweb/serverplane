@@ -32,6 +32,14 @@ use ServerPlane::EventManager::ListenerPriorityQueue;
 use Scalar::Util 'blessed';
 use parent 'Common::SingletonClass';
 
+# Events renamed from i-MSCP. The names on the left are accepted wherever an
+# event is named, until ServerPlane 2.0.0.
+my %RENAMED = (
+    onBeforeAddImscpUnixUser    => 'onBeforeAddServerPlaneUnixUser',
+    onBeforeDeleteImscpUnixUser => 'onBeforeDeleteServerPlaneUnixUser',
+    onAfterDeleteImscpUnixUser  => 'onAfterDeleteServerPlaneUnixUser'
+);
+
 =head1 DESCRIPTION
 
  The i-MSCP event manager is the central point of the event system.
@@ -59,6 +67,7 @@ sub hasListener
     my ( $self, $event, $listener ) = @_;
 
     defined $event or die 'Missing $eventNames parameter.';
+    $event = $RENAMED{$event} // $event;
 
     $self->{'events'}->{$event} && $self->{'events'}->{$event}->hasListener(
         $listener
@@ -86,7 +95,9 @@ sub register
         defined $events or die 'Missing $eventNames parameter.';
 
         if ( ref $events eq 'ARRAY' ) {
-            for ( @{ $events } ) {
+            # A listener that names an event both ways must not run twice
+            my %seen;
+            for ( grep { !$seen{ $RENAMED{$_} // $_ }++ } @{ $events } ) {
                 $self->register( $_, $listener, $priority, $once ) == 0 or die(
                     getMessageByType(
                         'error', { amount => 1, remove => 1 }
@@ -96,12 +107,20 @@ sub register
             return;
         }
 
+        # An object has a method for the name it gave, old or new
+        my $method = $events;
+        $events = $RENAMED{$events} // $events;
+
         unless ( exists $self->{'events'}->{$events} ) {
             $self->{'events'}->{$events} =
                 ServerPlane::EventManager::ListenerPriorityQueue->new();
         }
 
-        $listener = sub { $listener->$events( @_ ) } if blessed $listener;
+        if ( blessed $listener ) {
+            my $object = $listener;
+            $listener = sub { $object->$method( @_ ) };
+        }
+
         $self->{'events'}->{$events}->addListener( $listener, $priority );
         $self->{'once'}->{$events}->{$listener} = 1 if $once;
     };
@@ -159,6 +178,7 @@ sub unregister
             return;
         }
 
+        $event = $RENAMED{$event} // $event;
         return unless $self->{'events'}->{$event};
 
         $self->{'events'}->{$event}->removeListener( $listener )
@@ -198,6 +218,7 @@ sub clearListeners
         return 1;
     }
 
+    $eventName = $RENAMED{$eventName} // $eventName;
     delete $self->{'events'}->{$eventName};
     delete $self->{'once'}->{$eventName};
     0;
@@ -222,6 +243,7 @@ sub trigger
         return 1;
     }
 
+    $event = $RENAMED{$event} // $event;
     return 0 unless $self->{'events'}->{$event};
     debug( sprintf( 'Triggering %s event', $event ));
 
