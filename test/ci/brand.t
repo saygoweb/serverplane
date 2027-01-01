@@ -67,9 +67,13 @@ ok( !$? && @files, 'git lists the tracked files' ) or BAIL_OUT( 'git ls-files fa
 # docs/ is history and design notes. The two tests name the old files to say
 # that they are gone.
 my @current = grep { !m{^(?:docs/|gui/composer|test/ci/brand(?:-pages)?\.t$)} } @files;
+# An upgrade removes the old logos from the installed skeletons
+my @without_upgrade = grep {
+    !m{^(?:autoinstaller/(?:Functions\.pm|skel-checksums\.txt)|test/perl/unit/autoinstaller-Functions-skeleton\.t)$}
+} @current;
 
 is_deeply(
-    [ map { matches( $_, qr/imscp_logo|imscp_webhosting/ ) } @current ],
+    [ map { matches( $_, qr/imscp_logo|imscp_webhosting/ ) } @without_upgrade ],
     [],
     'nothing refers to the old logos'
 );

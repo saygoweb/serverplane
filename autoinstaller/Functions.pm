@@ -26,7 +26,8 @@ package autoinstaller::Functions;
 use strict;
 use warnings;
 use autouse 'iMSCP::Stepper' => qw/ step /;
-use File::Basename 'fileparse';
+use Digest::SHA;
+use File::Basename qw/ dirname fileparse /;
 use File::Find 'find';
 use iMSCP::Boolean;
 use iMSCP::Bootstrapper;
@@ -604,18 +605,34 @@ sub _savePersistentData
 {
     my $destdir = $::{'INST_PREF'};
 
-    # Move old skeleton directory to new location
+    my $skelDir = "$::imscpConfig{'CONF_DIR'}/skel";
+
+    # Copy old skeleton directory to new location. It is left where it was, so
+    # only the first time: it must not overwrite the skeleton in use.
     iMSCP::Dir->new(
         dirname => "$::imscpConfig{'CONF_DIR'}/apache/skel"
     )->rcopy(
-        "$::imscpConfig{'CONF_DIR'}/skel", { preserve => 'no' }
-    ) if -d "$::imscpConfig{'CONF_DIR'}/apache/skel";
+        $skelDir, { preserve => 'no' }
+    ) if -d "$::imscpConfig{'CONF_DIR'}/apache/skel" && !-d $skelDir;
 
-    iMSCP::Dir->new(
-        dirname => "$::imscpConfig{'CONF_DIR'}/skel"
-    )->rcopy(
-        "$destdir$::imscpConfig{'CONF_DIR'}/skel", { preserve => 'no' }
-    ) if -d "$::imscpConfig{'CONF_DIR'}/skel";
+    if ( -d $skelDir ) {
+        my @obsolete = _mergeSkeleton(
+            $skelDir, "$destdir$skelDir", _getShippedSkeletonChecksums()
+        );
+        # Not before the new pages are there, as the old ones show these logos
+        my $rs = !@obsolete ? 0 : iMSCP::EventManager->getInstance()->registerOne(
+            'afterSetupInstallFiles',
+            sub {
+                for my $file ( @obsolete ) {
+                    next unless -f "$skelDir/$file";
+                    my $rs = iMSCP::File->new( filename => "$skelDir/$file" )->delFile();
+                    return $rs if $rs;
+                }
+                0;
+            }
+        );
+        return $rs if $rs;
+    }
 
     # Move old listener files to new location
     iMSCP::Dir->new(
@@ -736,6 +753,142 @@ sub _savePersistentData
     }
 
     0;
+}
+
+=item _getShippedSkeletonChecksums( )
+
+ Get the checksums of all the files that were ever shipped in the skeletons
+
+ The list is made by autoinstaller/skel-checksums.sh.
+
+ Return hashref Path in the skeleton => { SHA-256 checksum => 1, ... }, die on failure
+
+=cut
+
+sub _getShippedSkeletonChecksums
+{
+    my $file = "$FindBin::Bin/autoinstaller/skel-checksums.txt";
+    my %shipped;
+
+    open my $fh, '<', $file or die( sprintf( "Couldn't open %s: %s", $file, $! ));
+    while ( my $line = <$fh> ) {
+        $shipped{$2}->{$1} = 1 if $line =~ /^([0-9a-f]{64})  (.+)$/;
+    }
+    close $fh;
+
+    \%shipped;
+}
+
+=item _mergeSkeleton( $installedDir, $stagedDir, \%shipped )
+
+ Copy what the admin changed or added in the installed skeleton over the new one
+
+ An installed file that is byte-identical to one shipped under the same path,
+ in any version, isn't copied when the new skeleton has that file: the new one
+ replaces it. Anything else is copied and wins over the new file, symlinks
+ included. Shipped files that the new skeleton doesn't have are copied too, as a
+ customised page can use them.
+
+ The old logos are the exception: an unmodified one is copied only when a file
+ that was kept in the same page folder mentions it. A page folder is the folder
+ that holds the pages, that is the parent of the logo's images or inc folder.
+
+ Each file is decided on its own. A customised page keeps its links: every
+ file it can link to is there, either as it was or in its new version. The
+ stylesheets are replaced even then, because the new pages beside it need them.
+
+ Param string $installedDir Installed skeleton directory, which isn't changed
+ Param string $stagedDir New skeleton directory
+ Param hashref \%shipped See _getShippedSkeletonChecksums()
+ Return list Old logos to remove from the installed skeleton, die on failure
+
+=cut
+
+sub _mergeSkeleton
+{
+    my ( $installedDir, $stagedDir, $shipped ) = @_;
+    my ( @dirs, @kept, @logos, @obsolete ) = ( '' );
+
+    my $keep = sub {
+        my ( $file ) = @_;
+        my ( $src, $dst ) = ( "$installedDir/$file", "$stagedDir/$file" );
+        # A file or a symlink can stand where the new skeleton has a directory
+        -d $dst ? iMSCP::Dir->new( dirname => $dst )->remove() : unlink $dst;
+        iMSCP::File->new( filename => $src )->copyFile(
+            $dst, { preserve => 'no' }
+        ) == 0 or die( sprintf( "Couldn't copy %s to %s", $src, $dst ));
+    };
+
+    while ( defined( my $dir = shift @dirs ) ) {
+        my $dst = "$stagedDir/$dir";
+        unlink $dst or die( sprintf( "Couldn't remove %s: %s", $dst, $! )) if -f $dst;
+        iMSCP::Dir->new( dirname => $dst )->make();
+
+        opendir my $dh, "$installedDir/$dir" or die( sprintf(
+            "Couldn't open %s: %s", "$installedDir/$dir", $!
+        ));
+        my @names = grep !/^\.{1,2}\z/, readdir $dh;
+        closedir $dh;
+
+        for my $file ( map { length $dir ? "$dir/$_" : $_ } @names ) {
+            my $path = "$installedDir/$file";
+
+            if ( !-l $path && -d _ ) {
+                push @dirs, $file;
+                next;
+            }
+
+            if ( !-l $path && -f _ && $shipped->{$file} && $shipped->{$file}->{
+                Digest::SHA->new( 256 )->addfile( $path, 'b' )->hexdigest()
+            } ) {
+                next if -f "$stagedDir/$file";
+
+                if ( $file =~ m{/imscp_logo(?:32|90)\.png\z} ) {
+                    push @logos, $file;
+                    next;
+                }
+            }
+
+            $keep->( $file );
+            push @kept, $file;
+        }
+    }
+
+    for my $logo ( @logos ) {
+        my $pageDir = dirname( dirname( $logo ));
+        my ( $name ) = fileparse( $logo, '.png' );
+
+        if ( grep { index( $_, "$pageDir/" ) == 0 && _mentions( "$installedDir/$_", $name ) } @kept ) {
+            $keep->( $logo );
+        } else {
+            push @obsolete, $logo;
+        }
+    }
+
+    @obsolete;
+}
+
+=item _mentions( $file, $name )
+
+ Whether a file contains the given name, in any case
+
+ Param string $file File path
+ Param string $name Name to search for
+ Return bool TRUE also if the file can't be read, such as a symlink to a directory
+
+=cut
+
+sub _mentions
+{
+    my ( $file, $name ) = @_;
+
+    return TRUE if -d $file;
+    open my $fh, '<:raw', $file or return TRUE;
+    while ( my $line = <$fh> ) {
+        return TRUE if $line =~ /\Q$name\E/i;
+    }
+
+    FALSE;
 }
 
 =item _removeObsoleteFiles( )
