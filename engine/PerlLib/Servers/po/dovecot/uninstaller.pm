@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po::dovecot::uninstaller - i-MSCP Dovecot server uninstaller
+ Servers::po::dovecot::uninstaller - ServerPlane Dovecot server uninstaller
 
 =cut
 
@@ -38,7 +38,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Dovecot server uninstaller.
+ ServerPlane Dovecot server uninstaller.
 
 =head1 PUBLIC METHODS
 
@@ -120,7 +120,7 @@ sub _uninstall
 
         if ( defined $dovecotSqlUser ) {
             $dovecotSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $dovecotSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $dovecotSqlUser
             );
 
             for my $host (
@@ -160,7 +160,7 @@ sub _uninstall
         }
 
         ServerPlane::Dir->new(
-            dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d"
+            dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/serverplane.d"
         )->remove();
 
         0;

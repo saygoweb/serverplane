@@ -36,7 +36,7 @@ use Throwable;
 
 /**
  * Class TemplateEngine
- * @package iMSCP
+ * @package ServerPlane
  */
 class TemplateEngine
 {

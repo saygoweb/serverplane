@@ -16,7 +16,7 @@ set -e
 
 # Fix for https://bz.apache.org/bugzilla/show_bug.cgi?id=55329
 # Fix for https://bz.apache.org/bugzilla/show_bug.cgi?id=55415
-# diff -Naur mod_proxy_fcgi.c imscp_mod_proxy_fcgi.c
+# diff -Naur mod_proxy_fcgi.c serverplane_mod_proxy_fcgi.c
 #
 # Howto remove divert:
 #  service apache2 stop
@@ -38,8 +38,8 @@ if dpkg --compare-versions "$APACHE_INSTALLED_VERSION" ge "2.4.24" ; then
     exit;
 fi
 
-rm -fR /tmp/imscp_apache2_src*
-SRC_DIR=$(mktemp -p /tmp -d imscp_apache2_src.XXXXXX)
+rm -fR /tmp/serverplane_apache2_src*
+SRC_DIR=$(mktemp -p /tmp -d serverplane_apache2_src.XXXXXX)
 
 # Fix 'W: Download is performed unsandboxed as root as file...' warning with
 # newest APT versions
@@ -69,7 +69,7 @@ cd apache2*/modules/proxy
 # Patch for https://bz.apache.org/bugzilla/show_bug.cgi?id=55415
 patch -p0 <<EOF
 --- mod_proxy_fcgi.c	2016-10-09 01:05:17.000000000 +0200
-+++ imscp_mod_proxy_fcgi.c	2016-10-09 01:20:38.711978843 +0200
++++ serverplane_mod_proxy_fcgi.c	2016-10-09 01:20:38.711978843 +0200
 @@ -591,7 +593,8 @@
                              }
  
@@ -86,7 +86,7 @@ if dpkg --compare-versions "$APACHE_INSTALLED_VERSION" lt "2.4.11" ; then
     # Patch for https://bz.apache.org/bugzilla/show_bug.cgi?id=55329
     patch -p0 <<EOF
 --- mod_proxy_fcgi.c	2017-06-13 10:24:54.008100497 +0200
-+++ imscp_mod_proxy_fcgi.c	2017-06-13 10:44:36.222194904 +0200
++++ serverplane_mod_proxy_fcgi.c	2017-06-13 10:44:36.222194904 +0200
 @@ -20,6 +20,10 @@
  
  module AP_MODULE_DECLARE_DATA proxy_fcgi_module;

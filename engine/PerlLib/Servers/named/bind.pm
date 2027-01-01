@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::named::bind - i-MSCP Bind9 Server implementation
+ Servers::named::bind - ServerPlane Bind9 Server implementation
 
 =cut
 
@@ -45,7 +45,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Bind9 Server implementation.
+ ServerPlane Bind9 Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -786,18 +786,18 @@ sub _addDmnConfig
         ) . ';';
     }
 
-    $tplFileC = "// imscp [$data->{'DOMAIN_NAME'}] entry BEGIN\n"
+    $tplFileC = "// serverplane [$data->{'DOMAIN_NAME'}] entry BEGIN\n"
         . process( $tags, $tplFileC )
-        . "// imscp [$data->{'DOMAIN_NAME'}] entry ENDING\n";
+        . "// serverplane [$data->{'DOMAIN_NAME'}] entry ENDING\n";
     ${ $fileC } = replaceBloc(
-        "// imscp [$data->{'DOMAIN_NAME'}] entry BEGIN\n",
-        "// imscp [$data->{'DOMAIN_NAME'}] entry ENDING\n",
+        "// serverplane [$data->{'DOMAIN_NAME'}] entry BEGIN\n",
+        "// serverplane [$data->{'DOMAIN_NAME'}] entry ENDING\n",
         '',
         ${ $fileC }
     );
     ${ $fileC } = replaceBloc(
-        "// imscp [{ENTRY_ID}] entry BEGIN\n",
-        "// imscp [{ENTRY_ID}] entry ENDING\n",
+        "// serverplane [{ENTRY_ID}] entry BEGIN\n",
+        "// serverplane [{ENTRY_ID}] entry ENDING\n",
         $tplFileC,
         ${ $fileC },
         TRUE
@@ -838,8 +838,8 @@ sub _deleteDmnConfig
     return $rs if $rs;
 
     ${ $fileC } = replaceBloc(
-        "// imscp [$data->{'DOMAIN_NAME'}] entry BEGIN\n",
-        "// imscp [$data->{'DOMAIN_NAME'}] entry ENDING\n",
+        "// serverplane [$data->{'DOMAIN_NAME'}] entry BEGIN\n",
+        "// serverplane [$data->{'DOMAIN_NAME'}] entry ENDING\n",
         '',
         ${ $fileC }
     );

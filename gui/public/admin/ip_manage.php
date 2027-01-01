@@ -334,7 +334,7 @@ function addIpAddr()
         $ipAddr = $net->compress($ipAddr);
     }
 
-    // Make sure that $ipAddr is not already under the control of i-MSCP
+    // Make sure that $ipAddr is not already under the control of ServerPlane
     $stmt = execute_query('SELECT ip_number FROM server_ips');
     while ($row = $stmt->fetchRow()) {
         $cIpaddr = ($net->getVersion($row['ip_number']) == 6) ? $net->compress($row['ip_number']) : $row['ip_number'];

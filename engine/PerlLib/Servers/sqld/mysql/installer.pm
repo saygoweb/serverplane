@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::mysql::installer - i-MSCP MySQL server installer implementation
+ Servers::sqld::mysql::installer - ServerPlane MySQL server installer implementation
 
 =cut
 
@@ -50,7 +50,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP MySQL server installer implementation.
+ ServerPlane MySQL server installer implementation.
 
 =head1 PUBLIC METHODS
 
@@ -71,12 +71,12 @@ sub registerSetupListeners
 
     if ( ::setupGetQuestion( 'SQL_SERVER' ) ne 'remote_server'
         && $::serverplaneOldConfig{'SQL_SERVER'} eq 'remote_server'
-        && -f "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
+        && -f "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf"
     ) {
         # When switching from a remote SQL server to a local SQL server
-        # we need remove the imscp.cnf file
+        # we need remove the serverplane.cnf file
         my $rs = ServerPlane::File->new(
-            filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
+            filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf"
         )->delFile();
         return $rs if $rs;
     }
@@ -297,13 +297,13 @@ sub _dialogForSqlRootUser
 
     if ( length $dbPasswd && !ServerPlane::Getopt->preseed ) {
         $dbPasswd = decryptRijndaelCBC(
-            $::imscpDBKey, $::imscpDBiv, $dbPasswd
+            $::serverplaneDBKey, $::serverplaneDBiv, $dbPasswd
         );
     }
 
     goto PASSWD_DIALOG if $dialog->executeRetval == 30;
 
-    # We first try to connect with the i-MSCP master SQL user account
+    # We first try to connect with the ServerPlane master SQL user account
     # credentials. If the connection succeed, we skip dialog as usage of SQL
     # root user isn't needed.
     return 20 if length $dbPasswd
@@ -384,7 +384,7 @@ sub _dialogForMasterSqlUsername
 {
     my ( undef, $dialog ) = @_;
 
-    my $dbUser = ::setupGetQuestion( 'DATABASE_USER', 'imscp_user' );
+    my $dbUser = ::setupGetQuestion( 'DATABASE_USER', 'serverplane_user' );
 
     if ( $dialog->executeRetval != 30
         && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
@@ -397,7 +397,7 @@ sub _dialogForMasterSqlUsername
 
     my ( $ret, $msg ) = ( 0, '' );
     do {
-        ( $ret, $dbUser ) = $dialog->string( <<"EOF", length $dbUser ? $dbUser : 'imscp_user' );
+        ( $ret, $dbUser ) = $dialog->string( <<"EOF", length $dbUser ? $dbUser : 'serverplane_user' );
 ${msg}Please enter a username for the master ServerPlane SQL user:
 EOF
         if ( $ret != 30 ) {
@@ -439,7 +439,7 @@ sub _dialogForMasterSqlUserPassword
         && $dbPasswd eq $::serverplaneConfig{'DATABASE_PASSWORD'}
     ) {
         $dbPasswd = decryptRijndaelCBC(
-            $::imscpDBKey, $::imscpDBiv, $dbPasswd
+            $::serverplaneDBKey, $::serverplaneDBiv, $dbPasswd
         );
     }
 
@@ -450,7 +450,7 @@ sub _dialogForMasterSqlUserPassword
         && isValidPassword( $dbPasswd )
     ) {
         ::setupSetQuestion( 'DATABASE_PASSWORD', encryptRijndaelCBC(
-            $::imscpDBKey, $::imscpDBiv, $dbPasswd
+            $::serverplaneDBKey, $::serverplaneDBiv, $dbPasswd
         ));
         return 20;
     }
@@ -469,7 +469,7 @@ EOF
     return 30 if $ret == 30;
 
     ::setupSetQuestion( 'DATABASE_PASSWORD', encryptRijndaelCBC(
-        $::imscpDBKey, $::imscpDBiv, $dbPasswd
+        $::serverplaneDBKey, $::serverplaneDBiv, $dbPasswd
     ));
 
     0;
@@ -477,7 +477,7 @@ EOF
 
 =item _dialogForDatabaseName( \%dialog )
 
- Dialog for i-MSCP database name
+ Dialog for ServerPlane database name
 
  Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (back)
@@ -488,13 +488,13 @@ sub _dialogForDatabaseName
 {
     my ( $self, $dialog ) = @_;
 
-    my $value = ::setupGetQuestion( 'DATABASE_NAME', 'imscp' );
+    my $value = ::setupGetQuestion( 'DATABASE_NAME', 'serverplane' );
 
     if ( $dialog->executeRetval != 30
         && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ sql servers all / )
         && isValidDbName( $value )
         && ( !$self->_setupIsDatabase( $value )
-        || $self->_setupIsImscpDatabase( $value )
+        || $self->_setupIsServerplaneDatabase( $value )
         || $self->_setupIsEmptyDatabase( $value )
     )
     ) {
@@ -509,7 +509,7 @@ sub _dialogForDatabaseName
     }
 
     do {
-        ( $ret, $value ) = $dialog->string( <<"EOF", length $value ? $value : 'imscp' );
+        ( $ret, $value ) = $dialog->string( <<"EOF", length $value ? $value : 'serverplane' );
 ${msg}Please enter a database name for ServerPlane:
 EOF
         if ( $ret != 30 ) {
@@ -518,7 +518,7 @@ EOF
             if ( !isValidDbName( $value ) ) {
                 $msg = $LAST_VALIDATION_ERROR;
             } elsif ( $self->_setupIsDatabase( $value )
-                && !$self->_setupIsImscpDatabase( $value )
+                && !$self->_setupIsServerplaneDatabase( $value )
                 && $self->_setupIsEmptyDatabase( $value )
             ) {
                 $msg = "\\Z1The '$value' database exists but doesn't looks like a ServerPlane database.\\Zn\n\n"
@@ -532,7 +532,7 @@ EOF
     my $oldValue = ::setupGetQuestion( 'DATABASE_NAME' );
     if ( length $oldValue
         && $value ne $oldValue
-        && $self->_setupIsImscpDatabase( $oldValue )
+        && $self->_setupIsServerplaneDatabase( $oldValue )
     ) {
         if ( $dialog->boolean( <<"EOF", TRUE ) > 0 ) {
 A database '$oldValue' for ServerPlane already exists.
@@ -759,14 +759,14 @@ sub _buildConf
     }
 
     $rs ||= $self->{'events'}->trigger(
-        'onLoadTemplate', 'mysql', 'imscp.cnf', \my $cfgTpl, {}
+        'onLoadTemplate', 'mysql', 'serverplane.cnf', \my $cfgTpl, {}
     );
     return $rs if $rs;
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
             $cfgTpl = ServerPlane::File->new(
-                filename => "$self->{'cfgDir'}/imscp.cnf"
+                filename => "$self->{'cfgDir'}/serverplane.cnf"
             )->get()
         );
     }
@@ -779,7 +779,7 @@ max_allowed_packet = 500M
 EOF
 
     ( my $dbUser = ::setupGetQuestion( 'DATABASE_USER' ) ) =~ s/"/\\"/g;
-    ( my $dbPasswd = decryptRijndaelCBC( $::imscpDBKey, $::imscpDBiv,
+    ( my $dbPasswd = decryptRijndaelCBC( $::serverplaneDBKey, $::serverplaneDBiv,
         ::setupGetQuestion( 'DATABASE_PASSWORD' )
     ) ) =~ s/"/\\"/g;
     my $variables = {
@@ -819,10 +819,10 @@ EOF
     $cfgTpl .= "event_scheduler = DISABLED\n";
     $cfgTpl = process( $variables, $cfgTpl );
 
-    local $UMASK = 027; # imscp.cnf file must not be created world-readable
+    local $UMASK = 027; # serverplane.cnf file must not be created world-readable
 
     my $file = ServerPlane::File->new(
-        filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
+        filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf"
     );
     $file->set( $cfgTpl );
 
@@ -925,7 +925,7 @@ sub _setupMasterSqlUser
     my $dbUserHost = ::setupGetQuestion( 'DATABASE_USER_HOST' );
     my $oldDbUserHost = $::serverplaneOldConfig{'DATABASE_USER_HOST'};
     my $dbPasswd = decryptRijndaelCBC(
-        $::imscpDBKey, $::imscpDBiv, ::setupGetQuestion( 'DATABASE_PASSWORD' )
+        $::serverplaneDBKey, $::serverplaneDBiv, ::setupGetQuestion( 'DATABASE_PASSWORD' )
     );
     my $oldDbUser = $::serverplaneOldConfig{'DATABASE_USER'};
 
@@ -1036,7 +1036,7 @@ sub _setupDatabase
 
     my $dbName = ::setupGetQuestion( 'DATABASE_NAME' );
 
-    unless ( $self->_setupIsImscpDatabase( $dbName ) ) {
+    unless ( $self->_setupIsServerplaneDatabase( $dbName ) ) {
         my $rs = $self->{'events'}->getInstance()->trigger(
             'beforeSetupDatabase', \$dbName
         );
@@ -1091,7 +1091,7 @@ sub _setupDatabase
         [
             '/usr/bin/php',
             '-d', 'date.timezone=UTC',
-            "$::serverplaneConfig{'ROOT_DIR'}/engine/setup/imscp-update-db.php"
+            "$::serverplaneConfig{'ROOT_DIR'}/engine/setup/serverplane-update-db.php"
         ],
         \my $stdout,
         \my $stderr
@@ -1139,7 +1139,7 @@ sub _updateCustomerSqlUsers
             eval {
                 $dbh->begin_work();
 
-                # Update hostname in i-MSCP sql_user database table
+                # Update hostname in ServerPlane sql_user database table
                 $dbh->do(
                     'UPDATE `sql_user` SET `sqlu_host` = ? WHERE `sqlu_id` = ?',
                     undef, $newHost, $sqluID
@@ -1232,16 +1232,16 @@ sub _setupIsDatabase
     TRUE;
 }
 
-=item _setupIsImscpDatabase( $dbName )
+=item _setupIsServerplaneDatabase( $dbName )
 
- Is the given database an i-MSCP database?
+ Is the given database a ServerPlane database?
 
  Param string $dbName Database name
- Return bool TRUE if database exists and look like an i-MSCP database, FALSE
+ Return bool TRUE if database exists and look like a ServerPlane database, FALSE
              otherwise, die on failure
 =cut
 
-sub _setupIsImscpDatabase
+sub _setupIsServerplaneDatabase
 {
     my ( $self, $dbName ) = @_;
 

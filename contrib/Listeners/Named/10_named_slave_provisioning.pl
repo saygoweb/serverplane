@@ -1,4 +1,4 @@
-# i-MSCP Listener::Named::Slave::Provisioning listener file
+# ServerPlane Listener::Named::Slave::Provisioning listener file
 # Copyright (C) 2015 UncleJ, Arthur Mayer <mayer.arthur@gmail.com>
 # Copyright (C) 2016-2019 Laurent Declercq <l.declercq@nuxwin.com>
 #
@@ -109,10 +109,10 @@ ServerPlane::EventManager->getInstance()->register(
 
         my $locationSnippet = <<"EOF";
     location ^~ /provisioning/ {
-        root /var/www/imscp/gui/public;
+        root /var/www/serverplane/gui/public;
 
         location ~ \\.php\$ {
-            include imscp_fastcgi.conf;
+            include serverplane_fastcgi.conf;
             satisfy any;
             deny all;
             auth_basic "$REALM";

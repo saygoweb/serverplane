@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po - i-MSCP po server implementation
+ Servers::po - ServerPlane po server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP po server implementation.
+ ServerPlane po server implementation.
 
 =head1 PUBLIC METHODS
 

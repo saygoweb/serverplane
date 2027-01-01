@@ -7,8 +7,8 @@ BIND_CONF_FILE = /etc/bind/named.conf
 BIND_LOCAL_CONF_FILE = /etc/bind/named.conf.local
 BIND_OPTIONS_CONF_FILE = /etc/bind/named.conf.options
 BIND_DB_ROOT_DIR = /var/cache/bind
-BIND_DB_MASTER_DIR = /var/cache/bind/imscp/master
-BIND_DB_SLAVE_DIR = /var/cache/bind/imscp/slave
+BIND_DB_MASTER_DIR = /var/cache/bind/serverplane/master
+BIND_DB_SLAVE_DIR = /var/cache/bind/serverplane/slave
 NAMED = /usr/sbin/named
 NAMED_COMPILEZONE = /usr/sbin/named-compilezone
 NAMED_SERVICE = named
@@ -39,7 +39,7 @@ SECONDARY_DNS =
 BIND_ALLOW_TRANSFER_EXTRA =
 
 # Optional site-local include for the main BIND conffile, for configuration
-# i-MSCP does not manage - a TSIG key shared with a secondary, for instance.
+# ServerPlane does not manage - a TSIG key shared with a secondary, for instance.
 #
 # Emitted into named.conf only when the named file exists, since BIND treats
 # a missing include as fatal and a fresh install has no reason to have one.

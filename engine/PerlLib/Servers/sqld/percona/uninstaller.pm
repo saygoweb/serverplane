@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::percona::uninstaller - i-MSCP Percona server uninstaller implementation
+ Servers::sqld::percona::uninstaller - ServerPlane Percona server uninstaller implementation
 
 =cut
 
@@ -30,7 +30,7 @@ use parent 'Servers::sqld::mysql::uninstaller';
 
 =head1 DESCRIPTION
 
- i-MSCP Percona server uninstaller implementation.
+ ServerPlane Percona server uninstaller implementation.
 
 =head1 PRIVATE METHODS
 

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::mta::postfix::uninstaller - i-MSCP Postfix MTA server uninstaller implementation
+ Servers::mta::postfix::uninstaller - ServerPlane Postfix MTA server uninstaller implementation
 
 =cut
 
@@ -37,7 +37,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Postfix MTA server uninstaller implementation.
+ ServerPlane Postfix MTA server uninstaller implementation.
 
 =head1 PUBLIC METHODS
 

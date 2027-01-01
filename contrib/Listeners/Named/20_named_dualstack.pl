@@ -1,4 +1,4 @@
-# i-MSCP Listener::Bind9::DualStack listener file
+# ServerPlane Listener::Bind9::DualStack listener file
 # Copyright (C) 2010-2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or

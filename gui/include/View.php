@@ -127,7 +127,7 @@ function generateNavigation(TemplateEngine $tpl)
 
     $cfg = Registry::get('config');
 
-    if ($cfg['IMSCP_SUPPORT_SYSTEM']) {
+    if ($cfg['SERVERPLANE_SUPPORT_SYSTEM']) {
         // Dynamic links (All levels)
         $tpl->assign([
             'SUPPORT_SYSTEM_PATH'   => 'ticket_system.php',

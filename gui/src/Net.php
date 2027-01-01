@@ -24,7 +24,7 @@ use RuntimeException;
 
 /**
  * Class Net
- * @package iMSCP
+ * @package ServerPlane
  */
 class Net
 {

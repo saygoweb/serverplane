@@ -45,7 +45,7 @@ sub uninstall
 
         if ( defined $vloggerSqlUser ) {
             $vloggerSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $vloggerSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $vloggerSqlUser
             );
 
             for my $host (
@@ -68,10 +68,10 @@ sub uninstall
             ServerPlane::Dir->new( dirname => $dir )->remove();
         }
 
-        my $rs = $self->{'httpd'}->disableModules( 'fcgid_imscp' );
+        my $rs = $self->{'httpd'}->disableModules( 'fcgid_serverplane' );
         return $rs if $rs;
 
-        for my $file ( 'fcgid_imscp.conf', 'fcgid_imscp.load' ) {
+        for my $file ( 'fcgid_serverplane.conf', 'fcgid_serverplane.load' ) {
             next unless -f "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file";
             $rs = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file"
@@ -91,10 +91,10 @@ sub uninstall
             ? "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf-available"
             : "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d";
 
-        if ( -f "$confDir/00_imscp.conf" ) {
-            $rs = $self->{'httpd'}->disableConfs( '00_imscp.conf' );
+        if ( -f "$confDir/00_serverplane.conf" ) {
+            $rs = $self->{'httpd'}->disableConfs( '00_serverplane.conf' );
             $rs ||= ServerPlane::File->new(
-                filename => "$confDir/00_imscp.conf"
+                filename => "$confDir/00_serverplane.conf"
             )->delFile();
             return $rs if $rs;
         }

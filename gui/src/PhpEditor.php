@@ -35,7 +35,7 @@ use PDO;
 
 /**
  * Class PhpEditor
- * @package iMSCP
+ * @package ServerPlane
  */
 class PhpEditor
 {

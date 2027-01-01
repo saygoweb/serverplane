@@ -1,6 +1,6 @@
 =head1 NAME
 
- Package::FrontEnd - i-MSCP FrontEnd package
+ Package::FrontEnd - ServerPlane FrontEnd package
 
 =cut
 
@@ -63,7 +63,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Provides i-MSCP frontEnd.
+ Provides ServerPlane frontEnd.
 
 =head1 PUBLIC METHODS
 
@@ -223,7 +223,7 @@ sub postinstall
     eval {
         my $service = ServerPlane::Service->getInstance();
         $service->enable( $self->{'config'}->{'HTTPD_SNAME'} );
-        $service->enable( 'imscp_panel' );
+        $service->enable( 'serverplane_panel' );
     };
     if ( $@ ) {
         error( $@ );
@@ -256,13 +256,13 @@ sub dpkgPostInvokeTasks
 {
     my ( $self ) = @_;
 
-    if ( -f '/usr/local/sbin/imscp_panel' ) {
+    if ( -f '/usr/local/sbin/serverplane_panel' ) {
         unless ( -f $self->{'config'}->{'PHP_FPM_BIN_PATH'} ) {
             # Cover case where administrator removed the package
             # That should never occurs but...
             my $rs = $self->stopPhpFpm();
             $rs ||= ServerPlane::File->new(
-                filename => '/usr/local/sbin/imscp_panel'
+                filename => '/usr/local/sbin/serverplane_panel'
             )->delFile();
             return $rs;
         }
@@ -271,7 +271,7 @@ sub dpkgPostInvokeTasks
             $self->{'config'}->{'PHP_FPM_BIN_PATH'}
         );
         my $v2 = $self->getFullPhpVersionFor(
-            '/usr/local/sbin/imscp_panel'
+            '/usr/local/sbin/serverplane_panel'
         );
         if ( $v1 eq $v2 ) {
             debug( sprintf(
@@ -288,7 +288,7 @@ sub dpkgPostInvokeTasks
     }
 
     my $rs = $self->_copyPhpBinary();
-    return $rs if $rs || !-f '/usr/local/etc/imscp_panel/php-fpm.conf';
+    return $rs if $rs || !-f '/usr/local/etc/serverplane_panel/php-fpm.conf';
 
     $rs ||= $self->startPhpFpm();
 }
@@ -746,7 +746,7 @@ sub startPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { ServerPlane::Service->getInstance()->start( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->start( 'serverplane_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -771,7 +771,7 @@ sub stopPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { ServerPlane::Service->getInstance()->stop( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->stop( 'serverplane_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -796,7 +796,7 @@ sub reloadPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { ServerPlane::Service->getInstance()->reload( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->reload( 'serverplane_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -821,7 +821,7 @@ sub restartPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { ServerPlane::Service->getInstance()->restart( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->restart( 'serverplane_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -1609,15 +1609,15 @@ sub _createMasterWebUser
 
     ServerPlane::SystemUser->new(
         username       => $ugOld,
-        comment        => 'i-MSCP Control Panel Web User',
+        comment        => 'ServerPlane Control Panel Web User',
         home           => $::serverplaneConfig{'GUI_ROOT_DIR'},
         skipCreateHome => TRUE
     )->addSystemUser( $ugNew, $ugNew );
 
-    # Add the control panel Web user (vu2000) into the i-MSCP master user group
-    # The control panel needs read access the /etc/imscp/* files
+    # Add the control panel Web user (vu2000) into the ServerPlane master user group
+    # The control panel needs read access the /etc/serverplane/* files
     ServerPlane::SystemUser->new()->addToGroup(
-        $::serverplaneConfig{'IMSCP_GROUP'}, $ugNew
+        $::serverplaneConfig{'SERVERPLANE_GROUP'}, $ugNew
     );
 
     # Add the control panel Web user (vu2000) into the mailbox group (e.g: mail)
@@ -1915,7 +1915,7 @@ sub _makeDirs
         }
 
         if ( ServerPlane::Service->getInstance->isSystemd() ) {
-            ServerPlane::Dir->new( dirname => '/run/imscp' )->make( {
+            ServerPlane::Dir->new( dirname => '/run/serverplane' )->make( {
                 user  => $self->{'config'}->{'HTTPD_USER'},
                 group => $self->{'config'}->{'HTTPD_GROUP'},
                 mode  => 0755
@@ -1932,7 +1932,7 @@ sub _makeDirs
 
 =item _copyPhpBinary( )
 
- Copy system PHP-FPM binary for imscp_panel service
+ Copy system PHP-FPM binary for serverplane_panel service
 
  Return int 0 on success, other on failure
 
@@ -1952,7 +1952,7 @@ sub _copyPhpBinary
     $rs ||= ServerPlane::File->new(
         filename => $self->{'config'}->{'PHP_FPM_BIN_PATH'}
     )->copyFile(
-        '/usr/local/sbin/imscp_panel', { preserve => 'yes' }
+        '/usr/local/sbin/serverplane_panel', { preserve => 'yes' }
     );
 }
 
@@ -1996,7 +1996,7 @@ sub _buildPhpConfig
             WEB_DIR                   => $::serverplaneConfig{'GUI_ROOT_DIR'}
         },
         {
-            destination => "/usr/local/etc/imscp_panel/php-fpm.conf",
+            destination => "/usr/local/etc/serverplane_panel/php-fpm.conf",
             user        => $::serverplaneConfig{'ROOT_USER'},
             group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0640
@@ -2009,7 +2009,7 @@ sub _buildPhpConfig
             TIMEZONE => ::setupGetQuestion( 'TIMEZONE' )
         },
         {
-            destination => '/usr/local/etc/imscp_panel/php.ini',
+            destination => '/usr/local/etc/serverplane_panel/php.ini',
             user        => $::serverplaneConfig{'ROOT_USER'},
             group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0640,
@@ -2059,8 +2059,8 @@ sub _buildHttpdConfig
     );
 
     # Build FastCGI configuration file
-    $rs = $self->buildConfFile( "$self->{'cfgDir'}/imscp_fastcgi.nginx", {}, {
-        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf",
+    $rs = $self->buildConfFile( "$self->{'cfgDir'}/serverplane_fastcgi.nginx", {}, {
+        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/serverplane_fastcgi.conf",
         user        => $::serverplaneConfig{'ROOT_USER'},
         group       => $::serverplaneConfig{'ROOT_GROUP'},
         mode        => 0644
@@ -2068,8 +2068,8 @@ sub _buildHttpdConfig
     );
 
     # Build PHP backend configuration file
-    $rs = $self->buildConfFile( "$self->{'cfgDir'}/imscp_php.nginx", {}, {
-        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf",
+    $rs = $self->buildConfFile( "$self->{'cfgDir'}/serverplane_php.nginx", {}, {
+        destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/serverplane_php.conf",
         user        => $::serverplaneConfig{'ROOT_USER'},
         group       => $::serverplaneConfig{'ROOT_GROUP'},
         mode        => 0644
@@ -2316,7 +2316,7 @@ sub _cleanup
 
 =item _deconfigurePHP( )
 
- Deconfigure PHP (imscp_panel service)
+ Deconfigure PHP (serverplane_panel service)
 
  Return int 0 on success, other on failure
 
@@ -2326,22 +2326,22 @@ sub _deconfigurePHP
 {
     local $@;
     my $rs = eval {
-        ServerPlane::Service->getInstance()->remove( 'imscp_panel' );
+        ServerPlane::Service->getInstance()->remove( 'serverplane_panel' );
 
-        for my $file ( '/etc/default/imscp_panel',
-            '/etc/tmpfiles.d/imscp_panel.conf',
-            "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/imscp_panel",
-            '/usr/local/sbin/imscp_panel',
-            '/var/log/imscp_panel.log'
+        for my $file ( '/etc/default/serverplane_panel',
+            '/etc/tmpfiles.d/serverplane_panel.conf',
+            "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/serverplane_panel",
+            '/usr/local/sbin/serverplane_panel',
+            '/var/log/serverplane_panel.log'
         ) {
             next unless -f $file;
             my $rs = ServerPlane::File->new( filename => $file )->delFile();
             return $rs if $rs;
         }
 
-        ServerPlane::Dir->new( dirname => '/usr/local/lib/imscp_panel' )->remove();
-        ServerPlane::Dir->new( dirname => '/usr/local/etc/imscp_panel' )->remove();
-        ServerPlane::Dir->new( dirname => '/var/run/imscp' )->remove();
+        ServerPlane::Dir->new( dirname => '/usr/local/lib/serverplane_panel' )->remove();
+        ServerPlane::Dir->new( dirname => '/usr/local/etc/serverplane_panel' )->remove();
+        ServerPlane::Dir->new( dirname => '/var/run/serverplane' )->remove();
     };
     if ( $@ ) {
         error( $@ );
@@ -2374,16 +2374,16 @@ sub _deconfigureHTTPD
         return $rs if $rs;
     }
 
-    if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf" ) {
+    if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/serverplane_fastcgi.conf" ) {
         $rs = ServerPlane::File->new(
-            filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf"
+            filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/serverplane_fastcgi.conf"
         )->delFile();
         return $rs if $rs;
     }
 
-    if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf" ) {
+    if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/serverplane_php.conf" ) {
         $rs = ServerPlane::File->new(
-            filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf"
+            filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/serverplane_php.conf"
         )->delFile();
         return $rs if $rs;
     }
@@ -2409,7 +2409,7 @@ sub _deconfigureHTTPD
 
 =item _deleteMasterWebUser( )
 
- Delete i-MSCP master Web user
+ Delete ServerPlane master Web user
 
  Return int 0 on success, other on failure
 
@@ -2458,7 +2458,7 @@ sub _buildConf
 
 =item END
 
- Start, restart or reload frontEnd services: nginx or/and imscp_panel when required
+ Start, restart or reload frontEnd services: nginx or/and serverplane_panel when required
 
  Return int Exit code
 

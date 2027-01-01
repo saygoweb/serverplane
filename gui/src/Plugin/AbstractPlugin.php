@@ -40,7 +40,7 @@ use Throwable;
 /**
  * Class AbstractPlugin
  *
- * New base class for i-MSCP plugins.
+ * New base class for ServerPlane plugins.
  *
  * @package ServerPlane\Plugin
  */
@@ -160,7 +160,7 @@ abstract class AbstractPlugin
      *  - email       : Plugin author email (default: noreply@serverplane.invalid)
      *  - version     : Plugin version (required)
      *  - build       : Last build of the plugin in YYYYMMDDNN format (required)
-     *  - require_api : Required i-MSCP plugin API version (required)
+     *  - require_api : Required ServerPlane plugin API version (required)
      *  - priority    : Plugin processing priority (default: 0)
      *
      * A plugin can also provide other info for its own needs. However, the
@@ -392,7 +392,7 @@ abstract class AbstractPlugin
      *  // handler, that is, the PHP script that is responsible to handle
      *  // the request. Note that named placeholders are not supported.
      *  //
-     *  // This method will be removed in next i-MSCP minor version (1.5.4).
+     *  // This method will be removed in next ServerPlane minor version (1.5.4).
      *  '/client/SamplePlugin/HelloWorld' => __DIR__ . '/frontend/hello_world.php',
      *
      *   //// Plugin API >= 1.5.1
@@ -580,7 +580,7 @@ abstract class AbstractPlugin
     /**
      * Get plugin item with error status.
      *
-     * This method is called by the i-MSCP debugger and *MUST* be implemented
+     * This method is called by the ServerPlane debugger and *MUST* be implemented
      * by any plugin which manage its own items.
      *
      * @return array
@@ -593,7 +593,7 @@ abstract class AbstractPlugin
     /**
      * Set status of the given plugin item to 'tochange'
      *
-     * This method is called by the i-MSCP debugger.
+     * This method is called by the ServerPlane debugger.
      *
      * Note: *MUST* be implemented by any plugin which manage its own items.
      *
@@ -611,7 +611,7 @@ abstract class AbstractPlugin
     /**
      * Return count of request in progress.
      *
-     * This method is called by the i-MSCP debugger.
+     * This method is called by the ServerPlane debugger.
      *
      * Note: *MUST* be implemented by any plugin which manage its own items.
      *

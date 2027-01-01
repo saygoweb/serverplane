@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Getopt - Provides command line options parser for i-MSCP scripts
+ ServerPlane::Getopt - Provides command line options parser for ServerPlane scripts
 
 =cut
 
@@ -42,7 +42,7 @@ my $showUsage;
 
 =head1 DESCRIPTION
 
- This class provide command line options parser for i-MSCP.
+ This class provide command line options parser for ServerPlane.
 
 =head1 CLASS METHODS
 

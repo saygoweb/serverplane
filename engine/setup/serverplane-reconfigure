@@ -1,0 +1,149 @@
+#!/usr/bin/perl
+
+=head1 NAME
+
+ serverplane-reconfigure Reconfigure ServerPlane
+
+=head1 SYNOPSIS
+
+ serverplane-reconfigure [OPTION]...
+
+=cut
+
+# i-MSCP - internet Multi Server Control Panel
+# Copyright (C) 2010-2019 by Laurent Declercq <l.declercq@nuxwin.com>
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+use strict;
+use warnings;
+use File::Basename 'basename';
+use FindBin;
+use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ newDebug setDebug setVerbose output /;
+use ServerPlane::Dialog;
+use ServerPlane::EventManager;
+use ServerPlane::Getopt;
+use Net::LibIDN 'idn_to_unicode';
+use POSIX 'locale_h';
+
+@{ENV}{qw/ LANG PATH SERVERPLANE_SETUP /} = (
+    'C.UTF-8',
+    '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+    TRUE
+);
+delete $ENV{'LANGUAGE'};
+setlocale( LC_MESSAGES, 'C.UTF-8' );
+
+{
+    no warnings 'once';
+    $::execmode = 'setup';
+    %::questions = ()
+}
+
+ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )));
+
+newDebug( 'serverplane-reconfigure.log' );
+setDebug( ServerPlane::Getopt->debug );
+setVerbose( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose );
+
+sub run
+{
+    require "$FindBin::Bin/serverplane-setup-functions.pl";
+
+    my $rs = setupBoot();
+    $rs ||= ServerPlane::EventManager->getInstance()->trigger( 'beforeSetup' );
+    $rs ||= setupRegisterListeners();
+    return $rs if $rs;
+
+    unless ( ServerPlane::Getopt->noprompt ) {
+        my $dialog = ServerPlane::Dialog->getInstance();
+        
+        # Disable backup feature for first dialog
+        $dialog->backup( FALSE );
+
+        # Override default button labels
+        local @{ $dialog->{'_opts'} }{
+            $dialog->{'program'} eq 'dialog'
+                ? qw/ title yes-label no-label /
+                : qw/ title yes-button no-button /
+        } = qw/ Reconfiguration Continue Abort /;
+
+        if($dialog->boolean( <<"EOF", TRUE )) {
+        
+Welcome to the \\Z1\\ZbServerPlane $::serverplaneConfig{'Version'}\\Zn reconfiguration dialog.
+
+This program will reconfigures your ServerPlane instance.
+
+During the process, some or all services might require to be shutdown or restarted.
+
+You can now either continue or abort.
+EOF
+            system('clear');
+            exit 0;
+        }
+    }
+
+    $rs ||= setupDialog();
+    $rs ||= setupTasks();
+    $rs ||= ServerPlane::EventManager->getInstance()->trigger( 'afterSetup' );
+    return $rs if $rs || ServerPlane::Getopt->noprompt;
+
+    if ( ServerPlane::Getopt->noprompt ) {
+        if ( ServerPlane::Getopt->verbose ) {
+            print output( 'ServerPlane has been successfully reconfigured.', 'ok' );
+        }
+    } else {
+        my $dialog = ServerPlane::Dialog->getInstance();
+
+        # Disable backup feature for last dialog
+        $dialog->backup( FALSE );
+
+        # Override default button label
+        local $dialog->{'_opts'}->{
+            $dialog->{'program'} eq 'dialog' ? 'ok-label' : 'ok-button'
+        } = 'Ok';
+
+        ServerPlane::Dialog->getInstance()->note( <<"EOF" );
+\\Z1\\ZbCongratulations\\Zn
+
+ServerPlane has been successfully reconfigured.
+
+You can login at $::serverplaneConfig{'BASE_SERVER_VHOST_PREFIX'}@{ [
+    idn_to_unicode( $::serverplaneConfig{'BASE_SERVER_VHOST'}, 'utf-8' )
+] }:@{ [ $::serverplaneConfig{'BASE_SERVER_VHOST_PREFIX'} eq 'http://'
+    ? $::serverplaneConfig{'BASE_SERVER_VHOST_HTTP_PORT'}
+    : $::serverplaneConfig{'BASE_SERVER_VHOST_HTTPS_PORT'}
+] } with the master administrator account credentials.
+
+Thank you for choosing ServerPlane.
+EOF
+        system( 'clear' );
+    }
+
+    0;
+}
+
+exit run();
+
+=head1 AUTHOR
+
+ Laurent Declercq <l.declercq@nuxwin.com>
+
+=cut
+
+1;
+__END__

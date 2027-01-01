@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::server::local - i-MSCP local server implementation
+ Servers::server::local - ServerPlane local server implementation
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP local server implementation
+ ServerPlane local server implementation
 
 =head1 PUBLIC METHODS
 

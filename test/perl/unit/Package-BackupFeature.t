@@ -40,7 +40,7 @@ sub dialog
     my ( $name, $saved, $answer, %run ) = @_;
     my ( $method, $key ) = @{ {
         customers => [ '_dialogForClientBackup', 'BACKUP_DOMAINS' ],
-        panel     => [ '_dialogForCpBackup', 'BACKUP_IMSCP' ]
+        panel     => [ '_dialogForCpBackup', 'BACKUP_SERVERPLANE' ]
     }->{$name} };
     @warnings = ();
     %questions = ( $key => $saved );

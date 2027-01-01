@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::User - i-MSCP User module
+ Modules::User - ServerPlane User module
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP User module.
+ ServerPlane User module.
 
 =head1 PUBLIC METHODS
 
@@ -123,7 +123,7 @@ sub add
     $rs = ServerPlane::SystemUser->new(
         username     => $oldUser,
         password     => $pwd,
-        comment      => 'i-MSCP Web User',
+        comment      => 'ServerPlane Web User',
         home         => $home,
         skeletonPath => $skelPath,
         shell        => $shell

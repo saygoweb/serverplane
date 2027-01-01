@@ -236,7 +236,7 @@ EventAggregator::getInstance()->registerListener('onGetJsTranslations', function
     $e->getParam('translations')->core['dataTable'] = getDataTablesPluginTranslations(false);
 });
 
-$resellerProps = imscp_getResellerProperties($_SESSION['user_id']);
+$resellerProps = serverplane_getResellerProperties($_SESSION['user_id']);
 
 if ($resellerProps['max_als_cnt'] != 0
     && $resellerProps['current_als_cnt'] >= $resellerProps['max_als_cnt']

@@ -40,7 +40,7 @@ use ServerPlane\TemplateEngine;
  */
 function _generateResellerStatistics(TemplateEngine $tpl, $resellerId, $resellerName)
 {
-    $resellerProps = imscp_getResellerProperties($resellerId, true);
+    $resellerProps = serverplane_getResellerProperties($resellerId, true);
     $rtraffLimit = $resellerProps['max_traff_amnt'] * 1048576;
     $rdiskLimit = $resellerProps['max_disk_amnt'] * 1048576;
     list($rdmnConsumed, $rsubConsumed, $ralsConsumed, $rmailConsumed, $rftpConsumed, $rsqlDbConsumed,

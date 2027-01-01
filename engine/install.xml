@@ -8,7 +8,7 @@
     <folders>${SYSTEM_ENGINE_ROOT}/setup</folders>
     <folders>${SYSTEM_ENGINE_ROOT}/tools</folders>
     <folders>${SYSTEM_ENGINE_ROOT}/traffic</folders>
-    <copy>${SYSTEM_ENGINE_ROOT}/imscp-rqst-mngr</copy>
+    <copy>${SYSTEM_ENGINE_ROOT}/serverplane-rqst-mngr</copy>
     <copy>${SYSTEM_ENGINE_ROOT}/PerlLib</copy>
     <copy>${SYSTEM_ENGINE_ROOT}/PerlVendor</copy>
 </install>

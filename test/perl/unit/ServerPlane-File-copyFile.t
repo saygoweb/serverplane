@@ -18,7 +18,7 @@ use ServerPlaneTest::Stub qw/ sandbox /;
 
 # Record which paths copyFile() hands to lchown(): run unprivileged, it can
 # only chown to our own ids, which changes nothing that could be checked.
-# Lchown (libLchown-perl) is on every i-MSCP box but not necessarily where the
+# Lchown (libLchown-perl) is on every ServerPlane box but not necessarily where the
 # tests run; without it, stand in with chown() for anything but a symlink.
 my @lchowned;
 {

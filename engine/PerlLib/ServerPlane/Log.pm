@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Log - i-MSCP generic message storing mechanism
+ ServerPlane::Log - ServerPlane generic message storing mechanism
 
 =cut
 
@@ -35,7 +35,7 @@ local $Params::Check::VERBOSE = TRUE;
 
  Generic message storage mechanism allowing to store messages on a stack.
 
- Code upon based on the Log-Message module by Chris Williams, which has been simplified for i-MSCP.
+ Code upon based on the Log-Message module by Chris Williams, which has been simplified for ServerPlane.
 
 =head1 PUBLIC METHODS
 

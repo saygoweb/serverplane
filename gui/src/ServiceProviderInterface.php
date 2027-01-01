@@ -26,7 +26,7 @@ use Psr\Container\ContainerInterface;
 
 /**
  * Interface ServiceProviderInterface
- * @package iMSCP
+ * @package ServerPlane
  */
 interface ServiceProviderInterface
 {

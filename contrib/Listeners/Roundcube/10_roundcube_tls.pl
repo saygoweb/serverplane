@@ -1,4 +1,4 @@
-# i-MSCP Listener::Roundcube::TLS listener file
+# ServerPlane Listener::Roundcube::TLS listener file
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 # Copyright (C) 2019 Laurent Declercq <l.declercq@nuxwin.com>
 #

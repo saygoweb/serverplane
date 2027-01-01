@@ -73,7 +73,7 @@ sub reseller
     my ( $adminId ) = dbh()->selectrow_array(
         "SELECT admin_id FROM admin WHERE admin_type = 'admin' ORDER BY admin_id LIMIT 1"
     );
-    $adminId or croak( 'there is no admin account: is i-MSCP installed?' );
+    $adminId or croak( 'there is no admin account: is ServerPlane installed?' );
 
     my ( $ipId ) = dbh()->selectrow_array( 'SELECT ip_id FROM server_ips ORDER BY ip_id LIMIT 1' );
     $ipId or croak( 'there is no server IP' );

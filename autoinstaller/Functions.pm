@@ -1,6 +1,6 @@
 =head1 NAME
 
- autoinstaller::Functions - Functions for the i-MSCP autoinstaller
+ autoinstaller::Functions - Functions for the ServerPlane autoinstaller
 
 =cut
 
@@ -53,7 +53,7 @@ our @EXPORT_OK = qw/
 
 =head1 DESCRIPTION
 
- Common functions for the i-MSCP installer
+ Common functions for the ServerPlane installer
 
 =head1 PUBLIC FUNCTIONS
 
@@ -61,7 +61,7 @@ our @EXPORT_OK = qw/
 
 =item loadConfig( )
 
- Load main i-MSCP configuration
+ Load main ServerPlane configuration
 
  Return void, die on failure
 
@@ -71,8 +71,8 @@ sub loadConfig
 {
     my $lsb = ServerPlane::LsbRelease->getInstance();
     my $distConf = "$FindBin::Bin/configs/" . lc( $lsb->getId( TRUE ))
-        . '/default/imscp.conf';
-    my $defaultConf = "$FindBin::Bin/configs/debian/default/imscp.conf";
+        . '/default/serverplane.conf';
+    my $defaultConf = "$FindBin::Bin/configs/debian/default/serverplane.conf";
     my $newConf = -f $distConf ? $distConf : $defaultConf;
 
     # Load new configuration
@@ -82,18 +82,18 @@ sub loadConfig
         temporary => TRUE;
 
     # Load old configuration
-    if ( -f "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf" ) {
+    if ( -f "$::serverplaneConfig{'CONF_DIR'}/serverplaneOld.conf" ) {
         # Recovering following an installation or upgrade failure
         tie %::serverplaneOldConfig,
             'ServerPlane::Config',
-            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf",
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/serverplaneOld.conf",
             readonly  => TRUE,
             temporary => TRUE;
-    } elsif ( -f "$::serverplaneConfig{'CONF_DIR'}/imscp.conf" ) {
+    } elsif ( -f "$::serverplaneConfig{'CONF_DIR'}/serverplane.conf" ) {
         # Upgrade case
         tie %::serverplaneOldConfig,
             'ServerPlane::Config',
-            fileName  => "$::serverplaneConfig{'CONF_DIR'}/imscp.conf",
+            fileName  => "$::serverplaneConfig{'CONF_DIR'}/serverplane.conf",
             readonly  => TRUE,
             temporary => TRUE;
     } else { # Fresh installation case
@@ -423,13 +423,13 @@ sub writeMasterConfigFile
 {
     eval {
         my %confMap = (
-            imscp    => \%::serverplaneConfig,
-            imscpOld => \%::serverplaneOldConfig
+            serverplane    => \%::serverplaneConfig,
+            serverplaneOld => \%::serverplaneOldConfig
         );
 
         # Write configuration
         while ( my ( $name, $config ) = each %confMap ) {
-            if ( $name eq 'imscpOld' ) {
+            if ( $name eq 'serverplaneOld' ) {
                 local $UMASK = 027;
                 ServerPlane::File->new(
                     filename => "$::{'SYSTEM_CONF'}/$name.conf"
@@ -573,18 +573,18 @@ sub _compileDaemon
 {
     local $CWD = "$FindBin::Bin/daemon";
 
-    my $rs = execute( 'make clean imscp_daemon', \my $stdout, \my $stderr );
+    my $rs = execute( 'make clean serverplane_daemon', \my $stdout, \my $stderr );
     debug( $stdout ) if length $stdout;
     error( $stderr || 'Unknown error' ) if $rs;
     return $rs if $rs;
 
     ServerPlane::Dir->new( dirname => "$::{'SYSTEM_ROOT'}/daemon" )->make();
 
-    $rs = ServerPlane::File->new( filename => 'imscp_daemon' )->copyFile(
+    $rs = ServerPlane::File->new( filename => 'serverplane_daemon' )->copyFile(
         "$::{'SYSTEM_ROOT'}/daemon", { preserve => 'no' }
     );
     $rs ||= ServerPlane::Rights::setRights(
-        "$::{'SYSTEM_ROOT'}/daemon/imscp_daemon",
+        "$::{'SYSTEM_ROOT'}/daemon/serverplane_daemon",
         {
             user  => $::serverplaneConfig{'ROOT_GROUP'},
             group => $::serverplaneConfig{'ROOT_GROUP'},
@@ -919,7 +919,7 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/postfix/parts",
         "$::serverplaneConfig{'CONF_DIR'}/postfix/working",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
-        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
+        "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/.composer",
         "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr", # old name
         '/var/local/imscp/.composer', # old name
         '/var/local/imscp/packages', # old name
@@ -952,7 +952,7 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/listeners.d/README",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htgroup",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htpasswd",
-        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/composer.phar",
+        "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/composer.phar",
         '/usr/sbin/maillogconvert.pl',
         # Due to a mistake in previous i-MSCP versions (Upstart conffile copied
         # into systemd confdir)

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::proftpd::installer - i-MSCP Proftpd Server implementation
+ Servers::ftpd::proftpd::installer - ServerPlane Proftpd Server implementation
 
 =cut
 
@@ -47,7 +47,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Installer for the i-MSCP Poftpd Server implementation.
+ Installer for the ServerPlane Poftpd Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -315,7 +315,7 @@ sub _setupDatabase
 
         if ( length $config{'PROFTPD_SQL_USER'} ) {
             $config{'PROFTPD_SQL_USER'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'PROFTPD_SQL_USER'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'PROFTPD_SQL_USER'}
             );
         } else {
             $config{'PROFTPD_SQL_USER'} = 'proftpd_' . randomStr( 8, ALPHA64 );
@@ -323,7 +323,7 @@ sub _setupDatabase
 
         if ( length $config{'PROFTPD_SQL_USER_PASSWD'} ) {
             $config{'PROFTPD_SQL_USER_PASSWD'} = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'PROFTPD_SQL_USER_PASSWD'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'PROFTPD_SQL_USER_PASSWD'}
             );
         } else {
             $config{'PROFTPD_SQL_USER_PASSWD'} = randomStr( 16, ALPHA64 );
@@ -344,14 +344,14 @@ sub _setupDatabase
             undef,
             'PROFTPD_SQL_USER',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'PROFTPD_SQL_USER'}
             ),
             'PROFTPD_SQL_USER_PASSWD',
             encryptRijndaelCBC(
-                $::imscpDBKey,
-                $::imscpDBiv,
+                $::serverplaneDBKey,
+                $::serverplaneDBiv,
                 $config{'PROFTPD_SQL_USER_PASSWD'}
             )
         );
@@ -442,7 +442,7 @@ sub _buildConfigFile
         FTPD_MIN_GID            => $self->{'config'}->{'MIN_GID'},
         FTPD_PASSIVE_PORT_RANGE => $self->{'config'}->{'FTPD_PASSIVE_PORT_RANGE'},
         CONF_DIR                => $::serverplaneConfig{'CONF_DIR'},
-        CERTIFICATE             => 'imscp_services',
+        CERTIFICATE             => 'serverplane_services',
         SERVER_IDENT_MESSAGE    => '"[' . ::setupGetQuestion( 'SERVER_HOSTNAME' ) . '] ServerPlane FTP server."',
         TLSOPTIONS              => join( ' ', (
             # The 'NoCertRequest' option is deprecated since v1.3.6rc2.

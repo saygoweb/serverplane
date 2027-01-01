@@ -1,4 +1,4 @@
-# i-MSCP Listener::Dovecot::Compress listener file
+# ServerPlane Listener::Dovecot::Compress listener file
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #
 # This library is free software; you can redistribute it and/or

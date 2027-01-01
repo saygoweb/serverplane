@@ -26,13 +26,13 @@ namespace ServerPlane;
  * Version and build of the Git checkout the panel runs from
  *
  * A server updated by `git pull` runs the panel straight from its checkout, so
- * the version the installer recorded in imscp.conf goes stale with every pull.
+ * the version the installer recorded in serverplane.conf goes stale with every pull.
  * This reads it from Git instead.
  *
  * Git itself finds the checkout: under the panel's open_basedir PHP can't even
  * see the .git directory, which sits above gui/.
  *
- * @package iMSCP
+ * @package ServerPlane
  */
 class GitVersion
 {

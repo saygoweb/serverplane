@@ -1,4 +1,4 @@
-# i-MSCP Listener::Bind9::Localnets listener file
+# ServerPlane Listener::Bind9::Localnets listener file
 # Copyright (C) 2013-2019 by Laurent Declercq
 #
 # This program is free software; you can redistribute it and/or

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::percona::installer - i-MSCP Percona server installer implementation
+ Servers::sqld::percona::installer - ServerPlane Percona server installer implementation
 
 =cut
 
@@ -30,7 +30,7 @@ use parent 'Servers::sqld::mysql::installer';
 
 =head1 DESCRIPTION
 
- i-MSCP Percona server installer implementation.
+ ServerPlane Percona server installer implementation.
 
 =head1 PRIVATE METHODS
 

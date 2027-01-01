@@ -1,9 +1,9 @@
 {
   "name": "serverplane/serverplane-frontend",
-  "description": "i-MSCP frontEnd",
+  "description": "ServerPlane frontEnd",
   "type": "project",
   "keywords": [
-    "i-MSCP",
+    "ServerPlane",
     "frontend",
     "PHP"
   ],

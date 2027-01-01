@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Subdomain - i-MSCP Subdomain module
+ Modules::Subdomain - ServerPlane Subdomain module
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Subdomain module.
+ ServerPlane Subdomain module.
 
 =head1 PUBLIC METHODS
 

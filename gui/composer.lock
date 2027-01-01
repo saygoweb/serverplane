@@ -657,10 +657,10 @@
                     "homepage": "https://www.i-mscp.net"
                 }
             ],
-            "description": "i-MSCP composer installers (Composer 2 compatible)",
+            "description": "ServerPlane composer installers (Composer 2 compatible)",
             "homepage": "https://www.i-mscp.net/",
             "keywords": [
-                "iMSCP",
+                "ServerPlane",
                 "installers",
                 "library",
                 "plugins",

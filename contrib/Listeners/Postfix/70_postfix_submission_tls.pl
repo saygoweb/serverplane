@@ -1,4 +1,4 @@
-# i-MSCP Listener::Postfix::Submission::TLS listener file
+# ServerPlane Listener::Postfix::Submission::TLS listener file
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #
 # This library is free software; you can redistribute it and/or

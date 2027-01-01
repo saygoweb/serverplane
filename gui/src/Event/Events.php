@@ -36,7 +36,7 @@ namespace ServerPlane\Event;
 class Events
 {
     /**
-     * Event triggered after i-MSCP application has been fully bootstrapped
+     * Event triggered after ServerPlane application has been fully bootstrapped
      *
      * ServerPlane\Event\Event object parameter:
      *  - context : ServerPlane\Application instance

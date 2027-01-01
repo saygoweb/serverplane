@@ -2,7 +2,7 @@
 
 =head1 NAME
 
- set-engine-permissions Set i-MSCP engine permission
+ set-engine-permissions Set ServerPlane engine permission
 
 =head1 SYNOPSIS
 
@@ -48,7 +48,7 @@ use POSIX 'locale_h';
 delete $ENV{'LANGUAGE'};
 setlocale( LC_MESSAGES, 'C.UTF-8' );
 
-newDebug( 'imscp-set-engine-permissions.log' );
+newDebug( 'serverplane-set-engine-permissions.log' );
 
 $::execmode = 'backend';
 ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
@@ -69,7 +69,7 @@ OPTIONS:
 setVerbose( ServerPlane::Getopt->verbose );
 
 my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
-exit unless $bootstrapper->lock( '/var/lock/imscp-set-engine-permissions.lock', 'nowait' );
+exit unless $bootstrapper->lock( '/var/lock/serverplane-set-engine-permissions.lock', 'nowait' );
 
 $bootstrapper->boot( {
     mode            => $::execmode,
@@ -100,22 +100,22 @@ printf( "Setting base (engine) permissions\t%s\t%s\n", $totalItems, $count ) if 
 
 my $rootUName = $::serverplaneConfig{'ROOT_USER'};
 my $rootGName = $::serverplaneConfig{'ROOT_GROUP'};
-my $imscpGName = $::serverplaneConfig{'IMSCP_GROUP'};
+my $serverplaneGName = $::serverplaneConfig{'SERVERPLANE_GROUP'};
 my $confDir = $::serverplaneConfig{'CONF_DIR'};
 my $rootDir = $::serverplaneConfig{'ROOT_DIR'};
 
-# e.g: /etc/imscp
+# e.g: /etc/serverplane
 $rs = setRights(
     $confDir,
     {
         user      => $rootUName,
-        group     => $imscpGName,
+        group     => $serverplaneGName,
         dirmode   => '0750',
         filemode  => '0640',
         recursive => 1
     }
 );
-# e.g: /var/www/imscp
+# e.g: /var/www/serverplane
 $rs |= setRights(
     $rootDir,
     {
@@ -124,22 +124,22 @@ $rs |= setRights(
         mode  => '0755'
     }
 );
-# e.g: /var/www/imscp/daemon
+# e.g: /var/www/serverplane/daemon
 $rs |= setRights(
     "$rootDir/daemon",
     {
         user      => $rootUName,
-        group     => $imscpGName,
+        group     => $serverplaneGName,
         mode      => '0750',
         recursive => 1
     }
 );
-# e.g: /var/www/imscp/engine
+# e.g: /var/www/serverplane/engine
 $rs |= setRights(
     "$rootDir/engine",
     {
         user      => $rootUName,
-        group     => $imscpGName,
+        group     => $serverplaneGName,
         mode      => '0750',
         recursive => 1
     }
@@ -150,10 +150,10 @@ $rs |= setRights( $::serverplaneConfig{'USER_WEB_DIR'}, {
     group => $rootGName,
     mode  => '0755'
 } );
-# e.g: /var/log/imscp
+# e.g: /var/log/serverplane
 $rs |= setRights( $::serverplaneConfig{'LOG_DIR'}, {
     user  => $rootUName,
-    group => $imscpGName,
+    group => $serverplaneGName,
     mode  => '0750'
 } );
 

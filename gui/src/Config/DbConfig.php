@@ -46,7 +46,7 @@ use Serializable;
  *
  * @property string MAIL_BODY_FOOTPRINTS Mail body footprint
  * @property int FAILED_UPDATE Failed database update
- * @property string PORT_IMSCP_DAEMON i-MSCP daemon service properties
+ * @property string PORT_SERVERPLANE_DAEMON ServerPlane daemon service properties
  * @property string USER_INITIAL_LANG User initial language
  * @property int DATABASE_REVISION Database revision
  * @property  int EMAIL_QUOTA_SYNC_MODE Email quota sync mode
@@ -651,7 +651,7 @@ class DbConfig extends ArrayConfig implements Iterator, Serializable
         if ($this->flushCache) {
             Registry::get('ServerPlane_Application')
                 ->getCache()
-                ->remove('iMSCP_DbConfig');
+                ->remove('ServerPlane_DbConfig');
         }
     }
 }

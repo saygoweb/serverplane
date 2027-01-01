@@ -639,7 +639,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the subdomains limit
         if ($data['fallback_domain_subd_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_subd_limit'])) {
+            if (!serverplane_limit_check($data['domain_subd_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('subdomains')), 'error');
                 $errFieldsStack[] = 'domain_subd_limit';
             } elseif (!isValidServiceLimit(
@@ -653,7 +653,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the domain aliases limit
         if ($data['fallback_domain_alias_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_alias_limit'])) {
+            if (!serverplane_limit_check($data['domain_alias_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('domain aliases')), 'error');
                 $errFieldsStack[] = 'domain_alias_limit';
             } elseif (!isValidServiceLimit(
@@ -667,7 +667,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the mail accounts limit
         if ($data['fallback_domain_mailacc_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_mailacc_limit'])) {
+            if (!serverplane_limit_check($data['domain_mailacc_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('mail accounts')), 'error');
                 $errFieldsStack[] = 'domain_mailacc_limit';
             } elseif (!isValidServiceLimit(
@@ -681,7 +681,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the Ftp accounts limit
         if ($data['fallback_domain_ftpacc_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_ftpacc_limit'])) {
+            if (!serverplane_limit_check($data['domain_ftpacc_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('Ftp accounts')), 'error');
                 $errFieldsStack[] = 'domain_ftpacc_limit';
             } elseif (!isValidServiceLimit(
@@ -695,7 +695,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the Sql databases limit
         if ($data['fallback_domain_sqld_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_sqld_limit'])) {
+            if (!serverplane_limit_check($data['domain_sqld_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('SQL databases')), 'error');
                 $errFieldsStack[] = 'domain_sqld_limit';
             } elseif (!isValidServiceLimit(
@@ -713,7 +713,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for the Sql users limit
         if ($data['fallback_domain_sqlu_limit'] != -1) {
-            if (!imscp_limit_check($data['domain_sqlu_limit'])) {
+            if (!serverplane_limit_check($data['domain_sqlu_limit'])) {
                 set_page_message(tr('Wrong syntax for the %s limit.', tr('SQL users')), 'error');
                 $errFieldsStack[] = 'domain_sqlu_limit';
             } elseif (!isValidServiceLimit(
@@ -730,7 +730,7 @@ function reseller_checkAndUpdateData($domainId)
         }
 
         // Check for the monthly traffic limit
-        if (!imscp_limit_check($data['domain_traffic_limit'], NULL)) {
+        if (!serverplane_limit_check($data['domain_traffic_limit'], NULL)) {
             set_page_message(tr('Wrong syntax for the %s limit.', tr('traffic')), 'error');
             $errFieldsStack[] = 'domain_traffic_limit';
         } elseif (!isValidServiceLimit(
@@ -741,7 +741,7 @@ function reseller_checkAndUpdateData($domainId)
         }
 
         // Check for the disk space limit
-        if (!imscp_limit_check($data['domain_disk_limit'], NULL)) {
+        if (!serverplane_limit_check($data['domain_disk_limit'], NULL)) {
             set_page_message(tr('Wrong syntax for the %s limit.', tr('disk space')), 'error');
             $errFieldsStack[] = 'domain_disk_limit';
         } elseif (!isValidServiceLimit(
@@ -753,7 +753,7 @@ function reseller_checkAndUpdateData($domainId)
 
         // Check for mail quota
         if ($data['fallback_domain_mailacc_limit'] != -1) {
-            if (!imscp_limit_check($data['mail_quota'], NULL)) {
+            if (!serverplane_limit_check($data['mail_quota'], NULL)) {
                 set_page_message(tr('Wrong syntax for the mail quota value.'), 'error');
                 $errFieldsStack[] = 'mail_quota';
             } elseif ($data['domain_disk_limit'] != 0 && $data['mail_quota'] > $data['domain_disk_limit']) {

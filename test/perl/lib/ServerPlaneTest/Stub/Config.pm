@@ -1,6 +1,6 @@
 package ServerPlaneTest::Stub::Config;
 
-# The configuration files i-MSCP ships, for the Debian release production runs
+# The configuration files ServerPlane ships, for the Debian release production runs
 # (trixie; SERVERPLANE_TEST_SUITE picks another), falling back to configs/debian/default.
 #
 #   my $config = stub_config( DEBUG => 1 );           # %main::serverplaneConfig
@@ -34,7 +34,7 @@ sub config_path
     croak( "$relative is shipped neither for $suite nor in configs/debian/default" );
 }
 
-# A file as ServerPlane::Config reads it, without a lock, root or an installed i-MSCP.
+# A file as ServerPlane::Config reads it, without a lock, root or an installed ServerPlane.
 sub _read
 {
     my ( $path ) = @_;
@@ -56,7 +56,7 @@ sub stub_config
     my $tie = tied %main::serverplaneConfig;
     my %old = %main::serverplaneConfig;
     { no warnings 'untie'; untie %main::serverplaneConfig if $tie }    # we hold the object
-    %main::serverplaneConfig = ( %{ _read( config_path( 'imscp.conf' ) ) }, %over );
+    %main::serverplaneConfig = ( %{ _read( config_path( 'serverplane.conf' ) ) }, %over );
 
     ServerPlaneTest::Guard->new( sub {
         # A tied hash goes back to the object it was tied to, which kept its

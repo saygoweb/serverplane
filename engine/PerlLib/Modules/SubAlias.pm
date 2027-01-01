@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::SubAlias - i-MSCP SubAlias module
+ Modules::SubAlias - ServerPlane SubAlias module
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP SubAlias module.
+ ServerPlane SubAlias module.
 
 =head1 PUBLIC METHODS
 

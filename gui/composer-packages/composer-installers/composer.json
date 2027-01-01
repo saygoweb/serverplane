@@ -3,10 +3,10 @@
   "version": "1.0.1",
   "type": "composer-plugin",
   "license": "LGPL-2.1-only",
-  "description": "i-MSCP composer installers (Composer 2 compatible)",
+  "description": "ServerPlane composer installers (Composer 2 compatible)",
   "keywords": [
     "installers",
-    "iMSCP",
+    "ServerPlane",
     "tools",
     "plugins",
     "library",

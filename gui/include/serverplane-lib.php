@@ -27,7 +27,7 @@ defined('PERSISTENT_PATH') || define(
     'PERSISTENT_PATH', GUI_ROOT_DIR . '/data/persistent'
 );
 defined('CONFIG_FILE_PATH') || define(
-    'CONFIG_FILE_PATH', getenv('IMSCP_CONF') ?: '/etc/imscp/imscp.conf'
+    'CONFIG_FILE_PATH', getenv('SERVERPLANE_CONF') ?: '/etc/serverplane/serverplane.conf'
 );
 defined('APPLICATION_ENV') || define(
     'APPLICATION_ENV',

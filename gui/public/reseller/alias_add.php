@@ -279,7 +279,7 @@ function addDomainAlias()
     }
 
     // Check for domain alias existence
-    if (imscp_domain_exists($domainAliasName, $_SESSION['user_id'])) {
+    if (serverplane_domain_exists($domainAliasName, $_SESSION['user_id'])) {
         set_page_message(
             tohtml(tr('Domain %s is unavailable.'), $domainAliasName),
             'error'
@@ -503,7 +503,7 @@ if (is_xhr() && isset($_POST['customer_id'])) {
     return;
 }
 
-$resellerProps = imscp_getResellerProperties($_SESSION['user_id']);
+$resellerProps = serverplane_getResellerProperties($_SESSION['user_id']);
 if ($resellerProps['max_als_cnt'] != 0
     && $resellerProps['current_als_cnt'] >= $resellerProps['max_als_cnt']
 ) {

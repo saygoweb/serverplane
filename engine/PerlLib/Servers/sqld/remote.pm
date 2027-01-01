@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::remote - i-MSCP Remote SQL server implementation
+ Servers::sqld::remote - ServerPlane Remote SQL server implementation
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Servers::sqld::mysql';
 
 =head1 DESCRIPTION
 
- i-MSCP Remote SQL server implementation.
+ ServerPlane Remote SQL server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -121,7 +121,7 @@ sub setEnginePermissions
         group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     } );
-    $rs ||= setRights( "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf", {
+    $rs ||= setRights( "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf", {
         user  => $::serverplaneConfig{'ROOT_USER'},
         group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0640'

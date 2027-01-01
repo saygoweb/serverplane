@@ -68,7 +68,7 @@ create table if not exists `config` (
 --
 
 insert ignore into `config` (`name`, `value`) values
-  ('PORT_IMSCP_DAEMON', '9876;tcp;i-MSCP-Daemon;1;127.0.0.1'),
+  ('PORT_SERVERPLANE_DAEMON', '9876;tcp;ServerPlane-Daemon;1;127.0.0.1'),
   ('PORT_FTP', '21;tcp;FTP;1;0.0.0.0'),
   ('PORT_SSH', '22;tcp;SSH;1;0.0.0.0'),
   ('PORT_SMTP', '25;tcp;SMTP;1;0.0.0.0'),

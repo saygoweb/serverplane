@@ -174,7 +174,7 @@ function get_user_name($userId)
  * @param int $resellerId Reseller unique identifier
  * @return bool TRUE if the domain already exist, FALSE otherwise
  */
-function imscp_domain_exists($domainName, $resellerId)
+function serverplane_domain_exists($domainName, $resellerId)
 {
     // Be sure to work with ASCII domain name
     $domainName = encode_idna($domainName);
@@ -1004,7 +1004,7 @@ function deleteCustomer($customerId, $checkCreatedBy = false)
     // Note: We are safe here. If the daemon doesn't answer, some entities wil
     // not be removed. In such case the sysadmin will have to fix the problem
     // causing deletion break and send a request to the daemon manually via the
-    // panel, or run the imscp-rqst-mngr script manually.
+    // panel, or run the serverplane-rqst-mngr script manually.
     send_request();
     return true;
 }
@@ -1243,7 +1243,7 @@ function deleteDomainAlias(
  * @param bool $forceReload Whether or not force properties reload from database
  * @return array
  */
-function imscp_getResellerProperties($resellerId, $forceReload = false)
+function serverplane_getResellerProperties($resellerId, $forceReload = false)
 {
     static $properties = NULL;
 
@@ -2077,7 +2077,7 @@ function getRequestBaseUrl()
  */
 function write_log($msg, $logLevel = E_USER_WARNING)
 {
-    if (defined('IMSCP_SETUP')) {
+    if (defined('SERVERPLANE_SETUP')) {
         return;
     }
 
@@ -2104,7 +2104,7 @@ function write_log($msg, $logLevel = E_USER_WARNING)
     }
 
     send_mail([
-        'mail_id'      => 'imscp-log',
+        'mail_id'      => 'serverplane-log',
         'username'     => tr('administrator'),
         'email'        => $cfg['DEFAULT_ADMIN_ADDRESS'],
         'subject'      => "ServerPlane Notification ($severity)",
@@ -2183,11 +2183,11 @@ function send_add_user_auto_msg(
 }
 
 /*******************************************************************************
- * iMSCP daemon related functions
+ * ServerPlane daemon related functions
  */
 
 /**
- * Read an answer from i-MSCP daemon
+ * Read an answer from ServerPlane daemon
  *
  * @param resource &$socket
  * @return bool TRUE on success, FALSE otherwise
@@ -2223,7 +2223,7 @@ function daemon_readAnswer(&$socket)
 }
 
 /**
- * Send a command to i-MSCP daemon
+ * Send a command to ServerPlane daemon
  *
  * @param resource &$socket
  * @param string $command Command
@@ -2284,19 +2284,19 @@ function send_request()
     $version = Registry::get('config')['Version'];
 
     if (
-        // Read Welcome message from i-MSCP daemon
+        // Read Welcome message from ServerPlane daemon
         daemon_readAnswer($socket)
-        // Send helo command to i-MSCP daemon
+        // Send helo command to ServerPlane daemon
         && daemon_sendCommand($socket, "helo $version")
-        // Read answer from i-MSCP daemon
+        // Read answer from ServerPlane daemon
         && daemon_readAnswer($socket)
-        // Send execute query command to i-MSCP daemon
+        // Send execute query command to ServerPlane daemon
         && daemon_sendCommand($socket, 'execute query')
-        // Read answer from i-MSCP daemon
+        // Read answer from ServerPlane daemon
         && daemon_readAnswer($socket)
-        // Send bye command to i-MSCP daemon
+        // Send bye command to ServerPlane daemon
         && daemon_sendCommand($socket, 'bye')
-        // Read answer from i-MSCP daemon
+        // Read answer from ServerPlane daemon
         && daemon_readAnswer($socket)
     ) {
         $ret = true;

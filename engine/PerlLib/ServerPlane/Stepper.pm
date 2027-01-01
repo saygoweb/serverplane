@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Stepper - i-MSCP stepper
+ ServerPlane::Stepper - ServerPlane stepper
 
 =cut
 
@@ -40,7 +40,7 @@ my $step = lazy { ServerPlane::Getopt->noprompt ? \&_callback : \&_step; };
 
 =head1 DESCRIPTION
 
- i-MSCP stepper
+ ServerPlane stepper
 
 =head1 PUBLIC FUNCTIONS
 

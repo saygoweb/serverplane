@@ -601,7 +601,7 @@ sub _init
     }
 
     if ( ServerPlane::ProgramFinder::find( 'dialog' )
-        && ( !$ENV{'IMSCP_DIALOG_FORCE_WHIPTAIL'} ||
+        && ( !$ENV{'SERVERPLANE_DIALOG_FORCE_WHIPTAIL'} ||
         !ServerPlane::ProgramFinder::find( 'whiptail' )
     ) ) {
         # Force usage of graphic lines (UNICODE values) when using putty (See #540)

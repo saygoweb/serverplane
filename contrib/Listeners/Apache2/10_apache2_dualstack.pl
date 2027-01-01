@@ -1,4 +1,4 @@
-# i-MSCP Listener::Apache2::DualStack listener file
+# ServerPlane Listener::Apache2::DualStack listener file
 # Copyright (C) 2010-2019 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or

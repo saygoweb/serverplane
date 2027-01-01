@@ -284,37 +284,37 @@ function addResellerUser(Zend_Form $form)
         }
 
         // Check for max domains limit
-        if (!imscp_limit_check($data['max_dmn_cnt'], NULL)) {
+        if (!serverplane_limit_check($data['max_dmn_cnt'], NULL)) {
             set_page_message(tr('Incorrect limit for %s.', tr('domain')), 'error');
             $errFieldsStack[] = 'max_dmn_cnt';
         }
 
         // Check for max subdomains limit
-        if (!imscp_limit_check($data['max_sub_cnt'])) {
+        if (!serverplane_limit_check($data['max_sub_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('subdomains')), 'error');
             $errFieldsStack[] = 'max_sub_cnt';
         }
 
         // check for max domain aliases limit
-        if (!imscp_limit_check($data['max_als_cnt'])) {
+        if (!serverplane_limit_check($data['max_als_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('domain aliases')), 'error');
             $errFieldsStack[] = 'max_als_cnt';
         }
 
         // Check for max mail accounts limit
-        if (!imscp_limit_check($data['max_mail_cnt'])) {
+        if (!serverplane_limit_check($data['max_mail_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('mail accounts')), 'error');
             $errFieldsStack[] = 'max_mail_cnt';
         }
 
         // Check for max ftp accounts limit
-        if (!imscp_limit_check($data['max_ftp_cnt'])) {
+        if (!serverplane_limit_check($data['max_ftp_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('Ftp accounts')), 'error');
             $errFieldsStack[] = 'max_ftp_cnt';
         }
 
         // Check for max Sql databases limit
-        if (!imscp_limit_check($data['max_sql_db_cnt'])) {
+        if (!serverplane_limit_check($data['max_sql_db_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('SQL databases')), 'error');
             $errFieldsStack[] = 'max_sql_db_cnt';
         } elseif ($_POST['max_sql_db_cnt'] == -1 && $_POST['max_sql_user_cnt'] != -1) {
@@ -323,7 +323,7 @@ function addResellerUser(Zend_Form $form)
         }
 
         // Check for max Sql users limit
-        if (!imscp_limit_check($data['max_sql_user_cnt'])) {
+        if (!serverplane_limit_check($data['max_sql_user_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('SQL users')), 'error');
             $errFieldsStack[] = 'max_sql_user_cnt';
         } elseif ($_POST['max_sql_user_cnt'] == -1 && $_POST['max_sql_db_cnt'] != -1) {
@@ -332,13 +332,13 @@ function addResellerUser(Zend_Form $form)
         }
 
         // Check for max monthly traffic limit
-        if (!imscp_limit_check($data['max_traff_amnt'], NULL)) {
+        if (!serverplane_limit_check($data['max_traff_amnt'], NULL)) {
             set_page_message(tr('Incorrect limit for %s.', tr('traffic')), 'error');
             $errFieldsStack[] = 'max_traff_amnt';
         }
 
         // Check for max disk space limit
-        if (!imscp_limit_check($data['max_disk_amnt'], NULL)) {
+        if (!serverplane_limit_check($data['max_disk_amnt'], NULL)) {
             set_page_message(tr('Incorrect limit for %s.', tr('Disk space')), 'error');
             $errFieldsStack[] = 'max_disk_amnt';
         }

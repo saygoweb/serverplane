@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::ftpd::vsftpd::uninstaller - i-MSCP VsFTPd server uninstaller
+ Servers::ftpd::vsftpd::uninstaller - ServerPlane VsFTPd server uninstaller
 
 =cut
 
@@ -37,7 +37,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP VsFTPd server uninstaller.
+ ServerPlane VsFTPd server uninstaller.
 
 =head1 PUBLIC METHODS
 
@@ -118,7 +118,7 @@ sub _uninstall
 
         if ( defined $vsftpdSqlUser ) {
             $vsftpdSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $vsftpdSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $vsftpdSqlUser
             );
 
             for my $host (

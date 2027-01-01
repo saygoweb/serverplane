@@ -1,4 +1,4 @@
-# i-MSCP Listener::Backup::Storage::Outsourcing listener file
+# ServerPlane Listener::Backup::Storage::Outsourcing listener file
 # Copyright (C) 2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -20,10 +20,10 @@ package Listener::Backup::Storage::Outsourcing;
 # Stores customer backup directories elsewhere on local file system
 #
 # Howto setup and activate
-# 1. Upload that listener file into the /etc/imscp/listeners.d directory
-# 2. Edit the /etc/imscp/listeners.d/10_backup_storage_outsourcing.pl file
+# 1. Upload that listener file into the /etc/serverplane/listeners.d directory
+# 2. Edit the /etc/serverplane/listeners.d/10_backup_storage_outsourcing.pl file
 #    and set the $STORAGE_ROOT_PATH variable below according your needs
-# 3. Trigger a ServerPlane reconfiguration: perl /var/www/imscp/engine/setup/imscp-reconfigure -danv
+# 3. Trigger a ServerPlane reconfiguration: perl /var/www/serverplane/engine/setup/serverplane-reconfigure -danv
 
 use strict;
 use warnings;
@@ -38,10 +38,10 @@ use ServerPlane::Mount qw/ addMountEntry removeMountEntry mount umount /;
 #
 
 # Storage root path for outsourced customer backup directories
-# For instance /srv/imscp/backups would mean that customer backup
+# For instance /srv/serverplane/backups would mean that customer backup
 # directories would be stored into:
-# - /srv/imscp/backups/<customer1>
-# - /srv/imscp/backups/<customer2>
+# - /srv/serverplane/backups/<customer1>
+# - /srv/serverplane/backups/<customer2>
 # - ...
 #
 # Warning: Be sure to have enough space in the specified location.
@@ -85,7 +85,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
             return 0 unless $data->{'DOMAIN_TYPE'} eq 'dmn'
                 && -d "$data->{'WEB_DIR'}/backups";
 
-            # When files are being copied by i-MSCP httpd server, we must first
+            # When files are being copied by ServerPlane httpd server, we must first
             # umount the outsourced backup directory
             umount( "$data->{'WEB_DIR'}/backups" );
         }

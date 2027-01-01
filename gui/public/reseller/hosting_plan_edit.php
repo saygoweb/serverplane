@@ -348,35 +348,35 @@ function checkInputData()
 
     if (!resellerHasFeature('subdomains')) {
         $sub = '-1';
-    } elseif (!imscp_limit_check($sub, -1)) {
+    } elseif (!serverplane_limit_check($sub, -1)) {
         set_page_message(tr('Incorrect subdomain limit.'), 'error');
         $errFieldsStack[] = 'sub';
     }
 
     if (!resellerHasFeature('domain_aliases')) {
         $als = '-1';
-    } elseif (!imscp_limit_check($als, -1)) {
+    } elseif (!serverplane_limit_check($als, -1)) {
         set_page_message(tr('Incorrect domain aliases limit.'), 'error');
         $errFieldsStack[] = 'als';
     }
 
     if (!resellerHasFeature('mail')) {
         $mail = '-1';
-    } elseif (!imscp_limit_check($mail, -1)) {
+    } elseif (!serverplane_limit_check($mail, -1)) {
         set_page_message(tr('Incorrect mail account limit.'), 'error');
         $errFieldsStack[] = 'mail';
     }
 
     if (!resellerHasFeature('ftp')) {
         $ftp = '-1';
-    } elseif (!imscp_limit_check($ftp, -1)) {
+    } elseif (!serverplane_limit_check($ftp, -1)) {
         set_page_message(tr('Incorrect FTP accounts limit.'), 'error');
         $errFieldsStack[] = 'ftp';
     }
 
     if (!resellerHasFeature('sql_db')) {
         $sqld = '-1';
-    } elseif (!imscp_limit_check($sqld, -1)) {
+    } elseif (!serverplane_limit_check($sqld, -1)) {
         set_page_message(tr('Incorrect SQL databases limit.'), 'error');
         $errFieldsStack[] = 'sql_db';
     } elseif ($sqlu != -1 && $sqld == -1) {
@@ -387,7 +387,7 @@ function checkInputData()
 
     if (!resellerHasFeature('sql_user')) {
         $sqlu = '-1';
-    } elseif (!imscp_limit_check($sqlu, -1)) {
+    } elseif (!serverplane_limit_check($sqlu, -1)) {
         set_page_message(tr('Incorrect SQL user limit.'), 'error');
         $errFieldsStack[] = 'sql_user';
     } elseif ($sqlu == -1 && $sqld != -1) {
@@ -396,18 +396,18 @@ function checkInputData()
         $errFieldsStack[] = 'sql_db';
     }
 
-    if (!imscp_limit_check($traffic, NULL)) {
+    if (!serverplane_limit_check($traffic, NULL)) {
         set_page_message(tr('Incorrect monthly traffic limit.'), 'error');
         $errFieldsStack[] = 'traff';
     }
 
-    if (!imscp_limit_check($diskSpace, NULL)) {
+    if (!serverplane_limit_check($diskSpace, NULL)) {
         set_page_message(tr('Incorrect disk space limit.'), 'error');
         $errFieldsStack[] = 'disk';
     }
 
     if ($mail != '-1') {
-        if (!imscp_limit_check($mailQuota, NULL)) {
+        if (!serverplane_limit_check($mailQuota, NULL)) {
             set_page_message(tr('Wrong syntax for the mail quota value.'), 'error');
             $errFieldsStack[] = 'mail_quota';
         } elseif ($diskSpace != 0 && $mailQuota > $diskSpace) {

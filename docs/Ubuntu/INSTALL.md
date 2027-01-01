@@ -42,7 +42,7 @@ cd serverplane-<release_tag>
 ### 5. Install ServerPlane by running its installer
 
 ```bash
-perl imscp-autoinstall -d
+perl serverplane-autoinstall -d
 ```
 
 Note that by default, not all setup dialogs are displayed, that is, those for
@@ -98,5 +98,5 @@ cd serverplane-<release_tag>
 ### 6. Update ServerPlane by running its installer
 
 ```
-perl imscp-autoinstall -d
+perl serverplane-autoinstall -d
 ```

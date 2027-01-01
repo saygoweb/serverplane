@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Plugins - Library for loading and retrieval of i-MSCP plugins
+ ServerPlane::Plugins - Library for loading and retrieval of ServerPlane plugins
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Library for loading and retrieval of i-MSCP plugins.
+ Library for loading and retrieval of ServerPlane plugins.
 
 =head1 PUBLIC METHODS
 

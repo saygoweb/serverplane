@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::SystemUser - i-MSCP library for management of UNIX users
+ ServerPlane::SystemUser - ServerPlane library for management of UNIX users
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- i-MSCP library for management of UNIX users.
+ ServerPlane library for management of UNIX users.
 
 =head1 PUBLIC METHODS
 
@@ -86,7 +86,7 @@ sub addSystemUser
                     ( defined $self->{'password'}
                         ? ( '-p', $self->{'password'} ) : ()
                     ),
-                    '-c', $self->{'comment'} // 'i-MSCP user',
+                    '-c', $self->{'comment'} // 'ServerPlane user',
                     '-d', $home,
                     ( $self->{'skipCreateHome'} ? () : '-m' ),
                     ( $self->{'system'} || $self->{'skipCreateHome'}

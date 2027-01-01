@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::DiskUsage - Parse disk usage figures for imscp-dsk-quota
+ ServerPlane::DiskUsage - Parse disk usage figures for serverplane-dsk-quota
 
 =cut
 

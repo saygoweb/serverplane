@@ -40,7 +40,7 @@ use Slim\App;
 /**
  * Class PluginRoutesInjector
  *
- * This class provides configuration-driven routing for i-MSCP plugins.
+ * This class provides configuration-driven routing for ServerPlane plugins.
  *
  * @package ServerPlane\Plugin
  */

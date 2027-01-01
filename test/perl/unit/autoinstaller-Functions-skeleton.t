@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 
 # Tests for what the installer does with the Web folder skeletons of an
-# installed server (/etc/imscp/skel): files as i-MSCP or ServerPlane shipped
+# installed server (/etc/serverplane/skel): files as ServerPlane or ServerPlane shipped
 # them are replaced, and whatever the admin changed or added is kept.
 #
 # Run with: test/run.sh unit test/perl/unit/autoinstaller-Functions-skeleton.t

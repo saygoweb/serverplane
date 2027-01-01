@@ -1,4 +1,4 @@
-# i-MSCP Listener::PhpFpm::Settings::Override listener file
+# ServerPlane Listener::PhpFpm::Settings::Override listener file
 # Copyright (C) 2016-2017 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -19,7 +19,7 @@
 ## Allows to override PHP-FPM settings in pool configuration files
 ##
 ## Note: When you want operate on a per domain basis, don't forget to set the PHP configuration level to 'per_site'.
-## You can do this by running: perl /var/www/imscp/engine/setup/imscp-reconfigure -dar php
+## You can do this by running: perl /var/www/serverplane/engine/setup/serverplane-reconfigure -dar php
 #
 
 package Listener::PhpFpm::Settings::Override;
@@ -34,7 +34,7 @@ use ServerPlane::EventManager;
 
 # Overrides the PHP-FPM settings globally or per domain.
 # - The per domain PHP-FPM settings take precedence over global PHP-FPM settings.
-# - The PHP-FPM settings take precedence over those which are defined in the /etc/imscp/php/php.data file.
+# - The PHP-FPM settings take precedence over those which are defined in the /etc/serverplane/php/php.data file.
 #
 # Note that domain names must be in ASCII format.
 my %SETTINGS = (

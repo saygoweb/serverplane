@@ -125,7 +125,7 @@ sub _updateConfig
     my ( undef, $action, $data ) = @_;
 
     my $file = ServerPlane::File->new(
-        filename => "/etc/netplan/99-imscp-$data->{'ip_id'}.yaml"
+        filename => "/etc/netplan/99-serverplane-$data->{'ip_id'}.yaml"
     );
 
     if ( $action eq 'remove' ) {

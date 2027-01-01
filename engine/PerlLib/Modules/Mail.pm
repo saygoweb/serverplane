@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Mail - i-MSCP Mail module
+ Modules::Mail - ServerPlane Mail module
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Mail module.
+ ServerPlane Mail module.
 
 =head1 PUBLIC METHODS
 

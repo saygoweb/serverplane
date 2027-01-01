@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::sqld::mysql::uninstaller - i-MSCP MySQL server uninstaller implementation
+ Servers::sqld::mysql::uninstaller - ServerPlane MySQL server uninstaller implementation
 
 =cut
 
@@ -31,7 +31,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP MySQL server uninstaller implementation.
+ ServerPlane MySQL server uninstaller implementation.
 
 =head1 PUBLIC METHODS
 
@@ -76,7 +76,7 @@ sub _init
 
 =item _removeConfig( )
 
- Remove imscp configuration file
+ Remove serverplane configuration file
 
  Return int 0 on success, other on failure
 
@@ -86,10 +86,10 @@ sub _removeConfig
 {
     my ( $self ) = @_;
 
-    return 0 unless -f "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf";
+    return 0 unless -f "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf";
 
     ServerPlane::File->new(
-        filename => "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
+        filename => "$self->{'sqld'}->{'config'}->{'SQLD_CONF_DIR'}/conf.d/serverplane.cnf"
     )->delFile();
 }
 

@@ -84,7 +84,7 @@ function updateSqlUserPassword($sqluId)
     ]);
 
     // Here we cannot use transaction due to statements that cause an implicit commit. Thus we execute
-    // those statements first to let the i-MSCP database in clean state if one of them fails.
+    // those statements first to let the ServerPlane database in clean state if one of them fails.
     // See https://dev.mysql.com/doc/refman/5.7/en/implicit-commit.html for more details
 
     // Update SQL user password in the mysql system tables;

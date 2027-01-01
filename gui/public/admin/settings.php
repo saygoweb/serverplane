@@ -78,7 +78,7 @@ if (!empty($_POST)) {
     $userInitialLang = isset($_POST['def_language'])
         ? clean_input($_POST['def_language']) : $cfg['USER_INITIAL_LANG'];
     $supportSystem = isset($_POST['support_system'])
-        ? clean_input($_POST['support_system']) : $cfg['IMSCP_SUPPORT_SYSTEM'];
+        ? clean_input($_POST['support_system']) : $cfg['SERVERPLANE_SUPPORT_SYSTEM'];
     $domainRowsPerPage = isset($_POST['domain_rows_per_page'])
         ? clean_input($_POST['domain_rows_per_page']) : $cfg['DOMAIN_ROWS_PER_PAGE'];
     $logLevel = isset($_POST['log_level']) && in_array($_POST['log_level'], ['0', 'E_USER_ERROR', 'E_USER_WARNING', 'E_USER_NOTICE'])
@@ -133,7 +133,7 @@ if (!empty($_POST)) {
         $dbCfg['HARD_MAIL_SUSPENSION'] = $hardMailSuspension;
         $dbCfg['EMAIL_QUOTA_SYNC_MODE'] = $emailQuotaSyncMode;
         $dbCfg['USER_INITIAL_LANG'] = $userInitialLang;
-        $dbCfg['IMSCP_SUPPORT_SYSTEM'] = $supportSystem;
+        $dbCfg['SERVERPLANE_SUPPORT_SYSTEM'] = $supportSystem;
         $dbCfg['DOMAIN_ROWS_PER_PAGE'] = $domainRowsPerPage;
         $dbCfg['LOG_LEVEL'] = defined($logLevel) ? constant($logLevel) : 0;
         $dbCfg['PREVENT_EXTERNAL_LOGIN_ADMIN'] = $prevExtLoginAdmin;
@@ -247,7 +247,7 @@ if ($cfg['BRUTEFORCE_BETWEEN']) {
     ]);
 }
 
-if ($cfg['IMSCP_SUPPORT_SYSTEM']) {
+if ($cfg['SERVERPLANE_SUPPORT_SYSTEM']) {
     $tpl->assign([
         'SUPPORT_SYSTEM_SELECTED_ON'  => ' selected',
         'SUPPORT_SYSTEM_SELECTED_OFF' => ''

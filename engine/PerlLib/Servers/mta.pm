@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::mta - i-MSCP mta server implementation
+ Servers::mta - ServerPlane mta server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP mta server implementation.
+ ServerPlane mta server implementation.
 
 =head1 PUBLIC METHODS
 

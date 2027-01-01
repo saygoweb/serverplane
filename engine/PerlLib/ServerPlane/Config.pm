@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Config - i-MSCP configuration file handler
+ ServerPlane::Config - ServerPlane configuration file handler
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- Provides access to various i-MSCP configuration files through tied hash variable
+ Provides access to various ServerPlane configuration files through tied hash variable
 
 =head1 PUBLIC METHODS
 
@@ -231,7 +231,7 @@ sub _init
 
 =item _loadConfig( )
 
- Load i-MSCP configuration file
+ Load ServerPlane configuration file
 
  Return undef or die on failure
 

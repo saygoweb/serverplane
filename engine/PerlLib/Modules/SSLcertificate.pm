@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::SSLcertificate - i-MSCP SSLcertificate module
+ Modules::SSLcertificate - ServerPlane SSLcertificate module
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP SSLcertificate module.
+ ServerPlane SSLcertificate module.
 
 =head1 PUBLIC METHODS
 

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::named::bind::uninstaller - i-MSCP Bind9 Server implementation
+ Servers::named::bind::uninstaller - ServerPlane Bind9 Server implementation
 
 =cut
 
@@ -34,7 +34,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Uninstaller for the i-MSCP Bind9 Server implementation.
+ Uninstaller for the ServerPlane Bind9 Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -77,7 +77,7 @@ sub _init
     $self->{'cfgDir'} = $self->{'named'}->{'cfgDir'};
     $self->{'bkpDir'} = "$self->{'cfgDir'}/backup";
     $self->{'wrkDir'} = "$self->{'cfgDir'}/working";
-    $self->{'vrlDir'} = "$self->{'cfgDir'}/imscp";
+    $self->{'vrlDir'} = "$self->{'cfgDir'}/serverplane";
     $self->{'config'} = $self->{'named'}->{'config'};
     $self;
 }

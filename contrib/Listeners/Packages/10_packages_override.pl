@@ -1,4 +1,4 @@
-# i-MSCP Listener::Packages::Override listener file
+# ServerPlane Listener::Packages::Override listener file
 # Copyright (C) 2010-2019 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or

@@ -1,4 +1,4 @@
-# i-MSCP Listener::Named::Global::NS listener file
+# ServerPlane Listener::Named::Global::NS listener file
 # Copyright (C) 2016-2019 Laurent Declercq <l.declercq@nuxwin.com>
 #
 # This library is free software; you can redistribute it and/or
@@ -22,7 +22,7 @@
 # Don't forget also to activate IPv6 support if needed. All this can
 # be done by reconfiguring the named service as follow:
 #
-#   perl /var/www/imscp/engine/setup/imscp-reconfigure -dr named
+#   perl /var/www/serverplane/engine/setup/serverplane-reconfigure -dr named
 #
 
 package Listener::Named::Global::NS;

@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::CustomDNS - i-MSCP CustomDNS module
+ Modules::CustomDNS - ServerPlane CustomDNS module
 
 =cut
 
@@ -32,7 +32,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP CustomDNS module.
+ ServerPlane CustomDNS module.
 
 =head1 PUBLIC METHODS
 

@@ -80,7 +80,7 @@ final class VersionUpdateTest extends TestCase
     {
         defined('CACHE_PATH') || define('CACHE_PATH', sys_get_temp_dir() . '/serverplane-cache-' . getmypid());
         // Makes write_log() a no-op; there is no database to log to
-        defined('IMSCP_SETUP') || define('IMSCP_SETUP', true);
+        defined('SERVERPLANE_SETUP') || define('SERVERPLANE_SETUP', true);
         is_dir(CACHE_PATH) || mkdir(CACHE_PATH);
     }
 

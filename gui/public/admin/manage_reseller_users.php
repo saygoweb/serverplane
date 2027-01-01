@@ -46,7 +46,7 @@ function moveCustomer($customerId, $fromResellerId, $toResellerId)
     $db = DatabaseMySQL::getInstance();
 
     try {
-        $toResellerProps = imscp_getResellerProperties($toResellerId);
+        $toResellerProps = serverplane_getResellerProperties($toResellerId);
         $customerToResellerLimits = [
             'domain_subd_limit'    => ['current_sub_cnt', 'max_sub_cnt'],
             'domain_alias_limit'   => ['current_als_cnt', 'max_als_cnt'],

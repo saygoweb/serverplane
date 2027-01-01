@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::ServerIP - i-MSCP ServerIP module
+ Modules::ServerIP - ServerPlane ServerIP module
 
 =cut
 
@@ -32,7 +32,7 @@ use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
 
- i-MSCP Modules::ServerIP module.
+ ServerPlane Modules::ServerIP module.
 
 =head1 PUBLIC METHODS
 

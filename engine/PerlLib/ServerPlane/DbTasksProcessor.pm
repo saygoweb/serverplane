@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::DbTasksProcessor - i-MSCP database tasks processor
+ ServerPlane::DbTasksProcessor - ServerPlane database tasks processor
 
 =cut
 
@@ -41,7 +41,7 @@ BEGIN { *process = \&processDbTasks; }
 
 =head1 DESCRIPTION
 
- i-MSCP database tasks processor.
+ ServerPlane database tasks processor.
 
 =head1 PUBLIC METHODS
 

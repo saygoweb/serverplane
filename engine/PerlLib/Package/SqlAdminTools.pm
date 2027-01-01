@@ -1,6 +1,6 @@
 =head1 NAME
 
- Package::SqlAdminTools - i-MSCP SQL administration tools
+ Package::SqlAdminTools - ServerPlane SQL administration tools
 
 =cut
 

@@ -100,7 +100,7 @@ sub setEnginePermissions
 {
     setRights( $::serverplaneConfig{'CHKROOTKIT_LOG'}, {
         user  => $::serverplaneConfig{'ROOT_USER'},
-        group => $::serverplaneConfig{'IMSCP_GROUP'},
+        group => $::serverplaneConfig{'SERVERPLANE_GROUP'},
         mode  => '0640'
     } );
 }

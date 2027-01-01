@@ -131,8 +131,8 @@ sub _updateConfig
     #  - We search also by ip_id for backward compatibility
     #  - Tag ending dot has been added lately, hence the optional match
     ${ $fileCR } = replaceBloc(
-        qr/(?:^\n)?# i-MSCP \[(?:.*\Q:$ipID\E|\Q$data->{'ip_address'}\E)\] entry BEGIN\.?\n/m,
-        qr/# i-MSCP \[(?:.*\Q:$ipID\E|\Q$data->{'ip_address'}\E)\] entry ENDING\.?\n/,
+        qr/(?:^\n)?# serverplane \[(?:.*\Q:$ipID\E|\Q$data->{'ip_address'}\E)\] entry BEGIN\.?\n/m,
+        qr/# serverplane \[(?:.*\Q:$ipID\E|\Q$data->{'ip_address'}\E)\] entry ENDING\.?\n/,
         '',
         ${ $fileCR }
     );
@@ -143,11 +143,11 @@ sub _updateConfig
         );
         ${ $fileCR } .= <<"EOF";
 
-# i-MSCP [$data->{'ip_address'}] entry BEGIN.
+# serverplane [$data->{'ip_address'}] entry BEGIN.
 iface $data->{'ip_card'} @{ [ $addrVersion eq 'ipv4' ? 'inet' : 'inet6' ] } manual
   up   ip @{ [ $addrVersion eq 'ipv4' ? '-4' : '-6' ] } addr add $data->{'ip_address'}/$data->{'ip_netmask'} dev \$IFACE
   down ip addr del $data->{'ip_address'}/$data->{'ip_netmask'} dev \$IFACE
-# i-MSCP [$data->{'ip_address'}] entry ENDING.
+# serverplane [$data->{'ip_address'}] entry ENDING.
 EOF
     }
 

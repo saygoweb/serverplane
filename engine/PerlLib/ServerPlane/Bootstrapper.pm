@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Bootstrapper - i-MSCP Bootstrapper
+ ServerPlane::Bootstrapper - ServerPlane Bootstrapper
 
 =cut
 
@@ -46,7 +46,7 @@ $ENV{'HOME'} = ( getpwuid $> )[7] or die(
 
 =head1 DESCRIPTION
 
- Bootstrap class for i-MSCP
+ Bootstrap class for ServerPlane
 
 =head1 PUBLIC METHODS
 
@@ -54,7 +54,7 @@ $ENV{'HOME'} = ( getpwuid $> )[7] or die(
 
 =item boot( \%$options )
 
- Boot i-MSCP
+ Boot ServerPlane
 
  Param hashref \%options Bootstrap options
  Return ServerPlane::Bootstrapper
@@ -114,7 +114,7 @@ sub loadMainConfig
     tie
         %::serverplaneConfig,
         'ServerPlane::Config',
-        fileName    => ( $^O =~ /bsd$/ ? '/usr/local/etc/' : '/etc/' ) . 'imscp/imscp.conf',
+        fileName    => ( $^O =~ /bsd$/ ? '/usr/local/etc/' : '/etc/' ) . 'serverplane/serverplane.conf',
         nocreate    => $options->{'nocreate'} // TRUE,
         nodeferring => $options->{'nodeferring'} // FALSE,
         nodie       => $options->{'nodie'} // FALSE,
@@ -122,7 +122,7 @@ sub loadMainConfig
         temporary   => $options->{'config_temporary'} // FALSE;
 }
 
-=item lock( [ $lockFile = '/var/lock/imscp.lock [, $nowait = FALSE ] ] )
+=item lock( [ $lockFile = '/var/lock/serverplane.lock [, $nowait = FALSE ] ] )
 
  Lock a file
 
@@ -135,7 +135,7 @@ sub loadMainConfig
 sub lock
 {
     my ( $self, $lockFile, $nowait ) = @_;
-    $lockFile = File::Spec->canonpath( $lockFile ||= '/var/lock/imscp.lock' );
+    $lockFile = File::Spec->canonpath( $lockFile ||= '/var/lock/serverplane.lock' );
 
     return 1 if exists $self->{'locks'}->{$lockFile};
 
@@ -147,7 +147,7 @@ sub lock
     $ret;
 }
 
-=item unlock( [ $lockFile = '/var/lock/imscp.lock' ] )
+=item unlock( [ $lockFile = '/var/lock/serverplane.lock' ] )
 
  Unlock file
 
@@ -159,7 +159,7 @@ sub lock
 sub unlock
 {
     my ( $self, $lockFile ) = @_;
-    $lockFile = File::Spec->canonpath( $lockFile ||= '/var/lock/imscp.lock' );
+    $lockFile = File::Spec->canonpath( $lockFile ||= '/var/lock/serverplane.lock' );
 
     return $self unless exists $self->{'locks'}->{$lockFile};
 
@@ -184,7 +184,7 @@ sub unlock
 
 sub _genKeys
 {
-    my $keyFile = "$::serverplaneConfig{'CONF_DIR'}/imscp-db-keys";
+    my $keyFile = "$::serverplaneConfig{'CONF_DIR'}/serverplane-db-keys";
     our $db_pass_key = '{KEY}';
     our $db_pass_iv = '{IV}';
 
@@ -205,12 +205,12 @@ sub _genKeys
             $::serverplaneConfig{'CONF_DIR'}
         ));
 
-        local $UMASK = 027; # imscp-db-keys file must not be created world-readable
+        local $UMASK = 027; # serverplane-db-keys file must not be created world-readable
 
-        open my $fh, '>', "$::serverplaneConfig{'CONF_DIR'}/imscp-db-keys" or die(
+        open my $fh, '>', "$::serverplaneConfig{'CONF_DIR'}/serverplane-db-keys" or die(
             sprintf(
                 "Couldn't open %s file for writing: %s",
-                "$::serverplaneConfig{'CONF_DIR'}/imscp-db-keys", $!
+                "$::serverplaneConfig{'CONF_DIR'}/serverplane-db-keys", $!
             )
         );
 
@@ -224,9 +224,9 @@ sub _genKeys
         require "$keyFile";
     }
 
-    $::imscpDBKey = $db_pass_key;
+    $::serverplaneDBKey = $db_pass_key;
     undef $db_pass_key;
-    $::imscpDBiv = $db_pass_iv;
+    $::serverplaneDBiv = $db_pass_iv;
     undef $db_pass_iv;
     undef;
 }
@@ -252,8 +252,8 @@ sub _setDbSettings
     $db->set(
         'DATABASE_PASSWORD',
         ServerPlane::Crypt::decryptRijndaelCBC(
-            $::imscpDBKey,
-            $::imscpDBiv,
+            $::serverplaneDBKey,
+            $::serverplaneDBiv,
             $::serverplaneConfig{'DATABASE_PASSWORD'}
         )
     );

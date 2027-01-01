@@ -416,7 +416,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max domains limit
-        if (imscp_limit_check($data['max_dmn_cnt'], NULL)) {
+        if (serverplane_limit_check($data['max_dmn_cnt'], NULL)) {
             $rs = checkResellerLimit(
                 $data['max_dmn_cnt'], $data['current_dmn_cnt'], $data['nbDomains'], false, tr('domains')
             );
@@ -430,7 +430,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max subdomains limit
-        if (imscp_limit_check($data['max_sub_cnt'])) {
+        if (serverplane_limit_check($data['max_sub_cnt'])) {
             $rs = checkResellerLimit(
                 $data['max_sub_cnt'], $data['current_sub_cnt'], $data['nbSubdomains'], $unlimitedItems['subdomains'],
                 tr('subdomains')
@@ -445,7 +445,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // check for max domain aliases limit
-        if (imscp_limit_check($data['max_als_cnt'])) {
+        if (serverplane_limit_check($data['max_als_cnt'])) {
             $rs = checkResellerLimit(
                 $data['max_als_cnt'], $data['current_als_cnt'], $data['nbDomainAliases'],
                 $unlimitedItems['domainAliases'], tr('domain aliases')
@@ -460,7 +460,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max mail accounts limit
-        if (imscp_limit_check($data['max_mail_cnt'])) {
+        if (serverplane_limit_check($data['max_mail_cnt'])) {
             $rs = checkResellerLimit(
                 $data['max_mail_cnt'], $data['current_mail_cnt'], $data['nbMailAccounts'],
                 $unlimitedItems['mailAccounts'], tr('mail')
@@ -475,7 +475,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max FTP accounts limit
-        if (imscp_limit_check($data['max_ftp_cnt'])) {
+        if (serverplane_limit_check($data['max_ftp_cnt'])) {
             $rs = checkResellerLimit(
                 $data['max_ftp_cnt'], $data['current_ftp_cnt'], $data['nbFtpAccounts'], $unlimitedItems['ftpAccounts'],
                 tr('Ftp')
@@ -490,7 +490,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max SQL databases limit
-        if (!$rs = imscp_limit_check($data['max_sql_db_cnt'])) {
+        if (!$rs = serverplane_limit_check($data['max_sql_db_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('SQL databases')), 'error');
         } elseif ($data['max_sql_db_cnt'] == -1 && $data['max_sql_user_cnt'] != -1) {
             set_page_message(tr('SQL database limit is disabled but SQL user limit is not.'), 'error');
@@ -507,7 +507,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max SQL users limit
-        if (!$rs = imscp_limit_check($data['max_sql_user_cnt'])) {
+        if (!$rs = serverplane_limit_check($data['max_sql_user_cnt'])) {
             set_page_message(tr('Incorrect limit for %s.', tr('SQL users')), 'error');
         } elseif ($data['max_sql_db_cnt'] != -1 && $data['max_sql_user_cnt'] == -1) {
             set_page_message(tr('SQL user limit is disabled but SQL database limit is not.'), 'error');
@@ -524,7 +524,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max monthly traffic limit
-        if (imscp_limit_check($data['max_traff_amnt'], NULL)) {
+        if (serverplane_limit_check($data['max_traff_amnt'], NULL)) {
             $rs = checkResellerLimit(
                 $data['max_traff_amnt'], $data['current_traff_amnt'], $data['totalTraffic'] / 1048576,
                 $unlimitedItems['traffic'], tr('traffic')
@@ -539,7 +539,7 @@ function updateResellerUser(Zend_Form $form)
         }
 
         // Check for max disk space limit
-        if (imscp_limit_check($data['max_disk_amnt'], NULL)) {
+        if (serverplane_limit_check($data['max_disk_amnt'], NULL)) {
             $rs = checkResellerLimit(
                 $data['max_disk_amnt'], $data['current_disk_amnt'], $data['totalDiskspace'] / 1048576,
                 $unlimitedItems['diskspace'], tr('disk space')

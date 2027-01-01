@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po::dovecot - i-MSCP Dovecot IMAP/POP3 Server implementation
+ Servers::po::dovecot - ServerPlane Dovecot IMAP/POP3 Server implementation
 
 =cut
 
@@ -45,7 +45,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Dovecot IMAP/POP3 Server implementation.
+ ServerPlane Dovecot IMAP/POP3 Server implementation.
 
 =head1 PUBLIC METHODS
 
@@ -330,7 +330,7 @@ sub setEnginePermissions
         }
     );
     $rs ||= setRights(
-        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/serverplane-dovecot-quota.sh",
         {
             user  => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
             group => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
@@ -442,7 +442,7 @@ sub getTraffic
         # We use an index database file to keep trace of the last processed log
         $trafficIndexDb or tie %{ $trafficIndexDb },
             'ServerPlane::Config',
-            fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/traffic_index.db",
+            fileName => "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/traffic_index.db",
             nodie    => TRUE;
 
         my ( $idx, $idxContent ) = (

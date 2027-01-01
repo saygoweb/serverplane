@@ -1,6 +1,6 @@
 =head1 NAME
 
- Package::SqlAdminTools::PhpMyAdmin::Handler - i-MSCP PhpMyAdmin package handler
+ Package::SqlAdminTools::PhpMyAdmin::Handler - ServerPlane PhpMyAdmin package handler
 
 =cut
 
@@ -41,7 +41,7 @@ use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- i-MSCP PhpMyAdmin package handler.
+ ServerPlane PhpMyAdmin package handler.
 
 =head1 PUBLIC METHODS
 
@@ -138,9 +138,9 @@ sub uninstall
         return $rs if $rs;
     }
 
-    if ( -f '/etc/nginx/imscp_pma.conf' ) {
+    if ( -f '/etc/nginx/serverplane_pma.conf' ) {
         my $rs = ServerPlane::File->new(
-            filename => '/etc/nginx/imscp_pma.conf'
+            filename => '/etc/nginx/serverplane_pma.conf'
         )->delFile();
         return $rs if $rs;
     }
@@ -157,7 +157,7 @@ sub uninstall
 
         if ( defined $controlUser ) {
             $controlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $controlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $controlUser
             );
 
             for my $host (
@@ -187,7 +187,7 @@ sub uninstall
 
 =item afterFrontEndBuildConfFile( )
 
- Event listener that injects Httpd configuration for PhpMyAdmin into the i-MSCP
+ Event listener that injects Httpd configuration for PhpMyAdmin into the ServerPlane
  control panel Nginx vhost files
 
  Return int 0 on success, other on failure
@@ -211,7 +211,7 @@ sub afterFrontEndBuildConfFile
                 "# SECTION custom END.\n",
                 ${ $tplContent }
             )
-            . "    include imscp_pma.conf;\n"
+            . "    include serverplane_pma.conf;\n"
             . "    # SECTION custom END.\n",
         ${ $tplContent }
     );
@@ -263,16 +263,16 @@ sub _buildConfigFiles
         ) };
 
         ( $config{'PMA_BLOWFISH_SECRET'} = decryptRijndaelCBC(
-            $::imscpDBKey, $::imscpDBiv, $config{'PMA_BLOWFISH_SECRET'} // ''
+            $::serverplaneDBKey, $::serverplaneDBiv, $config{'PMA_BLOWFISH_SECRET'} // ''
         ) || randomStr( 32, ServerPlane::Crypt::ALPHA64 ) );
 
         ( $config{'PMA_CONTROL_USER'} = decryptRijndaelCBC(
-            $::imscpDBKey, $::imscpDBiv, $config{'PMA_CONTROL_USER'} // ''
+            $::serverplaneDBKey, $::serverplaneDBiv, $config{'PMA_CONTROL_USER'} // ''
         ) || 'pma_' . randomStr( 12, ServerPlane::Crypt::ALPHA64 ) );
 
         ( $config{'PMA_CONTROL_USER_PASSWD'} = decryptRijndaelCBC(
-            $::imscpDBKey,
-            $::imscpDBiv,
+            $::serverplaneDBKey,
+            $::serverplaneDBiv,
             $config{'PMA_CONTROL_USER_PASSWD'} // ''
         ) || randomStr( 16, ServerPlane::Crypt::ALPHA64 ) );
 
@@ -293,15 +293,15 @@ sub _buildConfigFiles
             undef,
             'PMA_BLOWFISH_SECRET',
             encryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'PMA_BLOWFISH_SECRET'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'PMA_BLOWFISH_SECRET'}
             ),
             'PMA_CONTROL_USER',
             encryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'PMA_CONTROL_USER'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'PMA_CONTROL_USER'}
             ),
             'PMA_CONTROL_USER_PASSWD',
             encryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $config{'PMA_CONTROL_USER_PASSWD'}
+                $::serverplaneDBKey, $::serverplaneDBiv, $config{'PMA_CONTROL_USER_PASSWD'}
             )
         );
 
@@ -385,10 +385,10 @@ sub _buildHttpdConfigFile
 {
     my $rs = ServerPlane::File->new(
         filename => "$CWD/vendor/serverplane/phpmyadmin/src/nginx.conf"
-    )->copyFile( '/etc/nginx/imscp_pma.conf' );
+    )->copyFile( '/etc/nginx/serverplane_pma.conf' );
     return $rs if $rs;
 
-    my $file = ServerPlane::File->new( filename => '/etc/nginx/imscp_pma.conf' );
+    my $file = ServerPlane::File->new( filename => '/etc/nginx/serverplane_pma.conf' );
     return 1 unless defined( my $fileC = $file->getAsRef());
 
     ${ $fileC } = process( { GUI_ROOT_DIR => $CWD }, ${ $fileC } );

@@ -148,8 +148,8 @@ my $MOUNTS = lazy
         $entries;
     };
 
-# FH object to i-MSCP fstab-like file
-my $iMSCP_FSTAB_FH;
+# FH object to ServerPlane fstab-like file
+my $ServerPlane_FSTAB_FH;
 
 =head1 DESCRIPTION
 
@@ -394,7 +394,7 @@ sub isMountpoint( $ )
 
 =item addMountEntry( $entry )
 
- Add the given mount entry in the i-MSCP fstab-like file
+ Add the given mount entry in the ServerPlane fstab-like file
 
  Param string $entry Fstab-like entry to add
  Return int 0 on success, other on failure
@@ -413,14 +413,14 @@ sub addMountEntry( $ )
     my $rs = removeMountEntry( $entry, 0 ); # Avoid duplicate entries
     return $rs if $rs;
 
-    my $fileContent = $iMSCP_FSTAB_FH->getAsRef();
+    my $fileContent = $ServerPlane_FSTAB_FH->getAsRef();
     ${ $fileContent } .= "$entry\n";
-    $iMSCP_FSTAB_FH->save();
+    $ServerPlane_FSTAB_FH->save();
 }
 
 =item removeMountEntry( $entry [, $saveFile = true ] )
 
- Remove the given mount entry from the i-MSCP fstab-like file
+ Remove the given mount entry from the ServerPlane fstab-like file
 
  Param string|regexp $entry String or regexp representing Fstab-like entry to remove
  Param boolean $saveFile Flag indicating whether or not file must be saved
@@ -438,23 +438,23 @@ sub removeMountEntry( $;$ )
         return 1;
     }
 
-    unless ( $iMSCP_FSTAB_FH ) {
-        $iMSCP_FSTAB_FH = ServerPlane::File->new(
+    unless ( $ServerPlane_FSTAB_FH ) {
+        $ServerPlane_FSTAB_FH = ServerPlane::File->new(
             filename => "$::serverplaneConfig{'CONF_DIR'}/mounts/mounts.conf"
         );
     }
 
-    my $fileContent = $iMSCP_FSTAB_FH->getAsRef();
+    my $fileContent = $ServerPlane_FSTAB_FH->getAsRef();
     unless ( defined $fileContent ) {
         error( sprintf(
-            "Couldn't read %s file", $iMSCP_FSTAB_FH->{'filename'}
+            "Couldn't read %s file", $ServerPlane_FSTAB_FH->{'filename'}
         ));
         return 1;
     }
 
     $entry = quotemeta( $entry ) unless ref $entry eq 'Regexp';
     ${ $fileContent } =~ s/^$entry\n//gm;
-    $saveFile ? $iMSCP_FSTAB_FH->save() : 0;
+    $saveFile ? $ServerPlane_FSTAB_FH->save() : 0;
 }
 
 =back

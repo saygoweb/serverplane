@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Plugin - i-MSCP Plugin module
+ Modules::Plugin - ServerPlane Plugin module
 
 =cut
 
@@ -37,7 +37,7 @@ use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- This module provides the backend side of the i-MSCP plugin manager. It is
+ This module provides the backend side of the ServerPlane plugin manager. It is
  responsible to execute one or many actions on a particular plugin according
  its state.
  

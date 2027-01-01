@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::Packages - Library for loading and retrieval of i-MSCP packages
+ ServerPlane::Packages - Library for loading and retrieval of ServerPlane packages
 
 =cut
 
@@ -32,7 +32,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- Library for loading and retrieval of i-MSCP packages.
+ Library for loading and retrieval of ServerPlane packages.
 
 =head1 PUBLIC METHODS
 

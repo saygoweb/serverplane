@@ -3,9 +3,9 @@
   "version": "2.0.0",
   "type": "serverplane-tool",
   "license": "LGPL-2.1-only",
-  "description": "Provides the PhpMyAdmin SQL administration tool for i-MSCP",
+  "description": "Provides the PhpMyAdmin SQL administration tool for ServerPlane",
   "keywords": [
-    "iMSCP",
+    "ServerPlane",
     "tools",
     "sql",
     "phpmyadmin"

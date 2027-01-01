@@ -36,7 +36,7 @@ use POSIX 'locale_h';
 delete $ENV{'LANGUAGE'};
 setlocale( LC_MESSAGES, 'C.UTF-8' );
 
-newDebug( 'imscp-rkhunter-cron.log' );
+newDebug( 'serverplane-rkhunter-cron.log' );
 setDebug( TRUE );
 setVerbose( TRUE );
 
@@ -50,7 +50,7 @@ ServerPlane::Bootstrapper->getInstance()->boot( {
 exit unless ServerPlane::ProgramFinder::find(
     'rkhunter'
 ) && ServerPlane::Bootstrapper->getInstance()->lock(
-    '/var/lock/imscp-rkhunter-cron.lock', 'nowait'
+    '/var/lock/serverplane-rkhunter-cron.lock', 'nowait'
 );
 
 my $logFile = $::serverplaneConfig{'RKHUNTER_LOG'} || '/var/log/rkhunter.log';
@@ -66,6 +66,6 @@ debug( $stderr ) if length $stderr;
 exit 0 unless -f $logFile;
 
 my $file = ServerPlane::File->new( filename => $logFile );
-my $rs = $file->owner( $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'IMSCP_GROUP'} );
+my $rs = $file->owner( $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'SERVERPLANE_GROUP'} );
 $rs ||= $file->mode( 0640 );
 exit $rs;

@@ -6,7 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What admin/imscp_updates.php and admin/index.php say about updates, for each
+ * What admin/serverplane_updates.php and admin/index.php say about updates, for each
  * state of the cached release. No case makes a request: the cache is fresh, or
  * a failed request is less than an hour old.
  */
@@ -62,7 +62,7 @@ final class UpdatePagesTest extends TestCase
             $cached === null || touch($this->cache . '/serverplane_info.json', time() - 2 * 86400);
         }
 
-        $page = $this->runPage('imscp_updates.php', 'admin_generatePage');
+        $page = $this->runPage('serverplane_updates.php', 'admin_generatePage');
         $this->assertSame($updates, $page['messages']);
         $this->assertSame($shown, $page['vars']['RELEASE_VERSION'] ?? null);
         $this->assertSame($shown === null, isset($page['vars']['UPDATE_INFO']));

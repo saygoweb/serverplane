@@ -1,4 +1,4 @@
-# i-MSCP Listener::Postfix::Transport::Table listener file
+# ServerPlane Listener::Postfix::Transport::Table listener file
 # Copyright (C) 2019 Laurent Declercq <l.declercq@nuxwin.com>
 # Copyright (C) 2017 Matthew L. Hill <m.hill@innodapt.com>
 #

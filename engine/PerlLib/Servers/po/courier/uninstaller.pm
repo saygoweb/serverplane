@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::po::courier::uninstaller - i-MSCP Courier server uninstaller
+ Servers::po::courier::uninstaller - ServerPlane Courier server uninstaller
 
 =cut
 
@@ -41,7 +41,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Courier server uninstaller.
+ ServerPlane Courier server uninstaller.
 
 =head1 PUBLIC METHODS
 
@@ -122,7 +122,7 @@ sub _uninstall
 
         if ( defined $courierAuthdaemonSqlUser ) {
             $courierAuthdaemonSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $courierAuthdaemonSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $courierAuthdaemonSqlUser
             );
 
             for my $host (
@@ -157,7 +157,7 @@ sub _uninstall
         );
         return $rs if $rs;
 
-        # Remove i-MSCP configuration stanza from the courier-imap daemon
+        # Remove ServerPlane configuration stanza from the courier-imap daemon
         # configuration file
         if ( -f "$self->{'config'}->{'COURIER_CONF_DIR'}/imapd" ) {
             my $file = ServerPlane::File->new(

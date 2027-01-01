@@ -14,7 +14,7 @@ use FindBin;
 use Test::More;
 use autoinstaller::Functions;
 
-my $tmp = tempdir( 'imscp-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+my $tmp = tempdir( 'serverplane-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
 
 sub git
 {
@@ -60,7 +60,7 @@ sub write_version
 sub archive
 {
     my ( $ref ) = @_;
-    my $dir = tempdir( 'imscp-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+    my $dir = tempdir( 'serverplane-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
     system( "git -C $tmp archive $ref | tar -x -C $dir" ) == 0 or die "git archive $ref failed";
     $dir;
 }
@@ -96,7 +96,7 @@ is_deeply version_of( archive( 'HEAD' )), [], 'archive of a commit past a versio
 write_version( $tmp, "refs: tag: 9.9.9\ncommit: abcdef0\n" );
 is version_of( $tmp )->[0], '1.5.10', 'a Git checkout uses Git, not the file';
 
-my $dir = tempdir( 'imscp-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+my $dir = tempdir( 'serverplane-gitversion-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
 copy( "$root/VERSION", "$dir/VERSION" ) or die "VERSION: $!";
 is_deeply version_of( $dir ), [], 'the file as committed, not expanded';
 

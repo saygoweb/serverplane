@@ -1,6 +1,6 @@
 =head1 NAME
 
- Modules::Abstract - Base class for i-MSCP modules
+ Modules::Abstract - Base class for ServerPlane modules
 
 =cut
 
@@ -33,7 +33,7 @@ use parent 'Common::Object';
 
 =head1 DESCRIPTION
 
- i-MSCP modules abstract class.
+ ServerPlane modules abstract class.
 
 =head1 PUBLIC METHODS
 
@@ -219,7 +219,7 @@ sub _execAllActions
 
 =item _getData( $action )
 
- Data provider method for i-MSCP servers and packages
+ Data provider method for ServerPlane servers and packages
 
  Param string $action Action being executed (<pre|post><action><moduleType>) on servers, packages
  Return hashref Reference to a hash containing data, die on failure

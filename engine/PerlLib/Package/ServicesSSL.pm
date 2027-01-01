@@ -89,9 +89,9 @@ sub preinstall
     # SSL is disabled. We need remove the SSL certificate if any and
     # return early
     if ( $sslEnabled eq 'no' ) {
-        if ( -f "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ) {
+        if ( -f "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem" ) {
             return ServerPlane::File->new(
-                filename => "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
+                filename => "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem"
             )->delFile();
         }
 
@@ -108,7 +108,7 @@ sub preinstall
     if ( ::setupGetQuestion( 'SERVICES_SSL_SELFSIGNED_CERTIFICATE' ) eq 'yes' ) {
         return ServerPlane::OpenSSL->new(
             certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
-            certificate_chain_name         => 'imscp_services'
+            certificate_chain_name         => 'serverplane_services'
         )->createSelfSignedCertificate( {
             common_name => ::setupGetQuestion( 'SERVER_HOSTNAME' ),
             email       => ::setupGetQuestion( 'DEFAULT_ADMIN_ADDRESS' )
@@ -117,7 +117,7 @@ sub preinstall
 
     ServerPlane::OpenSSL->new(
         certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
-        certificate_chain_name         => 'imscp_services',
+        certificate_chain_name         => 'serverplane_services',
         private_key_container_path     =>
             ::setupGetQuestion( 'SERVICES_SSL_PRIVATE_KEY_PATH' ),
         private_key_passphrase         =>
@@ -159,7 +159,7 @@ sub _dialogForServicesSSL
         'SERVICES_SSL_PRIVATE_KEY_PATH',
         ServerPlane::Getopt->preseed
             ? ''
-            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem"
     );
     my $passphrase = ::setupGetQuestion(
         'SERVICES_SSL_PRIVATE_KEY_PASSPHRASE'
@@ -168,13 +168,13 @@ sub _dialogForServicesSSL
         'SERVICES_SSL_CERTIFICATE_PATH',
         ServerPlane::Getopt->preseed
             ? ''
-            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem"
     );
     my $caPath = ::setupGetQuestion(
         'SERVICES_SSL_CA_BUNDLE_PATH',
         ServerPlane::Getopt->preseed
             ? ''
-            : "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem"
+            : "$::serverplaneConfig{'CONF_DIR'}/serverplane_services.pem"
     );
     my $openSSL = ServerPlane::OpenSSL->new();
 

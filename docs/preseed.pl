@@ -101,7 +101,7 @@ use warnings;
     # Possible values: yes, no
     #
     # Leave this parameter blank for use of default value: yes
-    BACKUP_IMSCP                        => '',
+    BACKUP_SERVERPLANE                        => '',
 
     # Enable/Disable the backup feature for client data (Web data, SQL data,
     # and mail data)
@@ -171,7 +171,7 @@ use warnings;
     # Note that the debian-sys-maint, mysql.user, root  SQL users are not
     # allowed.
     #
-    # Leave this parameter blank for use of default value: imscp_user
+    # Leave this parameter blank for use of default value: serverplane_user
     DATABASE_USER                       => '',
     # Only ASCII alphabet characters and digits are allowed in password.
     #
@@ -210,7 +210,7 @@ use warnings;
 
     # Database name (database for the control panel)
     #
-    # Leave this parameter blank for use of default value: imscp
+    # Leave this parameter blank for use of default value: serverplane
     DATABASE_NAME                       => '',
 
     # Enable/disable prefix/suffix for SQL databases/usernames

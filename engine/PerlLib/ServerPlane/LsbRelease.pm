@@ -601,7 +601,7 @@ sub _getLsbInformation
 
 =head1 NOTE
 
- This is a rewrite for i-MSCP of the lsb_release command as provided by the
+ This is a rewrite for ServerPlane of the lsb_release command as provided by the
  lsb-release Debian package.
 
  Detection of systems using a mix of packages from various distributions or

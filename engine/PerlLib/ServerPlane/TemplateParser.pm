@@ -1,6 +1,6 @@
 =head1 NAME
 
- ServerPlane::TemplateParser - i-MSCP Template parser
+ ServerPlane::TemplateParser - ServerPlane Template parser
 
 =cut
 
@@ -33,7 +33,7 @@ our @EXPORT = qw/ process getBloc replaceBloc /;
 
 =head1 DESCRIPTION
 
- The template parser allow to parse pseudo-variables within i-MSCP template files. It can parse simple variables
+ The template parser allow to parse pseudo-variables within ServerPlane template files. It can parse simple variables
  or variable tag pairs
 
 =head1 PUBLIC METHODS

@@ -1,4 +1,4 @@
-# i-MSCP Listener::ProFTPd::TLS listener file
+# ServerPlane Listener::ProFTPd::TLS listener file
 # Copyright (C) 2019 Laurent Declercq <l.declercq@nuxwin.com>
 # Copyright (C) 2015-2017 Rene Schuster <mail@reneschuster.de>
 #

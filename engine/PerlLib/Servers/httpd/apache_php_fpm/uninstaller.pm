@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::httpd::apache_php_fpm::uninstaller - i-MSCP Apache2/PHP-FPM Server uninstaller
+ Servers::httpd::apache_php_fpm::uninstaller - ServerPlane Apache2/PHP-FPM Server uninstaller
 
 =cut
 
@@ -37,7 +37,7 @@ use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
 
- i-MSCP Apache2/PHP-FPM Server uninstaller.
+ ServerPlane Apache2/PHP-FPM Server uninstaller.
 
 =head1 PUBLIC METHODS
 
@@ -68,7 +68,7 @@ sub uninstall
 
         if ( defined $vloggerSqlUser ) {
             $vloggerSqlUser = decryptRijndaelCBC(
-                $::imscpDBKey, $::imscpDBiv, $vloggerSqlUser
+                $::serverplaneDBKey, $::serverplaneDBiv, $vloggerSqlUser
             );
 
             for my $host (
@@ -100,10 +100,10 @@ sub uninstall
             ? "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf-available"
             : "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d";
 
-        if ( -f "$confDir/00_imscp.conf" ) {
-            my $rs = $self->{'httpd'}->disableConfs( '00_imscp.conf' );
+        if ( -f "$confDir/00_serverplane.conf" ) {
+            my $rs = $self->{'httpd'}->disableConfs( '00_serverplane.conf' );
             $rs ||= ServerPlane::File->new(
-                filename => "$confDir/00_imscp.conf"
+                filename => "$confDir/00_serverplane.conf"
             )->delFile();
             return $rs if $rs;
         }

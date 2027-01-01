@@ -35,7 +35,7 @@ use ServerPlane\Event\Listener\ResponseCollection;
 /**
  * Interface EventManagerInterface
  *
- * The Events Manager interface is the central point of i-MSCP's event listener
+ * The Events Manager interface is the central point of ServerPlane's event listener
  * system. The listeners are registered on the manager, and events are
  * dispatched through the manager.
  *

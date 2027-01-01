@@ -10,7 +10,7 @@ _Deparsed_XSubs.pm
 
 .vscode/
 daemon/*.o
-daemon/imscp_daemon
+daemon/serverplane_daemon
 gui/data/*
 gui/vendor/
 gui/library/

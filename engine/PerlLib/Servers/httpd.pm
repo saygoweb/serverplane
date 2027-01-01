@@ -1,6 +1,6 @@
 =head1 NAME
 
- Servers::httpd - i-MSCP httpd server implementation
+ Servers::httpd - ServerPlane httpd server implementation
 
 =cut
 
@@ -31,7 +31,7 @@ my $instance;
 
 =head1 DESCRIPTION
 
- i-MSCP httpd server implementation.
+ ServerPlane httpd server implementation.
 
 =head1 PUBLIC METHODS
 
