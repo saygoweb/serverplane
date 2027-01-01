@@ -10,6 +10,7 @@ use File::Basename 'dirname';
 use File::Find 'find';
 use File::Path 'make_path';
 use File::Temp;
+use POSIX ();
 use ServerPlane::Migration::Context;
 use ServerPlane::Migration::Files;
 use Test::More;
@@ -130,13 +131,12 @@ sub ran
 }
 
 # A step makes its changes with commands and with the functions of Files.
-# $changes counts them, and the one with the number $fatal isn't made
+# $changes counts them, and the process ends before the one with the number $fatal
 my ( $changes, $fatal ) = ( 0, 0 );
 
 sub interrupt
 {
-    my ( undef, $what ) = @_;
-    die "KILLED before $what\n" if ++$changes == $fatal;
+    POSIX::_exit( 99 ) if ++$changes == $fatal;
 }
 
 {
@@ -165,12 +165,16 @@ sub survives
     };
     my $killedAt = sub {
         my ( $code, $number ) = @_;
-        ( $changes, $fatal ) = ( 0, $number );
-        my $error = error( $code );
-        $fatal = 0;
-        return 0 if $error eq 'no error';
-        die $error unless $error =~ /KILLED/;
-        1;
+        defined( my $pid = fork ) or die "fork: $!";
+        unless ( $pid ) {
+            ( $changes, $fatal ) = ( 0, $number );
+            my $error = error( $code );
+            print STDERR $error unless $error eq 'no error';
+            POSIX::_exit( $error eq 'no error' ? 0 : 1 );
+        }
+        waitpid $pid, 0;
+        die "the step failed\n" unless $? >> 8 == 99 || $? == 0;
+        $? != 0;
     };
 
     my $server = $make->();

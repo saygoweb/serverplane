@@ -30,7 +30,7 @@ my $STEP = 'ServerPlane::Migration::Step::Backup';
     sub selectrow_array { die "no such grant\n" if $_[1] =~ /broken/; 'CREATE USER ' . ( $_[1] =~ /^SHOW CREATE USER (.*)/ )[0] }
 }
 
-no warnings 'redefine';
+no warnings qw/ redefine once /;
 *ServerPlaneTest::Migration::dbh = sub { bless {}, 'FakeDbh' };
 *ServerPlaneTest::Migration::databasePassword = sub { 'pa"ss\\w' };
 

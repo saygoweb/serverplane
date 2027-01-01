@@ -140,6 +140,24 @@ sub rewrite
     !!1;
 }
 
+=item overwrite( $fh, $path, $content )
+
+ Give an open file another content, in place. When this is killed, the file has
+ some of both.
+
+=cut
+
+sub overwrite
+{
+    my ( $fh, $path, $content ) = @_;
+
+    _removing( $path );
+    sysseek $fh, 0, 0 or die( "Couldn't write to $path: $!\n" );
+    _put( $fh, $path, $content );
+    truncate $fh, length $content or die( "Couldn't write to $path: $!\n" );
+    $fh->sync() or die( "Couldn't sync $path: $!\n" );
+}
+
 =item copy( $context, $from, $to )
 
  Copy a file, a link or a directory with all that belongs to it. A file or a link
@@ -314,7 +332,7 @@ sub expand
     my %found;
     for ( @patterns ) {
         ( my $pattern = $context->path( $_ )) =~ s/([\s\\{}\[\]~'"])/\\$1/g;
-        $found{ substr $_, $root } = 1 for grep { isThere( $_ ) } glob $pattern;
+        $found{ substr $_, $root } = 1 for grep { isThere( $_ ) && !/\Q$SUFFIX\E\z/ } glob $pattern;
     }
     sort keys %found;
 }
@@ -389,14 +407,25 @@ sub _write
 {
     my ( $fh, $path, $content ) = @_;
 
+    _put( $fh, $path, $content );
+    $fh->sync() or die( "Couldn't sync $path: $!\n" );
+    close $fh or die( "Couldn't close $path: $!\n" );
+}
+
+=item _put( $fh, $path, $content )
+
+=cut
+
+sub _put
+{
+    my ( $fh, $path, $content ) = @_;
+
     my $done = 0;
     while ( $done < length $content ) {
         my $written = syswrite( $fh, $content, length( $content ) - $done, $done )
             // die( "Couldn't write to $path: $!\n" );
         $done += $written;
     }
-    $fh->sync() or die( "Couldn't sync $path: $!\n" );
-    close $fh or die( "Couldn't close $path: $!\n" );
 }
 
 =item _rename( $from, $to )
