@@ -126,11 +126,11 @@ sub rewrite
     $path = realpath( $path ) // die( "Couldn't read $path: $!\n" );
     my $old = slurp( $path );
     my $content = $change->( $old );
+    my $new = $path . $SUFFIX;
+    remove( $new );
     return !!0 if $content eq $old;
 
     my @stat = stat $path or die( "Couldn't read $path: $!\n" );
-    my $new = $path . $SUFFIX;
-    remove( $new );
     # With its owner, permissions and ACL
     $context->run( [ 'cp', '--archive', '--no-target-directory', '--', $path, $new ] );
     sysopen my $fh, $new, Fcntl::O_WRONLY | Fcntl::O_TRUNC or die( "Couldn't open $new: $!\n" );

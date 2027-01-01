@@ -1,0 +1,102 @@
+#!/usr/bin/perl
+
+# Unit tests for ServerPlane::Migration::Step::User.
+#
+# Run with: test/run.sh unit test/perl/unit/ServerPlane-Migration-Step-User.t
+
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin/../lib";
+use ServerPlane::Migration::Files 'saved';
+use ServerPlane::Migration::Step::User;
+use ServerPlaneTest::Migration qw/ error server slurp spew survives /;
+use Test::More;
+
+my $STEP = 'ServerPlane::Migration::Step::User';
+
+# What usermod and groupmod do to the files
+sub modify
+{
+    my ( $file, $s, $arguments ) = @_;
+    my $path = $s->path( "/etc/$file" );
+    my %field = ( passwd => { -l => 0, -c => 4, -d => 5 }, group => { -n => 0 } );
+    my @arguments = @{ $arguments };
+    my $name = pop @arguments;
+    my $found = 0;
+    my $text = slurp( $path );
+    my %change = @arguments;
+    $text =~ s{^\Q$name\E:.*$}{
+        $found = 1;
+        my @fields = split /:/, $&, -1;
+        $fields[ $field{$file}->{$_} // die "option $_" ] = $change{$_} for keys %change;
+        join ':', @fields
+    }me;
+    return 6 unless $found;
+    spew( $path, $text );
+    spew( $s->path( '/etc/group' ), slurp( $s->path( '/etc/group' )) =~ s/([:,])\Q$name\E(?=,|$)/$1$change{'-l'}/gmr ) if $change{'-l'};
+    0;
+}
+
+sub old
+{
+    my %files = (
+        '/etc/passwd' => "imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:/bin/false\nvu2000:x:1001:1001::/:/bin/false\n",
+        '/etc/group'  => "imscp:x:1000:vu2000,vmail\nmail:x:8:imscp,vu2000\n",
+        '/etc/subuid' => "imscp:100000:65536\n",
+        '/etc/subgid' => "imscp:100000:65536\n",
+        '/var/spool/cron/crontabs/imscp' => "5 5 * * * /bin/true\n",
+        '/etc/dovecot/dovecot.conf'      => "service quota-warning {\n    group = imscp\n}\npostmaster_address = postmaster\@imscp\n",
+        '/etc/postfix/master.cf'         => "imscp-arpl unix - n n - - pipe\n flags=O user=vmail:imscp argv=/var/www/imscp/x\n",
+        @_
+    );
+    my $s = server( %files );
+    for ( grep { defined $files{$_} } keys %files ) {
+        spew( saved( $s, $_ ), $files{$_} );
+        utime 1000, 1000, saved( $s, $_ );
+    }
+    spew( $s->backup( 'accounts/passwd' ), $files{'/etc/passwd'} );
+    $s->{'active'} = { postfix => 1 };
+    $s->{'answers'} = { usermod => sub { modify( 'passwd', @_ ) }, groupmod => sub { modify( 'group', @_ ) } };
+    $s;
+}
+
+subtest 'interruptions' => sub { survives( $STEP, \&old ); };
+
+subtest 'applied' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    is slurp( $s->path( '/etc/passwd' )),
+        "serverplane:x:1000:1000:i-MSCP master user:/var/local/serverplane:/bin/false\nvu2000:x:1001:1001::/:/bin/false\n",
+        'the user has its new name and home, and the same ID';
+    is slurp( $s->path( '/etc/group' )), "serverplane:x:1000:vu2000,vmail\nmail:x:8:serverplane,vu2000\n", 'the groups';
+    is slurp( $s->path( '/etc/subuid' )), "serverplane:100000:65536\n", 'its further IDs';
+    ok -f $s->path( '/var/spool/cron/crontabs/serverplane' ) && !-e $s->path( '/var/spool/cron/crontabs/imscp' ), 'its crontab';
+    is slurp( $s->path( '/etc/dovecot/dovecot.conf' )),
+        "service quota-warning {\n    group = serverplane\n}\npostmaster_address = postmaster\@imscp\n",
+        'Dovecot would start, if the server were restarted now';
+    like slurp( $s->path( '/etc/postfix/master.cf' )), qr/^imscp-arpl .*\n flags=O user=vmail:serverplane argv=\/var\/www\/imscp\/x$/m,
+        'Postfix would run the messenger';
+    ok $s->ran( qr/^postfix reload$/ ), 'it does so now';
+    $STEP->undo( $s );
+    is(( stat $s->path( '/etc/postfix/master.cf' ))[9], 1000, 'the saved file comes back, with its time' );
+};
+
+subtest 'after the installer' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    modify( 'passwd', $s, [ '-c', 'ServerPlane master user', 'serverplane' ] );
+    $STEP->undo( $s );
+    like slurp( $s->path( '/etc/passwd' )), qr{^imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:}m, 'its name, comment and home';
+};
+
+subtest 'another user' => sub {
+    my $s = old( '/etc/passwd' => "panel:x:1000:1000::/var/local/imscp:/bin/false\n", '/etc/group' => "panel:x:1000:\n" );
+    $STEP->apply( $s );
+    is slurp( $s->path( '/etc/passwd' )), "panel:x:1000:1000::/var/local/imscp:/bin/false\n", 'is not renamed';
+
+    $s = old( '/etc/passwd' => "imscp:x:1:1::/:/x\nserverplane:x:2:2::/:/x\n" );
+    like error( sub { $STEP->apply( $s ) } ), qr/^There is a user imscp and a user serverplane/, 'both are there';
+};
+
+done_testing;
