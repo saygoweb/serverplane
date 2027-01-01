@@ -28,8 +28,11 @@ on:
 permissions:
   contents: write
 
+# queue: max, because by default only the newest waiting run is kept: a merge
+# would cancel the waiting run of a pushed tag, which would then get no release.
 concurrency:
   group: tag
+  queue: max
   cancel-in-progress: false
 
 jobs:

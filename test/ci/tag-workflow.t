@@ -148,4 +148,8 @@ check( "pushed tag $_ is not X.Y.Z", run_tag( [ [ $_ ], [] ], at => 0, tag => $_
 
 like $workflow, qr/^    tags:\n      - '\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\n/m, 'triggered by pushed version tags';
 
+my ( $concurrency ) = $workflow =~ /^concurrency:\n((?:  .*\n)+)/m;
+like $concurrency, qr/^  queue: max$/m, 'waiting runs are all kept';
+unlike $concurrency, qr/^  cancel-in-progress: *['"]?true/m, 'a running one is not cancelled';
+
 done_testing();
