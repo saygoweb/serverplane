@@ -190,9 +190,25 @@ Set elsewhere, and easy to miss:
 - Apache `00_imscp.conf`, the panel's nginx files, and the services certificate
   `imscp_services.pem`
 - paths compiled into the C daemon (`daemon_globals.h`)
+- Postfix `/etc/postfix/imscp` and the `imscp-arpl` autoreply transport, with
+  its map entries
+- Apache `/etc/apache2/imscp`, `fcgid_imscp` and the state files in
+  `/var/lib/apache2/conf/enabled_by_admin`
+- Dovecot `imscp.d` and the `imscp_sql` entries; `/etc/vsftpd/imscp`
+- `/etc/netplan/99-imscp-*.yaml`, the `lo.imscp` resolvconf entry,
+  `/etc/apt/keyrings/imscp-*.gpg`, `/etc/tmpfiles.d/imscp_panel.conf`, and the
+  `init.d`, `rc*.d` and `/etc/init` files
+- the protection markers in customers' `.htaccess` files
+- Rainloop's data directory and the `~i-mscp-` suffix of rebuilt packages
 
 The `PORT_IMSCP_DAEMON` row in the `config` table is renamed by a normal
 database update.
+
+The settings `IMSCP_USER`, `IMSCP_GROUP`, `IMSCP_HOMEDIR` and `BACKUP_IMSCP`
+become `SERVERPLANE_*` and `BACKUP_SERVERPLANE`. The old names still work in Perl
+and PHP until 2.0.0. New servers use the database `serverplane`; migrated servers
+keep theirs. `BACKUP_DOMAINS` may hold `0` on servers where `--reconfigure` was
+used before 1.7.0: the migration says so and leaves customer backups off.
 
 ### Command
 
