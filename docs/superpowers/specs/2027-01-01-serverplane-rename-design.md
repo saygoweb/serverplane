@@ -1,0 +1,291 @@
+# Renaming i-MSCP to ServerPlane, with in-place migration — design
+
+Date: 2027-01-01
+Status: approved in conversation; awaiting review of this written spec
+
+## Purpose
+
+This repository is a standalone continuation of i-MSCP, called ServerPlane.
+It still looks, installs and runs as `imscp`. Rename it fully, and let an
+installed `imscp` server move to `serverplane` in place.
+
+Success:
+
+- Nothing a user sees calls the product i-MSCP, except attribution.
+- A fresh install uses only `serverplane` names.
+- An admin converts a supported server with one command. Customer sites, mail,
+  databases, passwords and plugin settings survive.
+- A migration that fails can be rolled back, within the limits stated below.
+- Existing plugins and listeners keep working without changes until the
+  compatibility layer is removed.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Product name | ServerPlane (`serverplane` in paths and identifiers) |
+| Migration style | In place, on the existing server |
+| Source versions | Database revision 287 or later, up to the revision the target release ships (288 today) |
+| Operating systems | Debian 10 to 13; Debian 10 is refused until it has been tested |
+| Old code names and paths | Kept as aliases until the next major release |
+| Database name and SQL user | Unchanged on migrated servers |
+
+Revision 287 covers `saygoweb/imscp` 1.6.0–1.6.2 and the tip of upstream's
+`1.5.3-maintenance`. Revision 288 covers 1.6.3 onwards. Upstream's tip has
+package lists for Debian 9 and 10 but nothing newer, so supporting it depends
+on the Debian 10 check.
+
+## Not in scope
+
+- Moving accounts to a different server.
+- Migrating from Ubuntu, Devuan or Debian 9, or from a revision below 287.
+- Upgrading the operating system. That is a separate step after migration.
+- Renaming customer system users. They use the `vu` prefix.
+- Updating default or error pages already copied into customer sites.
+- Redesigning the panel beyond its logo, favicon and name.
+
+## Names
+
+| Use | Old | New |
+|---|---|---|
+| Product | i-MSCP | ServerPlane |
+| Perl namespace | `iMSCP::` | `ServerPlane::` |
+| PHP namespace | `iMSCP\` | `ServerPlane\` |
+| Perl config hashes | `%::imscpConfig`, `%::imscpOldConfig` | `%::serverplaneConfig`, `%::serverplaneOldConfig` |
+| PHP entry file | `imscp-lib.php` | `serverplane-lib.php` |
+| JavaScript | `jQuery.imscp`, `imscp_i18n` | `jQuery.serverplane`, `serverplane_i18n` |
+| Composer packages | `imscp/*` | `serverplane/*` |
+| Config keys, environment | `IMSCP_*`, `BACKUP_IMSCP` | `SERVERPLANE_*`, `BACKUP_SERVERPLANE` |
+| Main config, key file | `imscp.conf`, `imscp-db-keys` | `serverplane.conf`, `serverplane-db-keys` |
+| Commands | `imscp-*` | `serverplane-*` |
+| Services | `imscp_{daemon,panel,traffic,mountall}` | `serverplane_*` |
+| System user and group | `imscp` | `serverplane` |
+| Database, SQL user (fresh installs) | `imscp`, `imscp_user` | `serverplane`, `serverplane_user` |
+
+Copyright headers, `AUTHORS`, licence files and the existing changelogs keep
+the i-MSCP name. The README says ServerPlane is derived from i-MSCP.
+
+## Stage 1: brand
+
+**Images.** The README forbids reusing i-MSCP's design material without
+consent, so the images are replaced with new artwork, not edited.
+
+- `imscp_logo.png` (212×89), `imscp_logo90.png` (231×90, 3 copies) and
+  `imscp_logo32.png` (86×32 and 82×32, 5 copies) become `serverplane_*`.
+- `favicon.ico` is replaced in all 7 places.
+- `imscp_webhosting.png` is unused and is deleted.
+- References change in `Layout.php`, `simple.css`, `ie78overrides.css`, the
+  two `errordocs.css` files and the skeleton pages.
+- `THEME_ASSETS_VERSION` is bumped so browsers fetch the new files.
+
+The owner supplies the final logo. A plain text placeholder is used until then.
+
+**Text.** Page titles, menus, footers, error pages, email subjects, signatures
+and headers, installer dialogs, daemon messages, skeleton pages, README and
+install docs say ServerPlane. Links to i-mscp.net are replaced or removed.
+
+**Translations.** Source strings are the lookup keys. The `.pot`, all 36 `.po`
+files and the compiled `.mo` files change in the same commit. A test fails if a
+`tr()` string containing the product name has no entry in the `.pot`.
+
+**Update check.** `VersionUpdate.php` queries i-MSCP's GitHub releases. It will
+query `saygoweb/serverplane`, with TLS verification on (it is off today).
+`tag.yml` pushes tags without creating releases, and the check reads
+`releases/latest`, so the workflow must also publish a release for each version.
+
+## Stage 2: code names
+
+Renames names used inside running code: namespaces, config hashes, JavaScript
+objects and Composer packages. Installed paths, config keys, commands and
+services stay `imscp` until stage 3, so servers can still upgrade normally.
+
+The `roundcube` and `rainloop` forks carry the `imscp/*` package names, so they
+are updated as part of this stage, on a new branch or tag. Existing releases
+keep installing from the old one.
+
+Repository tooling moves too: `docker/imscp`, the Vagrant files, test
+libraries and CI variables. `plugin-test.yml` keeps accepting `imscp-ref`
+beside the new `serverplane-ref`, because plugin repositories pass it.
+
+### Compatibility layer
+
+- **PHP:** `BcAutoloader` already maps `iMSCP_*` classes to `iMSCP\*`. It is
+  extended so both old forms resolve to `ServerPlane\*`, including type hints,
+  `instanceof` and parent classes. `imscp-lib.php` becomes a file that loads
+  `serverplane-lib.php`.
+- **Registry keys:** `iMSCP_Application` stays available beside the new key.
+- **Perl:** the `iMSCP::` symbol table becomes an alias of `ServerPlane::`, and
+  a loader hook turns a request for `iMSCP/X.pm` into `ServerPlane/X.pm`. A
+  module must never be loaded twice, or singletons such as the event manager
+  would split in two. `%::imscpConfig` is the same hash as the new one.
+- **Events:** `onBeforeAddImscpUnixUser`, `onBeforeDeleteImscpUnixUser` and
+  `onAfterDeleteImscpUnixUser` get new names. Listeners registered under the
+  old names still fire, once.
+- **JavaScript:** the old objects are references to the new ones.
+
+`ref($object)` and `get_class()` return the new name. Plugins that compare
+class names as strings need an update; the plugin tests look for this.
+
+The Perl alias is the least proven part. Stage 2 starts with a small prototype
+that runs a real plugin through it. If that fails, the fallback is a generated
+`iMSCP/X.pm` stub for each module.
+
+## Stage 3: installed names and migration
+
+### Installed locations
+
+Renamed through `imscp.conf`: `/etc/imscp`, `/var/www/imscp`,
+`/var/log/imscp`, `/var/local/imscp` and `/var/cache/imscp`.
+
+Set elsewhere, and easy to miss:
+
+- `/var/cache/bind/imscp` (`bind.data.dist`)
+- `/usr/local/sbin/imscp_panel`, `/usr/local/etc/imscp_panel`,
+  `/usr/local/lib/imscp_panel`
+- `/var/log/imscp_panel.log`, `/run/imscp`, `/run/imscp_daemon.pid`
+- `/var/lock/imscp*.lock`
+- `/usr/local/sbin/imscp-dpkg-post-invoke.pl`, `/etc/apt/apt.conf.d/90imscp`,
+  `/etc/apt/preferences.d/imscp`
+- `/etc/sysctl.d/imscp.conf`, `/etc/logrotate.d/imscp*`, MySQL `conf.d/imscp.cnf`
+- Apache `00_imscp.conf`, the panel's nginx files, and the services certificate
+  `imscp_services.pem`
+- paths compiled into the C daemon (`daemon_globals.h`)
+
+The `PORT_IMSCP_DAEMON` row in the `config` table is renamed by a normal
+database update.
+
+### Command
+
+`serverplane-migrate` ships in the release archive and runs from there as root.
+
+- `--check` reports every problem found and changes nothing.
+- With no option it checks, asks for confirmation, and migrates.
+- `--resume` continues an interrupted run.
+- `--rollback` returns the server to `imscp`.
+
+It keeps a journal of completed steps, and all its backups, in
+`/var/backups/serverplane-migration`, readable only by root. The journal lives
+outside every directory being moved. Each step can be run twice safely.
+
+### Checks
+
+The migration refuses to start unless:
+
+1. It is running as root on a supported Debian release.
+2. An `imscp` installation is present and `serverplane` is not.
+3. The live `DATABASE_REVISION` is within the supported range.
+4. The last installation finished, and no item is pending or in error.
+5. No other i-MSCP process holds a lock, and no backup is running.
+6. `imscp-db-keys` decrypts the stored database password, and that password
+   connects to the database.
+7. Each directory to be moved can be renamed on its own filesystem, and nothing
+   is mounted at or beneath it.
+8. The target user, group, paths and services do not already exist.
+9. There is room for the backup.
+10. Each installed plugin is on the tested list. An unknown plugin stops the run
+    unless the admin passes `--allow-untested-plugins`.
+
+It also lists local listener files and database values that contain old paths.
+These are warnings, because the symlinks keep them working.
+
+### Steps
+
+1. **Close the panel** and stop cron jobs and all four `imscp_*` services.
+   Customer web, mail, FTP and DNS services keep running until the installer
+   restarts them.
+2. **Back up** the database, `/etc/imscp`, the affected system config, the
+   crontab, the systemd state and the installed package list.
+3. **Rename the system user and group**, and the user's home directory. Numeric
+   IDs stay the same, so file ownership does not change.
+4. **Move directories** by renaming them, and leave a symlink at each old path.
+5. **Convert the configuration**: rename the config and key files, convert the
+   keys, and rewrite paths. Database name and user are carried over. Old file
+   names remain as symlinks.
+6. **Convert entry markers** in the cron, BIND and network files. Three styles
+   exist: `# imscp [...]`, `// imscp [...]` and `# i-MSCP [...]`. Upstream's
+   tip also writes `; sub [...]` in zone files.
+7. **Remove old system files**: services, apt hook, sysctl, logrotate, MySQL,
+   Apache and nginx. Otherwise both versions of each would be active.
+8. **Clear the panel cache**, which holds old class names and the database key.
+9. **Run the ServerPlane installer** without prompts, using the converted
+   configuration. It applies outstanding database updates, rebuilds the daemon
+   and regenerates service configuration.
+10. **Verify**, then open the panel.
+
+Engine code that looks for entry markers accepts both old and new ones until
+the compatibility layer is removed.
+
+### Verification
+
+- All four new services are running and no old one exists.
+- The panel's login page loads, and the stored database password decrypts.
+- Apache, nginx, BIND, Postfix and Dovecot or Courier pass their config tests.
+- No item is in an error state, and account, domain and mailbox counts match
+  those taken before the migration.
+- Each plugin that was enabled is still enabled.
+- No marker is duplicated, and no old cron entry remains.
+
+If a check fails the panel stays closed, and the command names the failure and
+offers `--resume` or `--rollback`.
+
+### Rollback
+
+Rollback replays the journal backwards: it removes the new services and
+symlinks, moves the directories back, restores the user, files and database,
+and starts the old services.
+
+- It is offered only until verification passes. After that, restoring the
+  database would discard customers' changes.
+- It does not undo package changes made by the installer. This matters most for
+  upstream servers, whose panel uses PHP 7.3 where this one uses 7.4. The
+  command compares package lists and reports what differs.
+- Mail is never touched or restored, so none that arrives meanwhile is lost.
+
+The documentation tells admins to take a full server snapshot first.
+
+## Stage 4: plugins and older systems
+
+- Update the seven plugins to the new names: apache-cache, dns-external,
+  graphql, letsencrypt, mcp, php-version and postfix-auth. Repository and
+  plugin names can change separately.
+- Check whether the installer works on Debian 10, including PHP 7.4 packages.
+  If it does, test the migration from upstream's tip and lift the refusal.
+
+## Testing
+
+- **Unit:** config conversion, marker conversion, journal order, each check, and
+  the PHP and Perl aliases, including that no module loads twice.
+- **Migration:** in Docker, install the old version, create sample accounts
+  (sites, mailboxes, DNS, FTP, SQL, a protected area and plugins), migrate, and
+  compare. Runs start from 1.6.0 (287) and the latest 1.6.x (288), on Debian 11,
+  12 and 13.
+- **Failure:** stop the run after each step, then test both `--resume` and
+  `--rollback`. After a rollback the old version must work.
+- **Plugins:** all seven pass their own tests, unmodified, through the
+  compatibility layer.
+- **Fresh install:** no `imscp` path, user or service exists apart from the
+  compatibility links.
+- **Leftovers:** a CI check fails on any new use of the old name outside an
+  allowed list (licences, changelogs, attribution and compatibility code).
+
+Migration runs are slow, so they run on changes to the installer or the
+migration, and before a release, not on every commit.
+
+## Release
+
+Stages 1 and 2 merge to `main` as normal 1.x releases. Stage 3 is released as
+2.0.0. The compatibility layer and symlinks are removed in 3.0.0, and using an
+old name logs a deprecation notice until then.
+
+From 2.0.0, the normal installer refuses to run on an `imscp` server and points
+to `serverplane-migrate`.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Perl aliasing breaks a plugin | Prototype first; generated stubs as fallback |
+| A hardcoded path is missed | Symlinks cover it; the CI check finds it |
+| The key file is lost | Backed up, and decryption is tested before and after |
+| Migration fails on a live server | `--check`, journal, resume, rollback and snapshot advice |
+| Debian 10 packages no longer install | Upstream-tip support is not announced until tested |
