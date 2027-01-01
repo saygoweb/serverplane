@@ -34,11 +34,21 @@ my @links = (
 push @links, map { [ "$_->[0]/imscp-$_->[1]", "$_->[0]/serverplane-$_->[1]" ] } # old name
     [ '/var/www', 'plugins' ], [ '/usr/local/lib', 'docker' ];
 
+# And this one in the directory of the second
+$allowed{'/usr/local/lib/serverplane-docker/install-imscp.sh'} = 1; # old name
+
+# What is not on every server: the installer's cache directory, and the
+# certificate of the mail and FTP services, which the CI image has without SSL
+my %optional = ( '/var/cache/imscp' => 1 ); # old name
+open my $conf, '<', '/etc/serverplane/serverplane.conf' or die "serverplane.conf: $!";
+$optional{'/etc/serverplane/imscp_services.pem'} = 1 # old name
+    if grep /^SERVICES_SSL_ENABLED\s*=\s*no\s*$/, <$conf>;
+close $conf;
+
 for ( @links ) {
     my ( $old, $new ) = @{ $_ };
     $allowed{$old} = 1;
-    # The installer's cache directory is not on every server
-    next if $old eq '/var/cache/imscp' && !-e $new && !-l $old; # old name
+    next if $optional{$old} && !-e $new && !-l $old;
     my ( $is, $want ) = ( realpath( $old ), realpath( $new ));
     push @wrong, "$old is missing" and next unless -l $old;
     push @wrong, "$old does not lead to $new" unless -e $new && ( $is // '' ) eq ( $want // '' );
@@ -50,6 +60,19 @@ for ( @services ) {
     $allowed{"/etc/systemd/system/$old.service"} = 1;
     my ( $id ) = `systemctl show --property=Id $old.service` =~ /^Id=(.*)$/m;
     push @wrong, "the service $old is not $new" unless ( $id // '' ) eq "$new.service";
+}
+
+# The external webmail packages, where they are installed, have files of their
+# own by the old name: path => package. RainLoop's directory is not searched.
+my %package = (
+    '/etc/cron.d/imscp_roundcube'             => 'roundcube', # old name
+    '/etc/logrotate.d/imscp_roundcube'        => 'roundcube', # old name
+    '/etc/nginx/imscp_roundcube.conf'         => 'roundcube', # old name
+    '/etc/nginx/imscp_rainloop.conf'          => 'rainloop', # old name
+    "$www/gui/data/persistent/rainloop/imscp" => 'rainloop' # old name
+);
+for ( keys %package ) {
+    $allowed{$_} = 1 if -d "$www/gui/vendor/imscp/$package{$_}"; # old name
 }
 
 # 2. What else has an old name
@@ -84,7 +107,7 @@ my %stubs;
 find( {
     no_chdir => 1,
     wanted   => sub {
-        if ( $_ eq "$www/gui/vendor" ) {
+        if ( $_ eq "$www/gui/vendor" || $_ eq "$www/gui/data/persistent/.composer/cache" ) {
             # Composer's, with the packages imscp/roundcube and imscp/rainloop # old name
             $File::Find::prune = 1;
         } elsif ( $_ =~ $stub ) {
@@ -92,6 +115,7 @@ find( {
             $File::Find::prune = 1 if -d;
         } else {
             check( $_ );
+            $File::Find::prune = 1 if $allowed{$_} && -d; # RainLoop's
         }
     }
 }, $www );
@@ -101,14 +125,14 @@ $seen > 1000 or die "only $seen files found\n";
 for ( [ 'passwd', 'user' ], [ 'group', 'group' ] ) {
     my ( $database, $what ) = @{ $_ };
     my @entries = `getent $database` or die "getent $database failed\n";
-    /^([^:]*)/ && $1 =~ $name && push @wrong, "the $what $1 has an old name" for @entries;
+    push @wrong, "the $what $_ has an old name" for grep { $_ =~ $name } map { /^([^:]+)/ } @entries;
 }
 
 my %service = map { ( "$_->[0].service" => 1 ) } @services;
 my %units;
 for my $list ( 'list-unit-files', 'list-units --all' ) {
     my @units = `systemctl $list --no-legend --plain` or die "systemctl $list failed\n";
-    /^(\S+)/ && $1 =~ $name && !$service{$1} && $units{$1}++ for @units;
+    $units{$_}++ for grep { $_ =~ $name && !$service{$_} } map { /^(\S+)/ } @units;
 }
 push @wrong, "the unit $_ has an old name" for sort keys %units;
 
