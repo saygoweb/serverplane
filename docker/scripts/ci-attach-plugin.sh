@@ -16,15 +16,17 @@
 #   ci-attach-plugin.sh <checkout> [--no-install]
 #
 # <checkout> is the directory name under /var/www/imscp-plugins. The plugin's
-# name comes from its makefile.json, as docker/imscp works it out.
+# name comes from its makefile.json, as docker/serverplane works it out.
 
 set -eu
 
-PLUGIN_MOUNT_ROOT="${IMSCP_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
+. "$(dirname "$0")/env-names.sh"
+
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
 HERE="$(dirname "$0")"
 # How long the backend gets to settle a plugin's to* status.
-TIMEOUT="${IMSCP_PLUGIN_TIMEOUT:-300}"
+TIMEOUT="${SERVERPLANE_PLUGIN_TIMEOUT:-300}"
 
 log() { printf '\033[36m==>\033[0m ci-attach-plugin: %s\n' "$*"; }
 die() { printf 'ci-attach-plugin: %s\n' "$*" >&2; exit 1; }

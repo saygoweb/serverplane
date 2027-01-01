@@ -11,7 +11,7 @@
 #   <test command>   run with sh -c, as root, from the plugin's directory
 #
 # Options:
-#   --image <ref>    the CI image (default: $IMSCP_CI_IMAGE, else
+#   --image <ref>    the CI image (default: $SERVERPLANE_CI_IMAGE, else
 #                    ghcr.io/saygoweb/serverplane-ci:trixie)
 #   --setup <cmd>    run before the plugin is installed, from its directory
 #                    (e.g. installing Composer dependencies)
@@ -26,7 +26,7 @@
 
 set -euo pipefail
 
-IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}"
+IMAGE="${SERVERPLANE_CI_IMAGE:-${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}}" # IMSCP_: old name
 SETUP=''
 INSTALL=yes
 KEEP=no

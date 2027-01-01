@@ -30,10 +30,12 @@
 # why this script does both.
 set -eu
 
-GIT_ROOT="${IMSCP_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${IMSCP_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
+. "$(dirname "$0")/env-names.sh"
+
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
-STATE_FILE="${IMSCP_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
+STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
 
 log() { printf '\033[36m==>\033[0m plugins-detach: %s\n' "$*"; }
 

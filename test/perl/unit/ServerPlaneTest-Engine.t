@@ -72,7 +72,7 @@ sub fake_engine
     print {$fh} "$code\n";
     close $fh;
 }
-local $ENV{'IMSCP_ENGINE_DIR'} = $engineDir;
+local $ENV{'SERVERPLANE_ENGINE_DIR'} = $engineDir;
 
 fake_engine( 'print "all done\n"; exit 0;' );
 is_deeply( outcome( \&run_engine ), [ 1, '' ], 'run_engine passes when the request manager exits 0' );

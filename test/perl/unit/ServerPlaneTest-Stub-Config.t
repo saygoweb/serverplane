@@ -14,8 +14,8 @@ is( config_path( 'cron' ), repo_root() . '/configs/debian/default/cron', 'and fa
 ok( !eval { config_path( 'no/such/file' ); 1 }, 'and dies for a file that is shipped nowhere' );
 
 {
-    local $ENV{'IMSCP_TEST_SUITE'} = 'bookworm';
-    is( config_path( 'imscp.conf' ), repo_root() . '/configs/debian/bookworm/imscp.conf', 'IMSCP_TEST_SUITE picks another suite' );
+    local $ENV{'SERVERPLANE_TEST_SUITE'} = 'bookworm';
+    is( config_path( 'imscp.conf' ), repo_root() . '/configs/debian/bookworm/imscp.conf', 'SERVERPLANE_TEST_SUITE picks another suite' );
 }
 
 %main::serverplaneConfig = ( BEFORE => 1 );

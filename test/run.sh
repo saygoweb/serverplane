@@ -11,9 +11,9 @@
 # there. See test/perl/README.md.
 #
 # Environment:
-#   IMSCP_ENGINE_DIR  the installed engine, default /var/www/imscp/engine
-#   COVER_DIR         where --cover writes, default ./cover_db
-#   PROVE_ARGS        extra prove options, e.g. "--formatter TAP::Formatter::JUnit"
+#   SERVERPLANE_ENGINE_DIR  the installed engine, default /var/www/imscp/engine
+#   COVER_DIR               where --cover writes, default ./cover_db
+#   PROVE_ARGS              extra prove options, e.g. "--formatter TAP::Formatter::JUnit"
 #
 # Exits 0 when every test passes, 1 when any fails, 2 when it refuses to run.
 
@@ -74,7 +74,7 @@ integration() {
     fi
     [ "$(id -u)" -eq 0 ] || { echo "$SELF: the integration tests must run as root" >&2; return 2; }
 
-    engine="${IMSCP_ENGINE_DIR:-/var/www/imscp/engine}"
+    engine="${SERVERPLANE_ENGINE_DIR:-${IMSCP_ENGINE_DIR:-/var/www/imscp/engine}}" # IMSCP_: old name
     [ $# -gt 0 ] || set -- test/perl/integration
     # One at a time: each engine run processes every pending row on the server.
     # shellcheck disable=SC2086

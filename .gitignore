@@ -17,7 +17,7 @@ gui/library/
 
 # Generated inside the checkout when it is run in place — see docker/README.md.
 # Composer's own binary, the tool links the installer makes, and the plugin
-# checkouts docker/imscp links in.
+# checkouts docker/serverplane links in.
 gui/bin/composer.phar
 gui/public/tools/*
 !gui/public/tools/index.php

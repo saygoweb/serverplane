@@ -8,12 +8,12 @@
 # writable cgroup tree.
 #
 # State (the installed system, the databases, the mail spool) lives in the
-# container's own writable layer, so `docker/imscp stop` stops the container but
-# `docker/imscp destroy` throws the whole installation away.
+# container's own writable layer, so `docker/serverplane stop` stops the container but
+# `docker/serverplane destroy` throws the whole installation away.
 #
 # Everything conflict-prone (project name, published ports, hostname) is
 # overridable from docker/.env so that several checkouts can each run their own
-# server. Drive it with docker/imscp, not raw docker compose; see docker/README.md.
+# server. Drive it with docker/serverplane, not raw docker compose; see docker/README.md.
 
 name: ${COMPOSE_PROJECT_NAME:-imscp-dev}
 
@@ -30,8 +30,8 @@ services:
     # i-MSCP requires a fully qualified host name, and refuses to install
     # without one. Docker writes "<ip> <hostname>.<domainname> <hostname>" into
     # /etc/hosts when both are set, which is what `hostname --fqdn` reads.
-    hostname: ${IMSCP_HOSTNAME_SHORT:-imscp}
-    domainname: ${IMSCP_DOMAIN:-docker.local}
+    hostname: ${SERVERPLANE_HOSTNAME_SHORT:-imscp}
+    domainname: ${SERVERPLANE_DOMAIN:-docker.local}
 
     # systemd as PID 1. On a cgroup v2 host Docker already gives a privileged
     # container its own writable cgroup namespace, so no /sys/fs/cgroup bind
@@ -46,13 +46,13 @@ services:
     # Nothing i-MSCP-specific is set here on purpose. The values docker/preseed.pl
     # reads are install-time choices that live in docker/.env, and a container's
     # environment is fixed when it is created — so baking them in would mean an
-    # edited docker/.env was silently ignored by the next `docker/imscp install`
+    # edited docker/.env was silently ignored by the next `docker/serverplane install`
     # unless the container were recreated, which destroys the server. The driver
     # passes them with `docker compose exec -e` instead, fresh on every run.
 
     volumes:
       # This checkout, as the single source of truth for gui/ and engine/.
-      # After the installer has run, docker/imscp link points the installed tree
+      # After the installer has run, docker/serverplane link points the installed tree
       # at it; see scripts/link-dev-tree.sh for exactly which paths.
       - ${PROJECT_ROOT:-..}:/var/www/imscp-git
       # The directory that holds the plugin checkouts — by default the one this
@@ -66,9 +66,9 @@ services:
       # an hour, because a plugin was added to a list. And a bind mount inside
       # /var/www/imscp could not be removed by setupInstallFiles(), which wipes
       # gui/ wholesale at the start of every install. With the mount fixed and
-      # outside the installed tree, adding a plugin is `docker/imscp link`:
+      # outside the installed tree, adding a plugin is `docker/serverplane link`:
       # which of these checkouts are actually plugins is decided there, by
-      # IMSCP_PLUGINS, and costs nothing but a symlink.
+      # SERVERPLANE_PLUGINS, and costs nothing but a symlink.
       - ${PLUGINS_SRC_ROOT:-../..}:/var/www/imscp-plugins
 
     ports:
@@ -97,7 +97,7 @@ services:
 
     healthcheck:
       # "Healthy" means systemd finished booting, not that i-MSCP is installed —
-      # the install is a separate, much longer step driven by docker/imscp.
+      # the install is a separate, much longer step driven by docker/serverplane.
       test: [CMD-SHELL, 'systemctl is-system-running | grep -qE "running|degraded"']
       interval: 5s
       timeout: 5s

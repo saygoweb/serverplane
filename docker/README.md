@@ -9,13 +9,13 @@ It is installed the way a server is: unattended from a preseed file, with the
 distribution's own packages.
 
 ```shell
-docker/imscp init          # pick host ports that are free on this machine
-docker/imscp up --build    # build, boot, install ServerPlane  (20-40 min first time)
-docker/imscp info          # where it is and how to log in
+docker/serverplane init          # pick host ports that are free on this machine
+docker/serverplane up --build    # build, boot, install ServerPlane  (20-40 min first time)
+docker/serverplane info          # where it is and how to log in
 ```
 
 Then open the control panel at the URL `info` prints and log in with the
-credentials it prints. Run `docker/imscp help` for everything else.
+credentials it prints. Run `docker/serverplane help` for everything else.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ expose.
 
 This checkout is bind-mounted at `/var/www/imscp-git`, and the installer is run
 straight out of it — so what gets installed is exactly what you have committed
-and uncommitted. Afterwards `docker/imscp link` (which `up` runs for you)
+and uncommitted. Afterwards `docker/serverplane link` (which `up` runs for you)
 replaces the installed code with symlinks back to it:
 
 ```
@@ -81,7 +81,7 @@ The panel's PHP-FPM pool pins `open_basedir` to the installed tree, and PHP
 tests resolved paths, so `link` adds `/var/www/imscp-git/` and
 `/var/www/imscp-plugins/` to it in `/usr/local/etc/imscp_panel/php-fpm.conf` and
 restarts `imscp_panel`. If you reconfigure the frontend by hand and the panel
-starts throwing `open_basedir restriction in effect`, run `docker/imscp link`
+starts throwing `open_basedir restriction in effect`, run `docker/serverplane link`
 again.
 
 ### Ownership
@@ -93,7 +93,7 @@ symlink and stops there.
 One thing does write into the checkout as root, by design: the installer builds
 the daemon in place (`make clean imscp_daemon` in `daemon/`), so `daemon/*.o`
 and `daemon/imscp_daemon` come back owned by root. They are gitignored, but a
-`make clean` run from the host will fail on them. `docker/imscp perms` hands the
+`make clean` run from the host will fail on them. `docker/serverplane perms` hands the
 whole checkout back to you, and is the answer whenever anything else gets
 through too.
 
@@ -105,14 +105,14 @@ default the one this repository sits in — is mounted whole at
 separate question, answered in `docker/.env`:
 
 ```shell
-IMSCP_PLUGINS="imscp-php-version imscp-letsencrypt"
+SERVERPLANE_PLUGINS="imscp-php-version imscp-letsencrypt"
 ```
 
 Each named checkout is linked into `gui/plugins/<Name>`, where `<Name>` is the
 name the plugin gives itself in its `makefile.json` — so `../imscp-php-version`
 arrives as `/var/www/imscp/gui/plugins/SGW_PhpVersion`, which is what the panel
-expects. `docker/imscp plugins` shows what will be linked, and
-`docker/imscp link` applies a change to the list.
+expects. `docker/serverplane plugins` shows what will be linked, and
+`docker/serverplane link` applies a change to the list.
 
 Those links land in `gui/plugins/` inside your checkout, since `gui/` *is* the
 checkout; `.gitignore` covers them. The plugin sources stay outside it, under
@@ -125,7 +125,7 @@ recreate the container — which here means discarding the installed server and
 spending another half hour reinstalling it, because a plugin was added to a
 list. With the mount fixed, adding a plugin costs a symlink.
 
-Set `IMSCP_PLUGINS_ROOT` if your plugin checkouts live somewhere other than
+Set `SERVERPLANE_PLUGINS_ROOT` if your plugin checkouts live somewhere other than
 beside this one; it is what gets mounted, so keep it as narrow as you can.
 
 Installing and activating a plugin is still done in the panel, under
@@ -139,7 +139,7 @@ already installed: `ghcr.io/saygoweb/serverplane-ci:trixie`, which is what
 plugins get by default.
 
 - `docker/ci/build-image.sh <tag>` boots the development image, installs ServerPlane
-  into it with `IMSCP_LINK=no` — so the installation is self-contained rather
+  into it with `SERVERPLANE_LINK=no` — so the installation is self-contained rather
   than linked to a checkout that a commit could not capture — stops it cleanly
   and `docker commit`s it. `.github/workflows/ci-image.yml` runs it on every
   change to `main` that could change the installation, weekly, and for pull
@@ -178,33 +178,39 @@ Add `--keep` to leave the container running for a look inside.
 
 | | |
 |---|---|
-| `docker/imscp up` | boot, and install ServerPlane if it isn't yet |
-| `docker/imscp up --recreate` | start over from a clean container (discards the installation) |
-| `docker/imscp stop` / `start` | stop and start, keeping the installation |
-| `docker/imscp destroy` | throw the whole server away |
-| `docker/imscp shell` | root shell, in `/var/www/imscp-git` |
-| `docker/imscp logs panel` | follow the panel log |
-| `docker/imscp logs install` | follow `imscp-autoinstall.log` |
-| `docker/imscp journal -u imscp_daemon` | journalctl inside the container |
-| `docker/imscp services` | what is running |
-| `docker/imscp mysql` | mysql client as root |
-| `docker/imscp reconfigure` | `imscp-reconfigure`, unlinking and relinking around it |
+| `docker/serverplane up` | boot, and install ServerPlane if it isn't yet |
+| `docker/serverplane up --recreate` | start over from a clean container (discards the installation) |
+| `docker/serverplane stop` / `start` | stop and start, keeping the installation |
+| `docker/serverplane destroy` | throw the whole server away |
+| `docker/serverplane shell` | root shell, in `/var/www/imscp-git` |
+| `docker/serverplane logs panel` | follow the panel log |
+| `docker/serverplane logs install` | follow `imscp-autoinstall.log` |
+| `docker/serverplane journal -u imscp_daemon` | journalctl inside the container |
+| `docker/serverplane services` | what is running |
+| `docker/serverplane mysql` | mysql client as root |
+| `docker/serverplane reconfigure` | `imscp-reconfigure`, unlinking and relinking around it |
 
 Editing `gui/` on the host takes effect on the next request. Editing `engine/`
-takes effect on the next backend run; `docker/imscp exec systemctl restart
+takes effect on the next backend run; `docker/serverplane exec systemctl restart
 imscp_daemon` if you want it sooner.
 
 After changing anything the installer generates — a template under `configs/`,
 an `install.xml`, the package lists — you need a real install rather than a
-reload: `docker/imscp install`.
+reload: `docker/serverplane install`.
 
 ## Settings
 
-`docker/imscp init` writes `docker/.env` with host ports that are free on your
+`docker/serverplane init` writes `docker/.env` with host ports that are free on your
 machine. Everything else that can go in that file is listed, commented, in
 `.env.example`: the Debian release (`DEBIAN_SUITE`, `trixie` (the default) or `bookworm`), the
 server's host name, the panel credentials, the plugin list, and the install-time
 choices passed through to `preseed.pl`.
+
+The variables were named `IMSCP_*`, and the command `docker/imscp`, before the
+rename to ServerPlane. Both still work until ServerPlane 2.0.0, and a new name
+wins over its old one. Use `docker/serverplane` with an existing `docker/.env`:
+it translates the old names, but a bare `docker compose` does not, and would
+fall back to the default host name.
 
 `preseed.pl` here is tracked and needs no editing:
 it reads its values from the environment. It differs from a production preseed
@@ -250,25 +256,25 @@ The control panel is the default vhost and answers to any name.
 ## Troubleshooting
 
 **The install fails at "Your distribution is not up to date".** The installer
-refuses to run when `apt-get dist-upgrade` still has work to do. `install-imscp.sh`
+refuses to run when `apt-get dist-upgrade` still has work to do. `install-serverplane.sh`
 upgrades first, so this means the upgrade itself failed — look above it in the
 output.
 
 **systemd never finishes booting.** Check `stat -fc %T /sys/fs/cgroup` says
-`cgroup2fs`, then `docker/imscp logs boot`.
+`cgroup2fs`, then `docker/serverplane logs boot`.
 
 **The panel returns `open_basedir restriction in effect`.** Run
-`docker/imscp link`; see the open_basedir note above.
+`docker/serverplane link`; see the open_basedir note above.
 
-**A port is already in use.** `docker/imscp init --force` re-probes and rewrites
+**A port is already in use.** `docker/serverplane init --force` re-probes and rewrites
 the port block in `docker/.env`, keeping anything else you put there.
 
 **A settings change did not take effect.** Ports, host name and the Debian
 release are baked into the container, and `up` deliberately will not recreate an
-installed one — that would throw the server away. `docker/imscp up --recreate`
+installed one — that would throw the server away. `docker/serverplane up --recreate`
 does it, and reinstalls from scratch. The plugin list is the exception: it is
-applied by `docker/imscp link` and needs no recreation.
+applied by `docker/serverplane link` and needs no recreation.
 
 **Several checkouts at once.** Each gets its own container, named after its
-directory, as long as each has run `docker/imscp init` so their host ports do
+directory, as long as each has run `docker/serverplane init` so their host ports do
 not collide.

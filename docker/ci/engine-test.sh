@@ -5,10 +5,10 @@
 #   docker/ci/engine-test.sh [options] [-- <test/run.sh arguments>]
 #
 # Options:
-#   --image <ref>   the CI image (default: $IMSCP_CI_IMAGE, else
+#   --image <ref>   the CI image (default: $SERVERPLANE_CI_IMAGE, else
 #                   ghcr.io/saygoweb/serverplane-ci:trixie)
 #   --link          replace the image's installed engine/ with this checkout's,
-#                   as docker/imscp link does: a quick loop for engine-only
+#                   as docker/serverplane link does: a quick loop for engine-only
 #                   changes, without building an image. Configuration and
 #                   templates stay as the image installed them.
 #   --keep          leave the container running afterwards, for a look inside
@@ -23,7 +23,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}"
+IMAGE="${SERVERPLANE_CI_IMAGE:-${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}}" # IMSCP_: old name
 LINK=no
 KEEP=no
 

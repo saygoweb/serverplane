@@ -1,7 +1,7 @@
 package ServerPlaneTest::Stub::Config;
 
 # The configuration files i-MSCP ships, for the Debian release production runs
-# (trixie; IMSCP_TEST_SUITE picks another), falling back to configs/debian/default.
+# (trixie; SERVERPLANE_TEST_SUITE picks another), falling back to configs/debian/default.
 #
 #   my $config = stub_config( DEBUG => 1 );           # %main::serverplaneConfig
 #   my $bind   = server_config( 'bind', BIND_MODE => 'master' );
@@ -26,7 +26,7 @@ sub config_path
 {
     my ( $relative ) = @_;
 
-    my $suite = $ENV{'IMSCP_TEST_SUITE'} || 'trixie';
+    my $suite = $ENV{'SERVERPLANE_TEST_SUITE'} || $ENV{'IMSCP_TEST_SUITE'} || 'trixie'; # IMSCP_: old name
     for my $dir ( "configs/debian/$suite", 'configs/debian/default' ) {
         my $path = "$ROOT/$dir/$relative";
         return $path if -e $path;

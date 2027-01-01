@@ -27,7 +27,7 @@ permissions:
   packages: read
 
 env:
-  IMSCP_CI_IMAGE: ghcr.io/saygoweb/serverplane-ci:trixie
+  SERVERPLANE_CI_IMAGE: ghcr.io/saygoweb/serverplane-ci:trixie
 
 jobs:
   unit:
@@ -44,7 +44,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the CI image
-        run: docker pull "$IMSCP_CI_IMAGE"
+        run: docker pull "$SERVERPLANE_CI_IMAGE"
 
       # As nobody: unit tests must not need root, and root would hide the
       # permission checks some of them make.
@@ -54,7 +54,7 @@ jobs:
           chmod 777 "$RUNNER_TEMP/cover"
           docker run --rm --user 65534:65534 -e HOME=/tmp -e COVER_DIR=/cover \
               --entrypoint sh -v "$PWD:/src:ro" -v "$RUNNER_TEMP/cover:/cover" -w /src \
-              "$IMSCP_CI_IMAGE" test/run.sh unit --cover
+              "$SERVERPLANE_CI_IMAGE" test/run.sh unit --cover
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -129,7 +129,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the CI image
-        run: docker pull "$IMSCP_CI_IMAGE"
+        run: docker pull "$SERVERPLANE_CI_IMAGE"
 
       - name: Integration tests
-        run: docker/ci/engine-test.sh --image "$IMSCP_CI_IMAGE" --link
+        run: docker/ci/engine-test.sh --image "$SERVERPLANE_CI_IMAGE" --link

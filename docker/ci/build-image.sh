@@ -9,12 +9,12 @@
 # The development image (docker/Dockerfile) cannot be that on its own: the
 # installer has to run inside a booted container, with systemd and the
 # services up, so nothing can be installed at build time. What this does
-# instead is what `docker/imscp up` does — boot the image, run the installer in
+# instead is what `docker/serverplane up` does — boot the image, run the installer in
 # it — and then `docker commit`s the result.
 #
 # Two differences from the development stack make the result committable:
 #
-#   * IMSCP_LINK=no. The development stack replaces /var/www/imscp/{gui,engine}
+#   * SERVERPLANE_LINK=no. The development stack replaces /var/www/imscp/{gui,engine}
 #     with links into the bind-mounted checkout; a commit does not capture bind
 #     mounts, so those links would point at nothing. Left unlinked, the
 #     installation is self-contained in the container's own layer.
@@ -55,7 +55,7 @@ docker run -d --name "$CONTAINER" \
     -v "$PROJECT_ROOT:/var/www/imscp-git" \
     "$BASE_IMAGE" >/dev/null
 
-# The preseed values docker/imscp would pass, at their defaults. The public IP
+# The preseed values docker/serverplane would pass, at their defaults. The public IP
 # is left blank for the installer to look up: 0.0.0.0 is fine as
 # BASE_SERVER_IP, but as the public IP it is refused under --noprompt ("Invalid
 # configuration"); see docker/preseed.pl. No phpMyAdmin: nothing in CI uses it,
@@ -63,17 +63,17 @@ docker run -d --name "$CONTAINER" \
 # Composer fails the whole install trying to fetch it.
 log "installing i-MSCP (20-40 minutes)"
 docker exec \
-    -e IMSCP_LINK=no \
-    -e IMSCP_HOSTNAME=imscp.docker.local \
-    -e IMSCP_ADMIN_LOGIN=admin \
-    -e IMSCP_ADMIN_PASSWORD=imscp1234 \
-    -e IMSCP_ADMIN_EMAIL=admin@example.com \
-    -e IMSCP_DATABASE_PASSWORD=imscp1234 \
-    -e IMSCP_PANEL_HTTP_PORT=8880 \
-    -e IMSCP_PANEL_HTTPS_PORT=8443 \
-    -e IMSCP_FTPD_PASSIVE_PORTS=32768-32777 \
-    -e IMSCP_SQL_ADMIN_TOOL_PACKAGES=No \
-    "$CONTAINER" sh /usr/local/lib/imscp-docker/install-imscp.sh
+    -e SERVERPLANE_LINK=no \
+    -e SERVERPLANE_HOSTNAME=imscp.docker.local \
+    -e SERVERPLANE_ADMIN_LOGIN=admin \
+    -e SERVERPLANE_ADMIN_PASSWORD=imscp1234 \
+    -e SERVERPLANE_ADMIN_EMAIL=admin@example.com \
+    -e SERVERPLANE_DATABASE_PASSWORD=imscp1234 \
+    -e SERVERPLANE_PANEL_HTTP_PORT=8880 \
+    -e SERVERPLANE_PANEL_HTTPS_PORT=8443 \
+    -e SERVERPLANE_FTPD_PASSIVE_PORTS=32768-32777 \
+    -e SERVERPLANE_SQL_ADMIN_TOOL_PACKAGES=No \
+    "$CONTAINER" sh /usr/local/lib/imscp-docker/install-serverplane.sh
 
 # Nothing may be left pointing into the checkout, which will not be there.
 if docker exec "$CONTAINER" sh -c \
