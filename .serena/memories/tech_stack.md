@@ -2,7 +2,7 @@
 
 - **Perl 5** — `engine/`, `autoinstaller/`, `imscp-autoinstall`. Vendored modules in
   `engine/PerlVendor/`; everything else is installed as distro packages by the installer, never cpan.
-- **PHP** — the control panel. `gui/composer.json` pins `php >=7.3 <7.4`. The panel's own PHP version
+- **PHP** — the control panel. `gui/composer.json` pins `php >=7.4 <8.0`. The panel's own PHP version
   is independent of the PHP versions offered to customers (the package file installs 5.6 through 8.5).
 - **C** — `daemon/`, plain `make`, no autotools.
 - **Composer 2** for the panel. `serverplane/composer-installers` drops bundled tools (phpmyadmin, roundcube,
