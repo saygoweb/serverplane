@@ -31,7 +31,7 @@ options {
         allow-recursion { localhost; };
         allow-query-cache { localhost; };
         allow-transfer { none; };
-        version "i-MSCP DNS Server";
+        version "ServerPlane DNS Server";
 
         // As per RFC 7208, SPF DNS record are deprecated
         // check-spf ignore;

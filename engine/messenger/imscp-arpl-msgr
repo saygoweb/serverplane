@@ -137,7 +137,7 @@ eval {
         To                    => $to,
         Subject               => encode( 'UTF-8', decode( 'UTF-8', $subject )),
         'X-Autoresponse-From' => $from,
-        'X-Mailer'            => "i-MSCP Auto-Reply Mailer"
+        'X-Mailer'            => "ServerPlane Auto-Reply Mailer"
     );
 
     # Attach auto-reply message

@@ -154,7 +154,7 @@ newDebug( 'imscp-vrl-traff.log' );
 
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
-Script that collects i-MSCP customers' traffic data (http, ftp, imap/pop3, smtp).
+Script that collects ServerPlane customers' traffic data (http, ftp, imap/pop3, smtp).
 
 OPTIONS:
  -d,    --debug         Enable debug mode.

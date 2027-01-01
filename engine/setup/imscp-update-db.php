@@ -35,7 +35,7 @@ try {
     $dbUpdater = DatabaseUpdate::getInstance();
 
     if ($dbUpdater->getLastAppliedUpdate() > $dbUpdater->getLastUpdate()) {
-        throw new UpdateException("i-MSCP downgrade isn't supported.");
+        throw new UpdateException("ServerPlane downgrade isn't supported.");
     }
 
     if (!$dbUpdater->applyUpdates()) {

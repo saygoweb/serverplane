@@ -353,7 +353,7 @@ newDebug( 'imscp-backup-all.log' );
 
 iMSCP::Getopt->parseNoDefault( sprintf( "Usage: perl %s [OPTION]...", basename( $0 )) . qq {
 
-Script that backup i-MSCP customer's data.
+Script that backup ServerPlane customer's data.
 
 OPTIONS:
  -v,    --verbose       Enable verbose mode.},

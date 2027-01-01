@@ -60,7 +60,7 @@ sub errmsg
     defined $message or die( "$message parameter is not defined" );
 
     my $functionName = ( caller( 1 ) )[3] || 'main';
-    $self->_sendMail( 'i-MSCP - An error has been raised', <<"EOF", 'error' );
+    $self->_sendMail( 'ServerPlane - An error has been raised', <<"EOF", 'error' );
 An error has been raised while executing function $functionName in $0:
 
 $message
@@ -84,7 +84,7 @@ sub warnMsg
     defined $message or die( "$message parameter is not defined" );
 
     my $functionName = ( caller( 1 ) )[3] || 'main';
-    $self->_sendMail( 'i-MSCP - A warning has been raised', <<"EOF", 'warning' );
+    $self->_sendMail( 'ServerPlane - A warning has been raised', <<"EOF", 'warning' );
 A warning has been raised while executing function $functionName in $0:
 
 $message
@@ -116,7 +116,7 @@ sub _sendMail
     my $sendmail = iMSCP::ProgramFinder::find( 'sendmail' ) or die( "Couldn't find sendmail executable" );
     my $host = $::imscpConfig{'BASE_SERVER_VHOST'};
     my $out = MIME::Entity->new()->build(
-        From       => "i-MSCP ($host) <noreply\@$host>",
+        From       => "ServerPlane ($host) <noreply\@$host>",
         To         => $::imscpConfig{'DEFAULT_ADMIN_ADDRESS'},
         Subject    => $subject,
         Type       => 'text/plain; charset=utf-8',
@@ -124,7 +124,7 @@ sub _sendMail
         Data       => encode( 'UTF-8', wrap( '', '', <<"EOF" )),
 Dear administrator,
 
-This is an automatic email sent by i-MSCP:
+This is an automatic email sent by ServerPlane:
  
 Server name: $::imscpConfig{'SERVER_HOSTNAME'}
 Server IP: $::imscpConfig{'BASE_SERVER_PUBLIC_IP'}
@@ -139,9 +139,9 @@ $message
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer
+ServerPlane Mailer
 EOF
-        'X-Mailer' => 'i-MSCP Mailer (backend)'
+        'X-Mailer' => 'ServerPlane Mailer (backend)'
     );
 
     my $fh;

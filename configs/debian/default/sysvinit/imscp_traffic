@@ -7,13 +7,13 @@
 # Should-Stop:
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: i-MSCP traffic logger
+# Short-Description: ServerPlane traffic logger
 ### END INIT INFO
 
 # Note: do not modify any of these vars here, use /etc/default/$NAME instead
 
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-DESC="i-MSCP traffic logger"
+DESC="ServerPlane traffic logger"
 NAME=imscp_traffic
 LFILE=/var/run/$NAME
 TOOLSDIR="/var/www/imscp/engine/tools"

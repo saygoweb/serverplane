@@ -193,7 +193,7 @@ sub install
 
     if ( iMSCP::Getopt->noprompt ) {
         if ( iMSCP::Getopt->verbose ) {
-            print output( 'i-MSCP has been successfully installed/updated.', 'ok' );
+            print output( 'ServerPlane has been successfully installed/updated.', 'ok' );
         }
     } else {
         my $dialog = iMSCP::Dialog->getInstance();
@@ -209,7 +209,7 @@ sub install
         $dialog->note( <<"EOF" );
 \\Z1\\ZbCongratulations\\Zn
 
-i-MSCP has been successfully installed/updated.
+ServerPlane has been successfully installed/updated.
 
 You can login at $::questions{'BASE_SERVER_VHOST_PREFIX'}@{ [
     idn_to_unicode( $::questions{'BASE_SERVER_VHOST'}, 'utf-8' )
@@ -218,7 +218,7 @@ You can login at $::questions{'BASE_SERVER_VHOST_PREFIX'}@{ [
     : $::questions{'BASE_SERVER_VHOST_HTTPS_PORT'}
 ] } with the master administrator account credentials.
 
-Thank you for choosing i-MSCP.
+Thank you for choosing ServerPlane.
 EOF
         system( 'clear' );
     }
@@ -249,20 +249,18 @@ sub showWelcomeDialog
     } = qw/ Continue Abort /;
 
     exit 50 if $dialog->boolean( <<"EOF" );
-Welcome to the \\Z1\\Zbi-MSCP $::imscpConfig{'Version'}\\Zn installer.
+Welcome to the \\Z1\\ZbServerPlane $::imscpConfig{'Version'}\\Zn installer.
 
-i-MSCP (internet Multi Server Control Panel) is an open source software (OSS) for shared hosting environments management on Linux servers. It comes with a large choice of modules for various services such as Apache2, ProFTPd, Dovecot, Courier, Bind9, and can be easily extended through plugins, or listener files using its events-based API.
+ServerPlane is an open source control panel for shared hosting environments management on Linux servers. It comes with a large choice of modules for various services such as Apache2, ProFTPd, Dovecot, Courier, Bind9, and can be easily extended through plugins, or listener files using its events-based API.
 
-i-MSCP has been designed for professional Hosting Service Providers (HSPs), Internet Service Providers (ISPs) and IT professionals.
+ServerPlane has been designed for professional Hosting Service Providers (HSPs), Internet Service Providers (ISPs) and IT professionals.
 
 \\Zb\\Z4LICENSE\\Zn\\ZB
 
-Unless otherwise stated, all source code and material is licensed under LGPL 2.1 and has the following copyright:
+Unless otherwise stated, all source code and material is licensed under LGPL 2.1.
 
- \\Zb© 2010-@{[ (localtime)[5]+1900 ]}, Laurent Declercq (i-MSCP™)
+ \\ZbBased on i-MSCP, © 2010-2020 Laurent Declercq
  All rights reserved\\ZB
-
-The design material and the "\\Zbi-MSCP\\ZB" trademark is the property of their authors. Reuse of them without prior consent of their respective authors is strictly prohibited.
 EOF
 }
 
@@ -288,11 +286,11 @@ sub showGitVersionWarnDialog
     } = qw/ Continue Abort /;
 
     my $ret = $dialog->boolean( <<"EOF", TRUE );
-\\Zb\\Z1i-MSCP Git (unstable) version has been detected\\Zn\\ZB
+\\Zb\\Z1ServerPlane Git (unstable) version has been detected\\Zn\\ZB
 
-The installer detected that you intends to @{ [ !%::imscpOldConfig ? 'install' : 'update your installation to' ]} the i-MSCP \\ZbGit\\ZB version.
+The installer detected that you intends to @{ [ !%::imscpOldConfig ? 'install' : 'update your installation to' ]} the ServerPlane \\ZbGit\\ZB version.
 
-We would remind you that the Git version can be \\Zuhighly unstable\\ZU and that the i-MSCP team \\Zudoesn't provide any support\\ZU for it.
+We would remind you that the Git version can be \\Zuhighly unstable\\ZU and that the ServerPlane team \\Zudoesn't provide any support\\ZU for it.
 EOF
     return 50 if $ret == 1;
     $ret;

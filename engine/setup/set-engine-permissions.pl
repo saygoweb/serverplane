@@ -53,7 +53,7 @@ newDebug( 'imscp-set-engine-permissions.log' );
 $::execmode = 'backend';
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
-Set i-MSCP engine permissions.
+Set ServerPlane engine permissions.
 
 OPTIONS:
  -s,    --setup           Setup mode.

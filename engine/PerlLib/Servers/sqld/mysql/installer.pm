@@ -350,7 +350,7 @@ EOF
             } = 'Ok';
 
             $ret = $dialog->error( <<"EOF" );
-The i-MSCP installer can't connect to the @{ [ $isRemoteSqlSrv ? 'remote' : 'local'] } SQL server using the following data:
+The ServerPlane installer can't connect to the @{ [ $isRemoteSqlSrv ? 'remote' : 'local'] } SQL server using the following data:
 
 \\Z4Hostname:\\Zn $dbHost
 \\Z4Port    :\\Zn $dbPort
@@ -398,7 +398,7 @@ sub _dialogForMasterSqlUsername
     my ( $ret, $msg ) = ( 0, '' );
     do {
         ( $ret, $dbUser ) = $dialog->string( <<"EOF", length $dbUser ? $dbUser : 'imscp_user' );
-${msg}Please enter a username for the master i-MSCP SQL user:
+${msg}Please enter a username for the master ServerPlane SQL user:
 EOF
         if ( $ret != 30 ) {
             $dbUser =~ s/^\s+|\s+$//g;
@@ -505,12 +505,12 @@ sub _dialogForDatabaseName
     my ( $ret, $msg ) = ( 0, '' );
 
     if ( iMSCP::Getopt->preseed ) {
-        $msg = "\\Z1The '$value' database exists but doesn't look like an i-MSCP database.\\Zn\n\n";
+        $msg = "\\Z1The '$value' database exists but doesn't look like a ServerPlane database.\\Zn\n\n";
     }
 
     do {
         ( $ret, $value ) = $dialog->string( <<"EOF", length $value ? $value : 'imscp' );
-${msg}Please enter a database name for i-MSCP:
+${msg}Please enter a database name for ServerPlane:
 EOF
         if ( $ret != 30 ) {
             $value =~ s/^\s+|\s+$//g;
@@ -521,7 +521,7 @@ EOF
                 && !$self->_setupIsImscpDatabase( $value )
                 && $self->_setupIsEmptyDatabase( $value )
             ) {
-                $msg = "\\Z1The '$value' database exists but doesn't looks like an i-MSCP database.\\Zn\n\n"
+                $msg = "\\Z1The '$value' database exists but doesn't looks like a ServerPlane database.\\Zn\n\n"
             } else {
                 $msg = '';
             }
@@ -535,12 +535,12 @@ EOF
         && $self->_setupIsImscpDatabase( $oldValue )
     ) {
         if ( $dialog->boolean( <<"EOF", TRUE ) > 0 ) {
-A database '$oldValue' for i-MSCP already exists.
+A database '$oldValue' for ServerPlane already exists.
 
-Are you sure you want to create the new '$value' database for i-MSCP?
+Are you sure you want to create the new '$value' database for ServerPlane?
 Keep in mind that the new database will be free of any data.
 
-If the '$value' database already exists and looks like an i-MSCP database, the data won't be overwritten.
+If the '$value' database already exists and looks like a ServerPlane database, the data won't be overwritten.
 EOF
             goto &{_dialogForDatabaseName};
         }
@@ -589,7 +589,7 @@ sub _dialogForSqlUserHost
     do {
         ( $ret, $value ) = $dialog->string(
             <<"EOF", length $value ? idn_to_unicode( $value, 'utf-8' ) : ( $isRemoteSqlSrv ? ::setupGetQuestion( 'BASE_SERVER_PUBLIC_IP' ) : 'localhost' ));
-${msg}Please enter the hostname from which the SQL users created by i-MSCP can connect to the SQL server.
+${msg}Please enter the hostname from which the SQL users created by ServerPlane can connect to the SQL server.
 
 For a local SQL server, the value should be '\\Zblocalhost\\ZB' while for a remote SQL server, the value should be the server IP or hostname from which the users are connecting.
 
@@ -955,7 +955,7 @@ sub _setupMasterSqlUser
     };
     if ( $@ ) {
         error( sprintf(
-            "Couldn't grant privileges to the master i-MSCP SQL user: %s", $@
+            "Couldn't grant privileges to the master ServerPlane SQL user: %s", $@
         ));
         return 1;
     }

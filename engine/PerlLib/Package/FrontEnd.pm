@@ -131,7 +131,7 @@ sub registerSetupListeners
                 chomp( $_[0] );
                 debug( $_[0] );
                 step( undef, <<"EOT", 1, 1 );
-Installing/Updating i-MSCP frontEnd PHP dependencies...
+Installing/Updating ServerPlane frontEnd PHP dependencies...
 
 $_[0]
 
@@ -234,7 +234,7 @@ sub postinstall
         sub {
             push @{ $_[0] }, [
                 sub { $self->start(); },
-                'i-MSCP FrontEnd services'
+                'ServerPlane FrontEnd services'
             ];
             0;
         },
@@ -274,13 +274,13 @@ sub dpkgPostInvokeTasks
         );
         if ( $v1 eq $v2 ) {
             debug( sprintf(
-                "i-MSCP frontEnd PHP-FPM binary is up-to-date: %s", $v2
+                "ServerPlane frontEnd PHP-FPM binary is up-to-date: %s", $v2
             ));
             return 0;
         }
 
         debug( sprintf(
-            "Updating i-MSCP frontEnd PHP-FPM binary from version %s to version %s",
+            "Updating ServerPlane frontEnd PHP-FPM binary from version %s to version %s",
             $v2,
             $v1
         ));

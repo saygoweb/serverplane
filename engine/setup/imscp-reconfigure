@@ -84,9 +84,9 @@ sub run
 
         if($dialog->boolean( <<"EOF", TRUE )) {
         
-Welcome to the \\Z1\\Zbi-MSCP $::imscpConfig{'Version'}\\Zn reconfiguration dialog.
+Welcome to the \\Z1\\ZbServerPlane $::imscpConfig{'Version'}\\Zn reconfiguration dialog.
 
-This program will reconfigures your i-MSCP instance.
+This program will reconfigures your ServerPlane instance.
 
 During the process, some or all services might require to be shutdown or restarted.
 
@@ -104,7 +104,7 @@ EOF
 
     if ( iMSCP::Getopt->noprompt ) {
         if ( iMSCP::Getopt->verbose ) {
-            print output( 'i-MSCP has been successfully reconfigured.', 'ok' );
+            print output( 'ServerPlane has been successfully reconfigured.', 'ok' );
         }
     } else {
         my $dialog = iMSCP::Dialog->getInstance();
@@ -120,7 +120,7 @@ EOF
         iMSCP::Dialog->getInstance()->note( <<"EOF" );
 \\Z1\\ZbCongratulations\\Zn
 
-i-MSCP has been successfully reconfigured.
+ServerPlane has been successfully reconfigured.
 
 You can login at $::imscpConfig{'BASE_SERVER_VHOST_PREFIX'}@{ [
     idn_to_unicode( $::imscpConfig{'BASE_SERVER_VHOST'}, 'utf-8' )
@@ -129,7 +129,7 @@ You can login at $::imscpConfig{'BASE_SERVER_VHOST_PREFIX'}@{ [
     : $::imscpConfig{'BASE_SERVER_VHOST_HTTPS_PORT'}
 ] } with the master administrator account credentials.
 
-Thank you for choosing i-MSCP.
+Thank you for choosing ServerPlane.
 EOF
         system( 'clear' );
     }
