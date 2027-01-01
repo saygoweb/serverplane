@@ -14,14 +14,14 @@
 
 ## Bootstrap
 
-`gui/public/*.php` → `gui/include/imscp-lib.php`, which does
+`gui/public/*.php` → `gui/include/serverplane-lib.php`, which does
 
     include __DIR__ . '/../vendor/autoload.php';
-    new iMSCP\Application( $autoloader, APPLICATION_ENV );
+    new ServerPlane\Application( $autoloader, APPLICATION_ENV );
 
 `__DIR__` is the **resolved** path. Source and `gui/vendor/` therefore have to live in the same tree;
 linking part of `gui/` somewhere else makes the panel hunt for the autoloader beside the source and
-die with `Class 'iMSCP\Application' not found`. This constrains how a checkout can be wired into an
+die with `Class 'ServerPlane\Application' not found`. This constrains how a checkout can be wired into an
 installation — see `mem:docker/core`.
 
 ## Source vs generated

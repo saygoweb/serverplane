@@ -144,6 +144,9 @@ plugins get by default.
   and `docker commit`s it. `.github/workflows/ci-image.yml` runs it on every
   change to `main` that could change the installation, weekly, and for pull
   requests (as `:pr-<number>`), then pushes the result.
+- `docker/ci/upgrade-test.sh [<image>] [<installer option>...]` upgrades a server
+  of the published image to this checkout, in place, and checks that it still
+  works. `ci-image.yml` runs it before it pushes an image.
 - `docker/ci/prune-images.sh` keeps the registry from growing without end:
   after every build it deletes untagged versions, `pr-<n>` images of closed
   pull requests and all but the newest three `<suite>-<sha>` per suite; the

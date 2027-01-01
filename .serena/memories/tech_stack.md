@@ -5,7 +5,7 @@
 - **PHP** — the control panel. `gui/composer.json` pins `php >=7.3 <7.4`. The panel's own PHP version
   is independent of the PHP versions offered to customers (the package file installs 5.6 through 8.5).
 - **C** — `daemon/`, plain `make`, no autotools.
-- **Composer 2** for the panel. `imscp/composer-installers` drops bundled tools (phpmyadmin, roundcube,
+- **Composer 2** for the panel. `serverplane/composer-installers` drops bundled tools (phpmyadmin, roundcube,
   rainloop, monsta-ftp) into `gui/vendor/{vendor}/{name}`.
 - Panel libraries: **Zend Framework 1** (patched at install time via cweagans/composer-patches — patches
   live in `gui/patches/`), Slim 3, phpseclib 2, league/flysystem 1, algo26-matthias/idna-convert.

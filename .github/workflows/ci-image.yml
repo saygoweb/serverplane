@@ -10,8 +10,9 @@ name: CI image
 #   weekly               -> :trixie again, so the image does not fall behind
 #                           the Debian and sury archives
 #
-# Each build runs the smoke test and the engine's integration tests
-# (docker/ci/engine-test.sh) before it is pushed.
+# Each build runs the smoke test, the engine's integration tests
+# (docker/ci/engine-test.sh) and an upgrade of the published image
+# (docker/ci/upgrade-test.sh) before it is pushed.
 #
 # Trixie is what production runs. There is no bookworm image here: the last one
 # is ghcr.io/saygoweb/imscp-ci:bookworm, published by this repository's
@@ -102,6 +103,19 @@ jobs:
               echo "tags=$IMAGE:$DEBIAN_SUITE $IMAGE:$DEBIAN_SUITE-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Under a name of its own, because on main the build takes over :trixie.
+      # The upgrade test below starts from it.
+      - name: Pull the published image
+        run: |
+          docker pull "$IMAGE:$DEBIAN_SUITE"
+          docker tag "$IMAGE:$DEBIAN_SUITE" serverplane-ci:published
+
       - name: Build and install
         run: docker/ci/build-image.sh ${{ steps.tags.outputs.tags }}
 
@@ -118,11 +132,9 @@ jobs:
           set -- ${{ steps.tags.outputs.tags }}
           docker/ci/engine-test.sh --image "$1"
 
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      # A server running the published version, upgraded to this change
+      - name: Upgrade the published version
+        run: docker/ci/upgrade-test.sh serverplane-ci:published
 
       - name: Push
         run: |

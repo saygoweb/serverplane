@@ -33,7 +33,7 @@ Everything is first built under `INST_PREF=/tmp/imscp` (prefix variables in
 
 - `docs/preseed.pl` is the canonical reference for every key and its accepted values.
 - **Under `--noprompt`, a dialog the installer cannot skip is a hard error, not a prompt**:
-  `iMSCP::Dialog::execute: Invalid configuration or unexpected error`, with the question text dumped
+  `ServerPlane::Dialog::execute: Invalid configuration or unexpected error`, with the question text dumped
   in the `Context:` block below it. Read that block to see which value was rejected, then read the
   matching `dialogFor*` sub to learn what would have been accepted.
 - A blank value means "use the default", which is sometimes the *only* value that works. With

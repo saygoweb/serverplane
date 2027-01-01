@@ -2,13 +2,13 @@
 
 A Debian container running **systemd as PID 1**, into which the preseeded installer builds a whole
 i-MSCP server from this checkout, which is then symlinked back so host edits are live.
-Driven by `docker/imscp` (the counterpart of `docker/anorm` / `docker/sgw` in sibling repos).
+Driven by `docker/serverplane` (the counterpart of `docker/anorm` / `docker/sgw` in sibling repos).
 Full prose in `docker/README.md`; this memory records only what is expensive to rediscover.
 
-    docker/imscp init            # write docker/.env with free host ports
-    docker/imscp up --build      # build, boot, install (20-40 min first time)
-    docker/imscp link            # re-point the installed tree at the checkout
-    docker/imscp shell | logs | journal | services | mysql | perms | destroy
+    docker/serverplane init            # write docker/.env with free host ports
+    docker/serverplane up --build      # build, boot, install (20-40 min first time)
+    docker/serverplane link            # re-point the installed tree at the checkout
+    docker/serverplane shell | logs | journal | services | mysql | perms | destroy
 
 ## Shape
 
@@ -46,7 +46,7 @@ look for the autoloader inside the checkout and die.
 ## Plugins
 
 The directory holding the plugin checkouts (default: this repo's parent) is one **fixed** mount at
-`/var/www/imscp-plugins`; `IMSCP_PLUGINS` in `docker/.env` selects which of them get linked in, and
+`/var/www/imscp-plugins`; `SERVERPLANE_PLUGINS` in `docker/.env` selects which of them get linked in, and
 the name comes from each plugin's `makefile.json`. A bind mount per plugin would put the list in the
 service definition, so changing it would recreate the container and destroy the server.
 
@@ -62,4 +62,4 @@ Each of these was a failed install; all four fixes are in `docker/Dockerfile` wi
 | systemd never finishes booting | udev and other units that cannot work in a container must be masked |
 
 Also: host port 5353 is normally taken by mDNS, and a TCP-only probe cannot see a UDP listener —
-`docker/imscp init` consults `ss -lntu`.
+`docker/serverplane init` consults `ss -lntu`.

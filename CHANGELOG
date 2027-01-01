@@ -11,6 +11,10 @@ BACKEND
            driver, in place of DBD::mysql when available)
     Added: Support for per-milter and per-policy server timeout
            (Servers::mta::postfix::postconf() - Postfix >= 3.0.0)
+    Changed: Code names from iMSCP to ServerPlane (Perl, PHP, JavaScript,
+             Composer); the old names still work and go in 2.0.0
+    Changed: 'ImscpUnixUser' events to 'ServerPlaneUnixUser'; listeners for the
+             old names still run
     Dropped: Software installer
     Enhancement: Make it possible to dump autoload only (iMSCP::Composer)
     Enhancement: Make it possible to override default DNS resource record (Bind9
@@ -70,6 +74,13 @@ DAEMON
             is provided
     Updated: Version to 1.4.0
 
+DEVELOPMENT
+    Added: docker/ci/upgrade-test.sh, to test an upgrade of an installed server
+    Added: tools/rename-code-names.pl, to rename branches written under the old
+           names
+    Changed: docker/imscp is now docker/serverplane, and its variables
+             SERVERPLANE_*; the old names still work
+
 DISTRIBUTIONS
     Added: bcmath and bz2 PHP extensions (all distributions, all PHP versions)
     Added: Support for Debian Buster (10.x)
@@ -127,6 +138,8 @@ INSTALLER
     Changed: All PHP versions are now always installed
     Changed: Default selected PHP version for customers is now 7.3
     Changed: Required PHP version for the frontEnd is now 7.3
+    Changed: --skip-composer-update is ignored once, when the PHP packages
+             predate the rename to ServerPlane
     Enhancement: Make it possible to keep local SQL server installed when the
                  SQL remote alternative is selected
     Fixed: Don't stop FTP, HTTPD, IMAP/POP and SMTP services on

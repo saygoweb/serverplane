@@ -5,9 +5,9 @@ command to run that proves a change is good. Verification is behavioural and dep
 
 | Changed | How it is verified |
 |---|---|
-| `gui/` (PHP) | Load the affected page in a running panel. With `docker/imscp`, a host edit is live on the next request — no restart. |
+| `gui/` (PHP) | Load the affected page in a running panel. With `docker/serverplane`, a host edit is live on the next request — no restart. |
 | `engine/` (Perl) | `perl -c` the module first (add `-I engine/PerlLib -I engine/PerlVendor`), then exercise the path. Backend jobs run through the daemon: `systemctl restart imscp_daemon` to pick up changed code. |
-| `configs/`, any `install.xml`, `autoinstaller/Packages/*.xml`, anything generated at install time | Only a real install proves it: `docker/imscp install`. |
+| `configs/`, any `install.xml`, `autoinstaller/Packages/*.xml`, anything generated at install time | Only a real install proves it: `docker/serverplane install`. |
 | `daemon/` | `cd daemon && make clean imscp_daemon` |
 | Plugins | `cd test/backend && sudo perl all.t` where the plugin ships one. See `mem:plugins/core`. |
 
@@ -20,4 +20,4 @@ Rules that hold regardless:
 - After an install in a dev container, confirm the panel still logs in, not merely that it returns 200:
   a PHP fatal is served with status 200.
 - Check `git status` afterwards. The installer runs as root inside the checkout and can leave
-  root-owned build output behind; `docker/imscp perms` fixes it.
+  root-owned build output behind; `docker/serverplane perms` fixes it.

@@ -2,7 +2,7 @@
 
 ## Layout
 
-- `PerlLib/iMSCP/` — libraries. Notable: `Service.pm` (+ `Provider/Service/{Systemd,SysVinit,Upstart,Debian/*}`),
+- `PerlLib/ServerPlane/` — libraries. Notable: `Service.pm` (+ `Provider/Service/{Systemd,SysVinit,Upstart,Debian/*}`),
   `Dir.pm`, `File.pm`, `Rights.pm`, `Mount.pm`, `Execute.pm`, `EventManager.pm`, `Getopt.pm`,
   `Dialog.pm` (+ `Dialog/NonInteractive.pm`, `Dialog/InputValidation.pm`), `Bootstrapper.pm`,
   `Database.pm`, `DbTasksProcessor.pm`, `Composer.pm`, `LockFile.pm`, `Net.pm`, `Requirements.pm`,
@@ -27,15 +27,15 @@
   outright** at the start of every install *and* every reconfigure, then rcopies the freshly built
   tree from `INST_PREF` onto `/`. Anything left in those directories is destroyed, and a directory
   holding a live bind mount cannot be removed at all.
-- `iMSCP::Rights::setRights` with `recursive` walks via `File::Find` **without `follow`** and uses
+- `ServerPlane::Rights::setRights` with `recursive` walks via `File::Find` **without `follow`** and uses
   `lchown`: symlinks are retagged in place, never followed, and `chmod` is skipped for them. So a
   recursive permission fix cannot reach through a symlink into another tree.
-- `iMSCP::Dir::remove` uses `File::Path::remove_tree`, which **unlinks a symlink rather than
+- `ServerPlane::Dir::remove` uses `File::Path::remove_tree`, which **unlinks a symlink rather than
   descending** into it.
-- `iMSCP::File::save` opens with `>` and truncates in place — it does not write-and-rename, so it
+- `ServerPlane::File::save` opens with `>` and truncates in place — it does not write-and-rename, so it
   works on files that are bind mounts (Docker's `/etc/hosts`, `/etc/resolv.conf`).
-- `iMSCP::Service::_init` decides the init system by `-d '/run/systemd/system'`.
-- `iMSCP::Plugins` finds backends by globbing `$PLUGINS_DIR/*/backend/*.pm` and loads one **only when
+- `ServerPlane::Service::_init` decides the init system by `-d '/run/systemd/system'`.
+- `ServerPlane::Plugins` finds backends by globbing `$PLUGINS_DIR/*/backend/*.pm` and loads one **only when
   the plugin directory name equals the `.pm` basename**.
 - Engine scripts and the daemon run as root; the panel runs as its own unprivileged user.
 
