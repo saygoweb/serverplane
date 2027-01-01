@@ -25,6 +25,7 @@ package ServerPlane::Dialog::Dialog;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use ServerPlane::Boolean;
 use ServerPlane::Execute 'execute';
@@ -957,5 +958,6 @@ sub DESTROY
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

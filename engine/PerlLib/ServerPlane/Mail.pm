@@ -25,6 +25,7 @@ package ServerPlane::Mail;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Encode;
 use ServerPlane::Debug;
 use ServerPlane::ProgramFinder;
@@ -162,5 +163,6 @@ EOF
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

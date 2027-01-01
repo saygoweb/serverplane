@@ -25,6 +25,7 @@ package ServerPlane::Dialog::InputValidation;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Data::Validate::Domain qw/ is_domain is_hostname /;
 use DateTime::TimeZone;
 use Email::Valid;
@@ -549,5 +550,6 @@ EOF
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

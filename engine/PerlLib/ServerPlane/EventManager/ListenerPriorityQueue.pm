@@ -25,6 +25,7 @@ package ServerPlane::EventManager::ListenerPriorityQueue;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use List::Util 'max';
 use Scalar::Util qw/ looks_like_number /;
 
@@ -191,5 +192,6 @@ sub pop
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

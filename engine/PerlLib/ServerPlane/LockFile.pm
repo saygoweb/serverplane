@@ -25,6 +25,7 @@ package ServerPlane::LockFile;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Errno qw/ ENOENT EWOULDBLOCK /;
 use Fcntl ':flock';
 use ServerPlane::Debug 'debug';
@@ -197,5 +198,6 @@ sub _lockSuccess
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

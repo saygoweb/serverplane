@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Debian::Systemd;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Basename 'fileparse';
 use ServerPlane::Boolean;
 use parent qw/ ServerPlane::Provider::Service::Systemd ServerPlane::Provider::Service::Debian::SysVinit /;
@@ -118,5 +119,6 @@ sub remove
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

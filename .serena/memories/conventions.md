@@ -3,6 +3,8 @@
 ## Perl (engine/, autoinstaller/)
 
 - 4-space indent, no tabs. POD `=item` block above each sub documenting `Param` and `Return`.
+- A new `ServerPlane/*.pm` needs two `ServerPlane::Compat` lines and an `iMSCP/*.pm` file:
+  `tools/rename-code-names.pl` writes them.
 - `use ServerPlane::Boolean;` supplies `TRUE`/`FALSE`.
 - **Two error idioms coexist — match the surrounding file.** Older: return int, `0` = success, and
   call `error()` from `ServerPlane::Debug` first. Newer: `eval { … }; if ( $@ ) { error( $@ ); return 1; }`.

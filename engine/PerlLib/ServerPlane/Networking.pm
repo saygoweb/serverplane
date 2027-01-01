@@ -25,6 +25,7 @@ package ServerPlane::Networking;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use File::Basename qw/ basename dirname /;
 use ServerPlane::Boolean;
@@ -209,5 +210,6 @@ sub _getProviders
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Dialog;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp;
 use ServerPlane::Boolean;
 use ServerPlane::Debug ();
@@ -198,5 +199,6 @@ sub AUTOLOAD
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

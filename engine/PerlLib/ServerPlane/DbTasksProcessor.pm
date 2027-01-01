@@ -25,6 +25,7 @@ package ServerPlane::DbTasksProcessor;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Encode 'encode_utf8';
 use ServerPlane::Boolean;
 use ServerPlane::Database;
@@ -506,5 +507,6 @@ sub _processModuleDbTasks
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

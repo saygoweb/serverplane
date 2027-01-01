@@ -25,6 +25,7 @@ package ServerPlane::Boolean;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use parent 'Exporter';
 
 our @EXPORT = qw/ TRUE true FALSE false /;
@@ -44,5 +45,6 @@ use constant false => !!0;
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

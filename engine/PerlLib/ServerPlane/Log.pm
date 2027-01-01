@@ -25,6 +25,7 @@ package ServerPlane::Log;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use Params::Check 'check';
 
@@ -294,5 +295,6 @@ sub flush
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

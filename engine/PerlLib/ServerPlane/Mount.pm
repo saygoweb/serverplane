@@ -25,6 +25,7 @@ package ServerPlane::Mount;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Errno 'EINVAL';
 use File::Spec;
 use File::stat ();
@@ -503,5 +504,6 @@ sub _parseOptions( $ )
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

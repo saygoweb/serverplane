@@ -8,6 +8,7 @@ package ServerPlane::DiskUsage;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 
 =head1 DESCRIPTION
 
@@ -92,5 +93,6 @@ sub mapMailboxUsage
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

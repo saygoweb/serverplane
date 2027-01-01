@@ -17,6 +17,20 @@ use File::Find 'find';
  %::imscpOldConfig the same hashes as the new ones, for plugins and listeners
  written for i-MSCP. iMSCP/X.pm, which each module has, loads this first.
 
+ Perl records a module in %INC under the name of the file it was asked for.
+ Here that is one of two names, and code that looks in %INC for the other one
+ has to find it too. Class::Autouse is such code: where the entry is missing it
+ puts an AUTOLOAD in the package, which would replace that of a loaded module.
+ So each module of the engine has two lines, which tools/rename-code-names.pl
+ writes:
+
+   use ServerPlane::Compat;                       before its first sub
+   ServerPlane::Compat::loaded( __PACKAGE__ );    as its last statement
+
+ The second is not reached when the module fails to load. A hook in @INC could
+ not do this: it is not called for a directory that is put before it later, nor
+ told whether a module did load.
+
  Kept until ServerPlane 2.0.0.
 
 =head1 PRIVATE FUNCTIONS
@@ -77,6 +91,70 @@ sub _joinHash
         ${$new}{$key} = ${$old}{$key} unless exists ${$new}{$key};
     }
     *{$old} = *{$new};
+}
+
+=item _files( $package )
+
+ Param string $package New name of a module of the engine
+ Return list Its keys in %INC: the old one and the new one. Empty for another
+             package, such as main
+
+=cut
+
+sub _files
+{
+    my ( $name ) = $_[0] =~ /^ServerPlane::(.+)/ or return;
+    $name =~ s{::}{/}g;
+    ( "iMSCP/$name.pm", "ServerPlane/$name.pm" );
+}
+
+=back
+
+=head1 PUBLIC FUNCTIONS
+
+=over 4
+
+=item import( [ $package ] )
+
+ Called before a module of the engine is loaded, or when it starts to load
+
+ If Class::Autouse is waiting to load it, under either name, end that: its
+ entry in %INC stops the module from being loaded, and its AUTOLOAD would stay
+ in the package. Class::Autouse does the same when it loads a module itself,
+ but only for the name that it was given.
+
+ Param string $package OPTIONAL New name of the module (default: the caller)
+ Return void
+
+=cut
+
+sub import
+{
+    my $package = $_[1] // caller;
+
+    for my $file ( _files( $package ) ) {
+        delete $INC{$file} if ( $INC{$file} // '' ) eq 'Class::Autouse';
+    }
+
+    no strict 'refs';
+    delete ${"${package}::"}{'AUTOLOAD'} if defined &{"${package}::AUTOLOAD"}
+        && defined &Class::Autouse::_AUTOLOAD
+        && \&{"${package}::AUTOLOAD"} == \&Class::Autouse::_AUTOLOAD;
+}
+
+=item loaded( $package )
+
+ Record under its old name that a module of the engine is loaded
+
+ Param string $package New name of the module
+ Return void
+
+=cut
+
+sub loaded
+{
+    my ( $old, $new ) = _files( @_ );
+    $INC{$old} //= $INC{$new};
 }
 
 =back

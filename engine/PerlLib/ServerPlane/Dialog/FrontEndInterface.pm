@@ -25,6 +25,7 @@ package ServerPlane::Dialog::FrontEndInterface;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
@@ -210,5 +211,6 @@ sub AUTOLOAD
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

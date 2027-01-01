@@ -25,6 +25,7 @@ package ServerPlane::Plugins;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use parent 'Common::SingletonClass';
 
@@ -113,5 +114,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

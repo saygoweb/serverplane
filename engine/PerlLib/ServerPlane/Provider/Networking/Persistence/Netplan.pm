@@ -25,6 +25,7 @@ package ServerPlane::Provider::Networking::Persistence::Netplan;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use ServerPlane::Boolean;
 use ServerPlane::Debug 'getMessageByType';
@@ -165,5 +166,6 @@ CONFIG
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

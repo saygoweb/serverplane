@@ -25,7 +25,7 @@ package ServerPlane::Bootstrapper;
 
 use strict;
 use warnings;
-use ServerPlane::Compat ();
+use ServerPlane::Compat;
 use File::Spec;
 use ServerPlane::Boolean;
 use ServerPlane::Debug;
@@ -279,5 +279,6 @@ END {
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

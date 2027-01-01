@@ -25,6 +25,7 @@ package ServerPlane::Dialog::Resizable;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use parent 'ServerPlane::Dialog::FrontEndInterface';
 
@@ -100,5 +101,6 @@ sub _resize
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

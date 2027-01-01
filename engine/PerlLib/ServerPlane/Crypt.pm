@@ -25,6 +25,7 @@ package ServerPlane::Crypt;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp;
 use Crypt::CBC;
 # NOTE: -blocksize must not be passed to Crypt::CBC->new(). Crypt::CBC 3.x
@@ -580,5 +581,6 @@ sub _toAlphabet64( $ )
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

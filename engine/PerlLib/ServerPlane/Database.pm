@@ -25,6 +25,7 @@ package ServerPlane::Database;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use Module::Load::Conditional 'check_install';
 
@@ -73,5 +74,6 @@ sub factory
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

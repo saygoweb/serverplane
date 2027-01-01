@@ -25,6 +25,7 @@ package ServerPlane::Ext2Attributes::Ext2Fs32;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use parent qw( Exporter );
 use vars qw( @EXPORT );
 
@@ -74,5 +75,6 @@ use constant EXT2_NOATIME_FL => 0x00000080; # do not update atime (A)
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

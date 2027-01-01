@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Upstart;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use File::Basename qw/ basename dirname /;
 use File::Spec;
@@ -955,5 +956,6 @@ sub _writeFile
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

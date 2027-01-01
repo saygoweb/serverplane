@@ -25,6 +25,7 @@ package ServerPlane::Dialog::NonInteractive;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use parent 'ServerPlane::Dialog::FrontEndInterface';
 
 =head1 DESCRIPTION
@@ -83,5 +84,6 @@ sub AUTOLOAD
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

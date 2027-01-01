@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Abstract;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use ServerPlane::Debug 'debug';
 use ServerPlane::Execute 'execute';
@@ -102,5 +103,6 @@ sub _getLastExecOutput
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

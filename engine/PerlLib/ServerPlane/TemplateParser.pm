@@ -25,6 +25,7 @@ package ServerPlane::TemplateParser;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Debug;
 use parent 'Exporter';
 
@@ -126,5 +127,6 @@ sub replaceBloc( $$$$;$ )
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

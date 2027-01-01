@@ -25,6 +25,7 @@ package ServerPlane::Debug;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Spec;
 use ServerPlane::Boolean;
 use ServerPlane::Log;
@@ -460,5 +461,6 @@ END {
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

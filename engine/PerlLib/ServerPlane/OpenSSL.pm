@@ -25,6 +25,7 @@ package ServerPlane::OpenSSL;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Temp;
 use Date::Parse;
 use ServerPlane::Boolean;
@@ -561,5 +562,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

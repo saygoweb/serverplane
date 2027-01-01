@@ -25,6 +25,7 @@ package ServerPlane::SystemUser;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Debug qw/ debug error /;
 use ServerPlane::Execute 'execute';
 use ServerPlane::Ext2Attributes qw/ clearImmutable isImmutable setImmutable /;
@@ -348,5 +349,6 @@ sub removeFromGroup
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

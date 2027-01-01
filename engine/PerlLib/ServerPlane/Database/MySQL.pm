@@ -25,6 +25,7 @@ package ServerPlane::Database::MySQL;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use DBI;
 use ServerPlane::Boolean;
 use ServerPlane::Debug 'debug';
@@ -456,5 +457,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

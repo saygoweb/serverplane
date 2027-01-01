@@ -25,6 +25,7 @@ package ServerPlane::LsbRelease;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use IPC::Open3;
 use POSIX;
@@ -614,5 +615,6 @@ sub _getLsbInformation
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

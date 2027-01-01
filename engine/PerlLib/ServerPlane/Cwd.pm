@@ -21,6 +21,7 @@ package ServerPlane::Cwd;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Exporter 'import';
 
 our @EXPORT = qw/ $CWD /;
@@ -50,5 +51,6 @@ tie $CWD, 'ServerPlane::Cwd::SCALAR' or die "Can't tie \$CWD";
     }
 }
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Composer;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use Digest::SHA ();
 use File::Basename 'fileparse';
@@ -657,5 +658,6 @@ sub _getSuCmd
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

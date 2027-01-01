@@ -25,6 +25,7 @@ package ServerPlane::Syscall;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 no warnings 'portable';
 use ServerPlane::Debug;
 
@@ -65,5 +66,6 @@ use ServerPlane::Debug;
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

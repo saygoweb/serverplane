@@ -3,7 +3,8 @@
 # Rename i-MSCP's code names to ServerPlane's. Run it after merging a branch
 # that was written under the old names. A second run changes nothing.
 #
-#   tools/rename-code-names.pl            rename, and write the iMSCP/*.pm stubs
+#   tools/rename-code-names.pl            rename, write the iMSCP/*.pm stubs and
+#                                         the modules' ServerPlane::Compat lines
 #   tools/rename-code-names.pl --check    change nothing; list what would change
 #                                         and exit 1 if there is anything
 #
@@ -108,16 +109,30 @@ for my $file ( files() ) {
     spew( $file, $new ) unless $check;
 }
 
-# 3. A file for each old module name: a plugin's own script may load
-#    iMSCP/File.pm before anything of ours has run.
+# 3. The lines that record each module under its old name too, explained in
+#    ServerPlane/Compat.pm. And a file for each old name: a plugin's own script
+#    may load iMSCP/File.pm before anything of ours has run.
 for my $file ( files() ) {
     my ( $module ) = $file =~ m{^engine/PerlLib/ServerPlane/(.+)\.pm$} or next;
     next if $module eq 'Compat' || !-f $file;
     ( my $package = "ServerPlane::$module" ) =~ s{/}{::}g;
+
+    my $text = my $new = slurp( $file );
+    $new =~ /^use ServerPlane::Compat;$/m
+        or $new =~ s/^(package [^\n]*\n.*?^use warnings;\n)/$1use ServerPlane::Compat;\n/ms
+        or die "$file: no `use warnings;` after the package to put `use ServerPlane::Compat;` after\n";
+    $new =~ /^ServerPlane::Compat::loaded\( __PACKAGE__ \);\n1;$/m
+        or $new =~ s/^1;\n(?=__END__\n|\s*\z)/ServerPlane::Compat::loaded( __PACKAGE__ );\n1;\n/m
+        or die "$file: no `1;` at the end\n";
+    if ( $new ne $text ) {
+        note( "load lines in $file" );
+        spew( $file, $new ) unless $check;
+    }
+
     my $stub = <<"EOT";
 # Old name of $package, kept until ServerPlane 2.0.0.
 # Written by tools/rename-code-names.pl.
-use ServerPlane::Compat ();
+use ServerPlane::Compat '$package';
 require $package;
 1;
 EOT

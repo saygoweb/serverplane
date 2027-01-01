@@ -25,6 +25,7 @@ package ServerPlane::Provider::Networking::Interface;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 
 =head1 DESCRIPTION
 
@@ -112,5 +113,6 @@ sub removeIpAddress
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

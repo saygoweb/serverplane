@@ -25,6 +25,7 @@ package ServerPlane::Getopt;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use Text::Wrap;
 use fields qw/
@@ -293,5 +294,6 @@ sub DESTROY
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Systemd;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use File::Basename qw/ basename fileparse /;
 use File::Spec;
@@ -462,5 +463,6 @@ sub daemonReload
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

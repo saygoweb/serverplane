@@ -25,6 +25,7 @@ package ServerPlane::ProgramFinder;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Spec;
 
 =head1 DESCRIPTION
@@ -64,5 +65,6 @@ sub find
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Dir;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Copy 'mv';
 use File::Path qw/ mkpath remove_tree /;
 use ServerPlane::Boolean;
@@ -480,5 +481,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

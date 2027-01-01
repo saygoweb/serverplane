@@ -25,6 +25,7 @@ package ServerPlane::Servers;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use File::Basename 'dirname';
 use ServerPlane::Cwd '$CWD';
 use parent 'Common::SingletonClass';
@@ -101,5 +102,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

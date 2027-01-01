@@ -25,6 +25,7 @@ package ServerPlane::Execute;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use autouse 'Capture::Tiny' => qw/ capture capture_stdout capture_stderr /;
 use Errno qw/ EINTR /;
 use ServerPlane::Debug qw/ debug error /;
@@ -224,5 +225,6 @@ sub getExitCode( ;$ )
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

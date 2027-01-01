@@ -21,6 +21,7 @@ package ServerPlane::Umask;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Exporter 'import';
 
 our @EXPORT = qw/ $UMASK /;
@@ -48,5 +49,6 @@ tie $UMASK, 'ServerPlane::Umask::SCALAR' or die "Can't tie \$UMASK";
     }
 }
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Config;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use 5.014;
 use ServerPlane::Debug;
 use Fcntl 'O_RDWR', 'O_CREAT', 'O_RDONLY';
@@ -307,5 +308,6 @@ sub _replaceConfig
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

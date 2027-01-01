@@ -25,6 +25,7 @@ package ServerPlane::Service;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use File::Basename qw/ basename fileparse /;
 use ServerPlane::Boolean;
@@ -429,5 +430,6 @@ sub _getLastError
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

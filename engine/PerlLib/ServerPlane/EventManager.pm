@@ -25,7 +25,7 @@ package ServerPlane::EventManager;
 
 use strict;
 use warnings;
-use ServerPlane::Compat ();
+use ServerPlane::Compat;
 use autouse Clone => qw/ clone /;
 use ServerPlane::Debug qw/ debug error getMessageByType /;
 use ServerPlane::EventManager::ListenerPriorityQueue;
@@ -311,5 +311,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

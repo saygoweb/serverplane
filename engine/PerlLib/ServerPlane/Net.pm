@@ -25,6 +25,7 @@ package ServerPlane::Net;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use autouse 'Data::Validate::IP' => qw/ is_ipv4 is_ipv6 /;
 use ServerPlane::Boolean;
 use ServerPlane::Execute 'execute';
@@ -586,5 +587,6 @@ sub _extractAddresses
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

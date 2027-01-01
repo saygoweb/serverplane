@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::SysVinit;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use File::Spec;
 use ServerPlane::Boolean;
@@ -357,5 +358,6 @@ sub _getPid
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

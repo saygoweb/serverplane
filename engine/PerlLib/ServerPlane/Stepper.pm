@@ -25,6 +25,7 @@ package ServerPlane::Stepper;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Debug qw/ error getLastError /;
 use ServerPlane::Dialog;
 use ServerPlane::Getopt;
@@ -178,5 +179,6 @@ EOF
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

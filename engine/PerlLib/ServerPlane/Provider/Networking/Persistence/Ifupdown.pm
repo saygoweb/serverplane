@@ -25,6 +25,7 @@ package ServerPlane::Provider::Networking::Persistence::Ifupdown;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use ServerPlane::Boolean;
 use ServerPlane::Debug 'getMessageByType';
@@ -163,5 +164,6 @@ EOF
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

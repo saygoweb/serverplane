@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Debian::SysVinit;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use ServerPlane::Boolean;
 use parent 'ServerPlane::Provider::Service::SysVinit';
@@ -125,5 +126,6 @@ sub remove
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

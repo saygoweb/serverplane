@@ -25,6 +25,7 @@ package ServerPlane::Dialog::TextFormatter;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 
 BEGIN {
     {
@@ -73,5 +74,6 @@ our @EXPORT_OK = qw/ wrap $columns width /;
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

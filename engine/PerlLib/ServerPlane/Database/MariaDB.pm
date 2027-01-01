@@ -25,6 +25,7 @@ package ServerPlane::Database::MariaDB;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Boolean;
 use parent 'ServerPlane::Database::MySQL';
 
@@ -158,5 +159,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -28,6 +28,7 @@ package ServerPlane::Ext2Attributes;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Bit::Vector;
 use File::Find 'finddepth';
 use ServerPlane::Boolean;
@@ -385,5 +386,6 @@ sub _isSupported
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Interface;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 
 =head1 DESCRIPTION
@@ -253,5 +254,6 @@ sub hasService
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

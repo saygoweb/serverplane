@@ -25,6 +25,7 @@ package ServerPlane::Provider::Service::Debian::Upstart;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use Carp 'croak';
 use parent qw/ ServerPlane::Provider::Service::Upstart ServerPlane::Provider::Service::Debian::SysVinit /;
 
@@ -261,5 +262,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

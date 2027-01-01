@@ -25,6 +25,7 @@ package ServerPlane::SystemGroup;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use ServerPlane::Debug qw/ debug error /;
 use ServerPlane::Execute 'execute';
 use parent 'Common::SingletonClass';
@@ -123,5 +124,6 @@ sub delSystemGroup
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__

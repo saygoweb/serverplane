@@ -25,6 +25,7 @@ package ServerPlane::File;
 
 use strict;
 use warnings;
+use ServerPlane::Compat;
 use autouse Lchown => qw/ lchown /;
 use Fcntl ':mode';
 use File::Basename 'basename';
@@ -443,5 +444,6 @@ sub _init
 
 =cut
 
+ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
 __END__
