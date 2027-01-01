@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Delete the CI images nothing needs any more from ghcr.io/saygoweb/imscp-ci.
+# Delete the CI images nothing needs any more from ghcr.io/saygoweb/serverplane-ci.
 #
 #   docker/ci/prune-images.sh [--dry-run] [--keep <n>]    prune
 #   docker/ci/prune-images.sh [--dry-run] --pr <number>   drop one PR's image
@@ -8,8 +8,7 @@
 # Prune keeps:
 #
 #   * every version with a tag it does not recognise: a bare suite tag such as
-#     `trixie`, which every plugin's Test job pulls, above all. The retired
-#     `bookworm` is kept that way too: frozen, never deleted;
+#     `trixie`, which every plugin's Test job pulls, above all;
 #   * the newest <n> (default 3) `<suite>-<sha>` versions of each suite, so a
 #     plugin can pin a known-good image when a new build breaks;
 #   * `pr-<number>` versions whose pull request is still open;
@@ -35,8 +34,8 @@
 set -euo pipefail
 
 ORG="${PRUNE_ORG:-saygoweb}"
-PACKAGE="${PRUNE_PACKAGE:-imscp-ci}"
-REPO="${PRUNE_REPO:-saygoweb/imscp}"
+PACKAGE="${PRUNE_PACKAGE:-serverplane-ci}"
+REPO="${PRUNE_REPO:-saygoweb/serverplane}"
 KEEP=3
 PR=''
 DRY_RUN=no

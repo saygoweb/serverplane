@@ -1,6 +1,6 @@
 name: CI image
 
-# Builds ghcr.io/saygoweb/imscp-ci: this repository installed into the docker/
+# Builds ghcr.io/saygoweb/serverplane-ci: this repository installed into the docker/
 # development image and committed, so that plugin CI (plugin-test.yml) boots an
 # installed i-MSCP in seconds instead of installing one for half an hour. See
 # docker/ci/build-image.sh.
@@ -10,8 +10,9 @@ name: CI image
 #   weekly               -> :trixie again, so the image does not fall behind
 #                           the Debian and sury archives
 #
-# Trixie is what production runs. The bookworm image is no longer built: its
-# last :bookworm stays published, frozen, for anything still pinned to it.
+# Trixie is what production runs. There is no bookworm image here: the last one
+# is ghcr.io/saygoweb/imscp-ci:bookworm, published by this repository's
+# predecessor, saygoweb/imscp.
 #
 # Old images are pruned by docker/ci/prune-images.sh: after every build, and
 # for a pull request's :pr-<number> as soon as the pull request closes. See
@@ -65,7 +66,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/saygoweb/imscp-ci
+  IMAGE: ghcr.io/saygoweb/serverplane-ci
   DEBIAN_SUITE: trixie
 
 jobs:

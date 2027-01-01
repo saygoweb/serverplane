@@ -28,11 +28,7 @@ up root-owned in a checkout.
 
 ## git / gh
 
-- `origin` = saygoweb/imscp (the fork you work in). `upstream` = i-MSCP/imscp.
-- **`gh` resolves to `upstream` by default.** Every `gh pr` / `gh repo` call needs
-  `--repo saygoweb/imscp`, otherwise it fails confusingly with
-  `No commits between … / Head ref must be a branch`.
-- Long-lived branches: `main` and `1.5.3-maintenance-sgw`. As of 2026-09 the maintenance branch is
-  an *ancestor* of `main`, so a branch cut from `main` shows ~17 unrelated commits if you target the
-  maintenance branch. Run `git merge-base` and pick the base your branch actually descends from.
+- `origin` = saygoweb/serverplane, a standalone repo (not a fork). Its history starts at i-MSCP 1.6.0;
+  earlier history and authorship are in saygoweb/imscp.
+- Long-lived branch: `main`.
 - Work branch prefixes in use: `feature/`, `fix/`, `chore/`, `pr/`, `migrate/`.

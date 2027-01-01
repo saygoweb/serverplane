@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 
-# docker/ci/prune-images.sh decides what to delete from ghcr.io/saygoweb/imscp-ci.
+# docker/ci/prune-images.sh decides what to delete from ghcr.io/saygoweb/serverplane-ci.
 # Tried on made-up versions through the script's own PRUNE_VERSIONS_FILE and
 # PRUNE_OPEN_PRS stand-ins, so no token or network is needed:
 #

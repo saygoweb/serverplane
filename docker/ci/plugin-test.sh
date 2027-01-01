@@ -12,8 +12,7 @@
 #
 # Options:
 #   --image <ref>    the CI image (default: $IMSCP_CI_IMAGE, else
-#                    ghcr.io/saygoweb/imscp-ci:bookworm; the default moves to
-#                    :trixie once main has published it, in a follow-up)
+#                    ghcr.io/saygoweb/serverplane-ci:trixie)
 #   --setup <cmd>    run before the plugin is installed, from its directory
 #                    (e.g. installing Composer dependencies)
 #   --no-install     only link the plugin in; do not install and enable it
@@ -27,8 +26,7 @@
 
 set -euo pipefail
 
-# The default moves to :trixie once main has published it (a follow-up change).
-IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/imscp-ci:bookworm}"
+IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}"
 SETUP=''
 INSTALL=yes
 KEEP=no

@@ -97,7 +97,7 @@ docker stop -t 120 "$CONTAINER" >/dev/null
 
 log "committing $1"
 docker commit \
-    --change 'LABEL org.opencontainers.image.source="https://github.com/saygoweb/imscp"' \
+    --change 'LABEL org.opencontainers.image.source="https://github.com/saygoweb/serverplane"' \
     --change "LABEL org.opencontainers.image.description=\"i-MSCP installed on Debian $DEBIAN_SUITE, for plugin CI\"" \
     --change "LABEL org.opencontainers.image.revision=\"$REVISION\"" \
     "$CONTAINER" "$1" >/dev/null

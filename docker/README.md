@@ -136,8 +136,8 @@ linked plugins appear, ready to install, exactly as on a real server.
 ## Plugin CI
 
 The same server backs the plugins' GitHub Actions, as an image with i-MSCP
-already installed: `ghcr.io/saygoweb/imscp-ci:trixie`. Plugins default to
-`:bookworm` until main has published `:trixie`.
+already installed: `ghcr.io/saygoweb/serverplane-ci:trixie`, which is what
+plugins get by default.
 
 - `docker/ci/build-image.sh <tag>` boots the development image, installs i-MSCP
   into it with `IMSCP_LINK=no` — so the installation is self-contained rather
@@ -148,9 +148,8 @@ already installed: `ghcr.io/saygoweb/imscp-ci:trixie`. Plugins default to
 - `docker/ci/prune-images.sh` keeps the registry from growing without end:
   after every build it deletes untagged versions, `pr-<n>` images of closed
   pull requests and all but the newest three `<suite>-<sha>` per suite; the
-  moving `<suite>` tags are never touched. `:bookworm`, from before the move to
-  trixie, is never pruned and never rebuilt. A closing pull request's `pr-<n>` goes at once. Try it with
-  `--dry-run`, or run `CI image` by hand with the dry-run box ticked.
+  moving `<suite>` tags are never touched. A closing pull request's `pr-<n>`
+  goes at once. Try it with `--dry-run`, or run `CI image` by hand with the dry-run box ticked.
 - `docker/ci/plugin-test.sh` boots that image with a directory of plugin
   checkouts mounted at `/var/www/imscp-plugins`, attaches one plugin with
   `docker/scripts/ci-attach-plugin.sh` (link, install and enable through the
@@ -161,7 +160,7 @@ already installed: `ghcr.io/saygoweb/imscp-ci:trixie`. Plugins default to
   ```yaml
   jobs:
     test:
-      uses: saygoweb/imscp/.github/workflows/plugin-test.yml@main
+      uses: saygoweb/serverplane/.github/workflows/plugin-test.yml@main
       with:
         test: cd test/backend && perl all.t
   ```
