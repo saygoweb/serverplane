@@ -115,7 +115,7 @@ sub loadConfig
         }
     }
 
-    # Version and build of the Git checkout the installer runs from, when it is one
+    # Version and build of the Git checkout or release archive the installer runs from, when it is one
     my @gitVersion = getGitVersion( $FindBin::Bin );
     @{main::imscpConfig}{qw/ Version Build /} = @gitVersion if @gitVersion;
 
@@ -128,10 +128,11 @@ sub loadConfig
 
 =item getGitVersion( $dir )
 
- Get the i-MSCP version and build from the Git checkout in the given directory
+ Get the version and build from the Git checkout or release archive in the given directory
 
- Param string $dir i-MSCP source directory
- Return list The nearest version tag and the short SHA of HEAD, or an empty list if $dir isn't a Git checkout or has no version tag
+ Param string $dir Source directory
+ Return list The nearest version tag and the short SHA of HEAD in a Git checkout, the version tag and the short SHA of
+             the archived commit in a source archive of a release, or an empty list if there is no such version
 
 =cut
 
@@ -139,13 +140,41 @@ sub getGitVersion
 {
     my ( $dir ) = @_;
 
-    return unless -e "$dir/.git";
+    return _getArchiveVersion( $dir ) unless -e "$dir/.git";
 
     # The installer runs as root, usually from a checkout owned by another user
     my @git = ( 'git', '-c', "safe.directory=$dir", '-C', $dir );
     my ( $version, $build, $stderr );
     execute( [ @git, qw/ describe --tags --abbrev=0 --match [0-9]* / ], \$version, \$stderr ) == 0 or return;
     execute( [ @git, qw/ rev-parse --short HEAD / ], \$build, \$stderr ) == 0 or return;
+    ( $version, $build );
+}
+
+=item _getArchiveVersion( $dir )
+
+ Get the version and build from the VERSION file, as filled in by git archive
+
+ Param string $dir Source directory
+ Return list The X.Y.Z tag and the short SHA of the archived commit, or an empty list if the file doesn't give both
+
+=cut
+
+sub _getArchiveVersion
+{
+    my ( $dir ) = @_;
+
+    open my $fh, '<', "$dir/VERSION" or return;
+    my $content = do { local $/; <$fh> } // '';
+    close $fh;
+
+    my ( $refs ) = $content =~ /^refs: (.*)$/m or return;
+    my ( $build ) = $content =~ /^commit: ([0-9a-f]{4,64})$/m or return;
+
+    # The highest version when the commit has several, like .github/workflows/tag.yml
+    my ( $version ) = sort { version->parse( "v$b" ) <=> version->parse( "v$a" ) }
+        map { /^tag: ([0-9]+\.[0-9]+\.[0-9]+)$/ ? $1 : () } split /, /, $refs;
+    return unless defined $version;
+
     ( $version, $build );
 }
 

@@ -1,5 +1,6 @@
 .gitattributes export-ignore
 .gitignore export-ignore
+VERSION export-subst
 * text eol=lf
 *.gif binary
 *.ico binary
