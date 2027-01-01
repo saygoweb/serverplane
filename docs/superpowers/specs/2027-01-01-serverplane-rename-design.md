@@ -78,7 +78,16 @@ consent, so the images are replaced with new artwork, not edited.
   two `errordocs.css` files and the skeleton pages.
 - `THEME_ASSETS_VERSION` is bumped so browsers fetch the new files.
 
-The owner supplies the final logo. A plain text placeholder is used until then.
+The artwork is on branch `design/serverplane-logo`, in `design/logo/`; its
+README maps each file to the image it replaces. Three points when using it:
+
+- The branch marks `*.ico` as binary in `.gitattributes`. That must land before
+  or with the icon copies, or git's line-ending conversion corrupts them.
+- The 82×32 image for the skeleton pages is `serverplane_logo32-skel.png`. It is
+  copied as `serverplane_logo32.png`.
+- The logo contains the product name. The text beside it in `simple.tpl` and the
+  skeleton page headers must not repeat "ServerPlane": it becomes a description
+  such as "Server Control Panel".
 
 **Text.** Page titles, menus, footers, error pages, email subjects, signatures
 and headers, installer dialogs, daemon messages, skeleton pages, README and
