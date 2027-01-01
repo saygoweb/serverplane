@@ -30,8 +30,10 @@ services:
     # i-MSCP requires a fully qualified host name, and refuses to install
     # without one. Docker writes "<ip> <hostname>.<domainname> <hostname>" into
     # /etc/hosts when both are set, which is what `hostname --fqdn` reads.
-    hostname: ${SERVERPLANE_HOSTNAME_SHORT:-imscp}
-    domainname: ${SERVERPLANE_DOMAIN:-docker.local}
+    # The IMSCP_* fallbacks are for a docker/.env from before the rename, read by
+    # a bare `docker compose`: ignoring it could recreate an installed server.
+    hostname: ${SERVERPLANE_HOSTNAME_SHORT:-${IMSCP_HOSTNAME_SHORT:-imscp}} # old name
+    domainname: ${SERVERPLANE_DOMAIN:-${IMSCP_DOMAIN:-docker.local}} # old name
 
     # systemd as PID 1. On a cgroup v2 host Docker already gives a privileged
     # container its own writable cgroup namespace, so no /sys/fs/cgroup bind

@@ -208,9 +208,9 @@ choices passed through to `preseed.pl`.
 
 The variables were named `IMSCP_*`, and the command `docker/imscp`, before the
 rename to ServerPlane. Both still work until ServerPlane 2.0.0, and a new name
-wins over its old one. Use `docker/serverplane` with an existing `docker/.env`:
-it translates the old names, but a bare `docker compose` does not, and would
-fall back to the default host name.
+wins over its old one. An existing `docker/.env` needs no change:
+`docker/serverplane` translates the old names, and `docker-compose.yml` accepts
+them too, so a bare `docker compose` does not fall back to the default host name.
 
 `preseed.pl` here is tracked and needs no editing:
 it reads its values from the environment. It differs from a production preseed
