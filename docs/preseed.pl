@@ -28,7 +28,7 @@ use warnings;
     # Master administrator (control panel) password
     #
     # Only ASCII alphabet characters and digits are allowed in password.
-    ADMIN_PASSWORD                      => '123456',
+    ADMIN_PASSWORD                      => '',
 
     # Master administrator email address
     #
@@ -41,7 +41,7 @@ use warnings;
     # for the account registration. 
     #
     # Possible value: A valid email address.
-    DEFAULT_ADMIN_ADDRESS               => 'cambell.prince@gmail.com',
+    DEFAULT_ADMIN_ADDRESS               => '',
 
     # SQL root username/password
     #
@@ -68,7 +68,7 @@ use warnings;
     # Possible values: A fully qualified hostname name (FQHN)
     #
     # Leave this parameter blank for use of default value: server hostname.
-    SERVER_HOSTNAME                     => 'srv1.saygoweb.com',
+    SERVER_HOSTNAME                     => '',
 
     # WAN IP
     #
