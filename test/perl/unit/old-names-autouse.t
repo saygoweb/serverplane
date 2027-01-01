@@ -52,6 +52,8 @@ EOT
 my $fine = "1\n2\n00\nServerPlane::File\nclean\n";
 
 prints( $fine, 'the engine loads a module, then a plugin autouses it', "$engineLoads $autouse $works" );
+prints( $fine, 'the same in a real engine process, which has loaded much more',
+    "use ServerPlane::Bootstrapper; $engineLoads $autouse $works" );
 prints( $fine, 'a plugin autouses a module, then the engine loads it',
     "use ServerPlane::EventManager; $autouse $engineLoads $works" );
 prints( $fine, 'the same before anything of the engine is loaded', "$autouse $engineLoads $works" );
