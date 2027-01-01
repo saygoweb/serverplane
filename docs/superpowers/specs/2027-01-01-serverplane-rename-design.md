@@ -70,24 +70,42 @@ the i-MSCP name. The README says ServerPlane is derived from i-MSCP.
 **Images.** The README forbids reusing i-MSCP's design material without
 consent, so the images are replaced with new artwork, not edited.
 
-- `imscp_logo.png` (212×89), `imscp_logo90.png` (231×90, 3 copies) and
-  `imscp_logo32.png` (86×32 and 82×32, 5 copies) become `serverplane_*`.
+- One image, the white mark without lettering (`serverplane-mark.svg`), replaces
+  `imscp_logo.png`, `imscp_logo90.png` (3 copies) and `imscp_logo32.png`
+  (5 copies). The panel theme, the panel error pages and the customer skeletons
+  each get a copy, because each is served separately.
+- The name "ServerPlane" is HTML text beside the mark, never part of an image.
+  It is not translated. It uses each page's existing fonts, in semi-bold, so no
+  web font is needed.
 - `favicon.ico` is replaced in all 7 places.
 - `imscp_webhosting.png` is unused and is deleted.
-- References change in `Layout.php`, `simple.css`, `ie78overrides.css`, the
-  two `errordocs.css` files and the skeleton pages.
 - `THEME_ASSETS_VERSION` is bumped so browsers fetch the new files.
 
-The artwork is on branch `design/serverplane-logo`, in `design/logo/`; its
-README maps each file to the image it replaces. Three points when using it:
+Where the mark and name appear:
 
-- The branch marks `*.ico` as binary in `.gitattributes`. That must land before
-  or with the icon copies, or git's line-ending conversion corrupts them.
-- The 82×32 image for the skeleton pages is `serverplane_logo32-skel.png`. It is
-  copied as `serverplane_logo32.png`.
-- The logo contains the product name. The text beside it in `simple.tpl` and the
-  skeleton page headers must not repeat "ServerPlane": it becomes a description
-  such as "Server Control Panel".
+| Place | Today | Change |
+|---|---|---|
+| Panel header (`ui.tpl`) | `<img>` of the logo | Mark and name |
+| Login and message page header (`simple.tpl`) | CSS background, long product name as text | Mark; the text becomes "ServerPlane" |
+| Login box, message box, error pages | Logo as a CSS background | A small mark-and-name element in the markup; the background logo and the padding that made room for it go |
+| Skeleton page headers | `<img>` and long product name | Mark; the text becomes "ServerPlane" |
+
+Admins and resellers can upload their own logo for the panel header. When one is
+set, it is shown alone, without the ServerPlane name. `layout_isUserLogo()`
+already tells the two cases apart.
+
+The mark has an empty `alt`, since the name is next to it as text. The logo rules
+in the `ie78overrides.css` files are removed: those browsers cannot show SVG, and
+they still get the name.
+
+The artwork is on branch `design/serverplane-logo`, in `design/logo/`. Stage 1
+uses `serverplane-mark-white.svg` and `favicon.ico`; the PNGs with lettering are
+not used. The branch also marks `*.ico` as binary in `.gitattributes`. That must
+land before or with the icon copies, or git's line-ending conversion corrupts
+them.
+
+Each place is checked in a browser, in all five theme colours, with and without
+an uploaded logo.
 
 **Text.** Page titles, menus, footers, error pages, email subjects, signatures
 and headers, installer dialogs, daemon messages, skeleton pages, README and
