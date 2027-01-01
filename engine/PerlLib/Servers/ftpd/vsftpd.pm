@@ -480,6 +480,8 @@ sub _mergeConfig
 
         while ( my ( $key, $value ) = each( %oldConfig ) ) {
             next unless exists $newConfig{$key};
+            # Former default, which the new one replaces
+            next if $key eq 'FTPD_BANNER' && $value eq 'Welcome to i-MSCP FTP server';
             $newConfig{$key} = $value;
         }
 
