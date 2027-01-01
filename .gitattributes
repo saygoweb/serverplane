@@ -2,6 +2,7 @@
 .gitignore export-ignore
 * text eol=lf
 *.gif binary
+*.ico binary
 *.jpg binary
 *.mo binary
 *.mgc binary
