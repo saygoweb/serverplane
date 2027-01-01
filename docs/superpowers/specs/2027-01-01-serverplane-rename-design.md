@@ -199,7 +199,9 @@ Set elsewhere, and easy to miss:
   `/etc/apt/keyrings/imscp-*.gpg`, `/etc/tmpfiles.d/imscp_panel.conf`, and the
   `init.d`, `rc*.d` and `/etc/init` files
 - the protection markers in customers' `.htaccess` files
-- Rainloop's data directory and the `~i-mscp-` suffix of rebuilt packages
+- the `~i-mscp-` suffix of rebuilt packages
+
+RainLoop's data directory stays `rainloop/imscp`: its package fixes the name.
 
 The `PORT_IMSCP_DAEMON` row in the `config` table is renamed by a normal
 database update.
