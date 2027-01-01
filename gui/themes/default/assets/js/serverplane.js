@@ -17,6 +17,22 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+// A plugin's page may define only imscp_i18n, the old name, before or after it
+// loads this script. Kept until ServerPlane 2.0.0.
+if (!("serverplane_i18n" in window)) {
+    Object.defineProperty(window, "serverplane_i18n", {
+        configurable: true,
+        get: function () {
+            return window.imscp_i18n; // old name
+        },
+        set: function (translations) {
+            Object.defineProperty(window, "serverplane_i18n", {
+                value: translations, configurable: true, enumerable: true, writable: true
+            });
+        }
+    });
+}
+
 (function($) {
     // Function to initialize page messages
     var initPageMessages = function () {

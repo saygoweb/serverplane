@@ -22,7 +22,8 @@ for my $file ( 'include/serverplane-lib.php', map { "themes/default/assets/js/se
 # Code merged later: run the script on a small repository of its own
 {
     my $repo = File::Temp->newdir();
-    make_path( "$repo/tools", "$repo/gui/public", "$repo/engine/PerlLib/iMSCP" );
+    make_path( "$repo/tools", "$repo/gui/public", "$repo/engine/PerlLib/iMSCP",
+        "$repo/gui/themes/default/assets/js" );
     copy( "$FindBin::Bin/../../tools/rename-code-names.pl", "$repo/tools/" ) or die "copy: $!";
 
     my $page = "$repo/gui/public/page.php";
@@ -34,6 +35,12 @@ for my $file ( 'include/serverplane-lib.php', map { "themes/default/assets/js/se
     open $out, '>', $module or die "$module: $!";
     print {$out} "package iMSCP::New;\n\nuse strict;\nuse warnings;\n\nsub x { 1 }\n\n1;\n__END__\n";
     close $out;
+
+    my $js = "$repo/gui/themes/default/assets/js";
+    open $out, '>', "$js/serverplane.js" or die "$js: $!";
+    print {$out} "window.imscp_i18n; // old name\n";
+    close $out;
+    symlink 'serverplane.js', "$js/imscp.js" or die "$js: $!";
 
     system( 'git', 'init', '-q', "$repo" ) == 0 or die 'git init failed';
     system( 'git', '-C', "$repo", 'add', '.' ) == 0 or die 'git add failed';
@@ -61,6 +68,9 @@ ServerPlane::Compat::loaded( __PACKAGE__ );
 __END__
 EOT
     like( $slurp->( $module ), qr/^# Old name of ServerPlane::New,.*^require ServerPlane::New;$/ms, 'its old file loads the new one' );
+
+    is( readlink( "$js/imscp.js" ), 'serverplane.js', 'the old name of a script stays' );
+    is( $slurp->( "$js/serverplane.js" ), "window.imscp_i18n; // old name\n", '  and what it points to' );
 
     is( `$^X '$repo/tools/rename-code-names.pl' --check`, '', 'a second run has nothing to do' );
 }

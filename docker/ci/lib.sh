@@ -89,6 +89,12 @@ ci_check_server() {
     done
     log "plugin pages are served"
 
+    # Plugins' pages with a layout of their own load the script by its old name
+    for path in imscp.js imscp.min.js; do
+        ci_check_page "$container" "/themes/default/assets/js/$path" 200
+    done
+    log "scripts are served by their old names"
+
     # The panel opens these server configuration files itself (SQL database and
     # user pages, mail pages, PHP editor) through the i-MSCP group; see #16.
     for file in mysql/mysql.data postfix/postfix.data php/php.data; do

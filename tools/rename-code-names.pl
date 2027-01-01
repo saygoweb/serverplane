@@ -65,7 +65,7 @@ for my $old ( files() ) {
     next unless -f $old;
     my $new = $old;
     $new =~ s/$_->[0]/$_->[1]/ for @MOVES;
-    next if $new eq $old || is_stub( $old );
+    next if $new eq $old || -l $old || is_stub( $old ); # a link stands in for a renamed file too
     note( "move $old -> $new" );
     next if $check;
     die "$new exists already; merge $old into it by hand\n" if -e $new;
