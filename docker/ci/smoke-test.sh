@@ -42,6 +42,22 @@ docker exec -i "$CONTAINER" sudo -u vu2000 php7.4 < "$(dirname "$0")/old-names.p
     || die "an i-MSCP name that plugins use is missing"
 log "old names work"
 
+# nginx passes every path that is not a file to public/plugins.php. When no
+# plugin has a route for it, the answer is the panel's 404 page. PHP answers a
+# fatal error in that file with a 200, so check the page too.
+port=$(docker exec "$CONTAINER" \
+    sed -n 's/^BASE_SERVER_VHOST_HTTP_PORT[[:space:]]*=[[:space:]]*//p' /etc/imscp/imscp.conf)
+for path in /no-such-plugin-page /no-such-plugin-page.php; do
+    answer=$(docker exec "$CONTAINER" \
+        curl -sS -w '\nstatus %{http_code}\n' "http://127.0.0.1:$port$path") \
+        || die "the panel does not answer $path"
+    if [[ "$answer" != *"status 404" || "$answer" == *"Fatal error"* ]]; then
+        printf '%s\n' "$answer" >&2
+        die "plugins.php does not answer $path with the panel's 404 page"
+    fi
+done
+log "plugin pages are served"
+
 # The panel opens these server configuration files itself (SQL database and
 # user pages, mail pages, PHP editor) through the i-MSCP group; see #16.
 for file in mysql/mysql.data postfix/postfix.data php/php.data; do

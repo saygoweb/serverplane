@@ -30,7 +30,7 @@ use ServerPlane\Plugin\PluginRoutesInjector;
 use ServerPlane\Registry;
 use Slim\App as SlimApplication;
 
-require_once __DIR__ . '/../library/serverplane-lib.php';
+require_once __DIR__ . '/../include/serverplane-lib.php';
 
 (function (): SlimApplication {
     /** @var Application $app */

@@ -91,7 +91,8 @@ for my $file ( files() ) {
             # Configuration hashes
             s/::imscp((?:Old)?)Config\b/::serverplane${1}Config/g;
             if ( $panel ) {
-                s/\bimscp-lib\.php\b/serverplane-lib.php/g;
+                # not in gui/library/, where FrontEnd.pm creates the old name only
+                s{(?<!library/)\bimscp-lib\.php\b}{serverplane-lib.php}g;
                 s/'iMSCP_Application'/'ServerPlane_Application'/g;
                 s/\bimscp_i18n\b/serverplane_i18n/g;
                 # not in `$.imscp = $.serverplane`, which defines the old name
