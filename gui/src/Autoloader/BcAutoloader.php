@@ -217,8 +217,12 @@ class BcAutoloader
             }
         }
 
+        // Both names now: PHP does not ask for the other one later, when it is
+        // in a type hint or instanceof
         if (self::isDeclared($twin)) {
             self::alias($twin, $class);
+        } elseif (self::isDeclared($class)) {
+            self::alias($class, $twin);
         }
     }
 

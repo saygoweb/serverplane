@@ -79,6 +79,27 @@ foreach ([
     $check($got === array_fill(0, 2, "$declared\\Plugin\\$name\\$name"), $what);
 }
 
+// Plugin A names a class of plugin B by the other namespace than B declares, in
+// a type hint and with instanceof. PHP does not autoload for those, so nothing
+// but the loading of the class can have declared that name.
+$write('CiHintOld', "namespace iMSCP\\Plugin\\CiHintOld;\nclass CiHintOld {}");
+$write('CiHintNew', "namespace ServerPlane\\Plugin\\CiHintNew;\nclass CiHintNew {}");
+$old = new iMSCP\Plugin\CiHintOld\CiHintOld();
+$new = new ServerPlane\Plugin\CiHintNew\CiHintNew();
+$check($old instanceof ServerPlane\Plugin\CiHintOld\CiHintOld, 'instanceof the new name, for an old plugin');
+$check($new instanceof iMSCP\Plugin\CiHintNew\CiHintNew, 'instanceof the old name, for a new plugin');
+foreach ([
+    ['a type hint by the new name, for an old plugin', $old, function (ServerPlane\Plugin\CiHintOld\CiHintOld $b) {}],
+    ['a type hint by the old name, for a new plugin', $new, function (iMSCP\Plugin\CiHintNew\CiHintNew $b) {}],
+] as [$what, $plugin, $hinted]) {
+    try {
+        $hinted($plugin);
+        $check(true, $what);
+    } catch (TypeError $e) {
+        $check(false, "$what: " . $e->getMessage());
+    }
+}
+
 // The order of PluginManager::pluginGet(), for a class without a namespace
 $write('CiGlobal', 'class iMSCP_Plugin_CiGlobal {}');
 $check(!class_exists('ServerPlane\\Plugin\\CiGlobal\\CiGlobal')
