@@ -98,6 +98,9 @@ sub apply
 
     _setState( $context, 'running' );
     my $checkout = $class->_checkout();
+    # The installer takes the locks of the new jobs, and one has no other name
+    my %new = map { $_ => 1 } ServerPlane::Migration::Names::newJobs();
+    $context->unlock( $_ ) for grep { $new{$_} } ServerPlane::Migration::Names::jobs();
     # Not in a directory that it may remove
     chdir $checkout or die( "Couldn't change to $checkout: $!\n" );
     $context->run(
@@ -105,7 +108,8 @@ sub apply
         outputToLog => 1, holdLock => ServerPlane::Migration::Context::LOCK_FILE, status => \my $status
     );
     my $log = $context->backup( 'migrate.log' );
-    die( "The installer was killed. Its output is in $log.\n" ) if $status > 128;
+    # By a signal. When it gives up itself, the status can be 255
+    die( "The installer was killed. Its output is in $log.\n" ) if $status > 128 && $status <= 128 + 64;
 
     if ( $status ) {
         ServerPlane::Migration::Step::Close->ensureClosed( $context );

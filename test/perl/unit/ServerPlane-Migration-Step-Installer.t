@@ -128,6 +128,20 @@ EOT
     ok !$s->ran( qr/^dpkg/ ), 'dpkg has nothing to finish';
 };
 
+subtest 'locks' => sub {
+    my $s = old();
+    my $other = ServerPlane::Migration::Context->new( root => $s->{'root'} );
+    $s->lock( $_ ) for ServerPlane::Migration::Names::jobs();
+    my %free;
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
+        $free{$_} = $other->lock( "/var/lock/$_.lock" ) for qw/ imscp awstats_updateall.pl /;
+        install( @_ );
+    };
+    $STEP->apply( $s );
+    ok $free{'awstats_updateall.pl'}, 'the installer can take the one that has the same name in both versions';
+    ok !$free{'imscp'}, 'the others are held';
+};
+
 subtest 'the panel stays closed' => sub {
     my $s = old();
     $s->{'answers'}->{'//serverplane-autoinstall'} = sub { unlink $s->path( $GUARD ); install( @_ ) };
@@ -137,7 +151,7 @@ subtest 'the panel stays closed' => sub {
 
 subtest 'it fails' => sub {
     my $s = old();
-    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { install( @_ ); 1 };
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { install( @_ ); 255 };
     like error( sub { $STEP->apply( $s ) } ), qr/^The installer has failed.*migrate\.log/s, 'and says where to look';
     spew( $s->path( '/etc/serverplane/serverplane.conf' ), "CORRECTED = 1\n" );
     my $seen;
