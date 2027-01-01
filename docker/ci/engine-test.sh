@@ -6,7 +6,7 @@
 #
 # Options:
 #   --image <ref>   the CI image (default: $IMSCP_CI_IMAGE, else
-#                   ghcr.io/saygoweb/imscp-ci:trixie)
+#                   ghcr.io/saygoweb/serverplane-ci:trixie)
 #   --link          replace the image's installed engine/ with this checkout's,
 #                   as docker/imscp link does: a quick loop for engine-only
 #                   changes, without building an image. Configuration and
@@ -23,7 +23,7 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/imscp-ci:trixie}"
+IMAGE="${IMSCP_CI_IMAGE:-ghcr.io/saygoweb/serverplane-ci:trixie}"
 LINK=no
 KEEP=no
 

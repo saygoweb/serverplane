@@ -56,8 +56,9 @@ unit() {
         HARNESS_PERL_SWITCHES="-MDevel::Cover=-db,$COVER_DIR/db,-silent,1,+ignore,^test/,+ignore,^engine/PerlVendor/,+ignore,^/"
         export HARNESS_PERL_SWITCHES
     fi
+    # -I. is for the installer's own modules (autoinstaller::*).
     # shellcheck disable=SC2086
-    prove -r -j4 --timer -Iengine/PerlLib -Iengine/PerlVendor -Itest/perl/lib ${PROVE_ARGS:-} "$@"
+    prove -r -j4 --timer -I. -Iengine/PerlLib -Iengine/PerlVendor -Itest/perl/lib ${PROVE_ARGS:-} "$@"
     rc=$?
     [ "$cover" = yes ] || return $rc
     cover -silent -report html -outputdir "$COVER_DIR/html" "$COVER_DIR/db" >/dev/null || rc=1

@@ -3,9 +3,7 @@
 # Tests for autoinstaller::Functions::getGitVersion(), which gives the version
 # and build the installer records from the Git checkout it runs from.
 #
-# Run from the repository root:
-#
-#   prove -I. -Iengine/PerlLib -Iengine/PerlVendor test/perl
+# Run with: test/run.sh unit test/perl/unit/autoinstaller-Functions-getGitVersion.t
 
 use strict;
 use warnings;

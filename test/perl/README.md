@@ -47,6 +47,8 @@ documented error return, has at least one test.
 
 | Module | Status | Tests |
 |---|---|---|
+| `autoinstaller::Functions` | partial | `unit/autoinstaller-Functions-getGitVersion.t` |
+| `iMSCP::DiskUsage` | partial | `unit/iMSCP-DiskUsage.t` |
 | `iMSCP::File` | partial | [unit/iMSCP-File-copyFile.t](unit/iMSCP-File-copyFile.t) |
 | `Servers::named::bind` | partial | [unit/Servers-named-bind-subdomain.t](unit/Servers-named-bind-subdomain.t), [integration/named.t](integration/named.t) |
 
