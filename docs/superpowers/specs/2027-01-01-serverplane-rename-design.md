@@ -139,9 +139,10 @@ Renames names used inside running code: namespaces, config hashes, JavaScript
 objects and Composer packages. Installed paths, config keys, commands and
 services stay `imscp` until stage 3, so servers can still upgrade normally.
 
-The `roundcube` and `rainloop` forks carry the `imscp/*` package names, so they
-are updated as part of this stage, on a new branch or tag. Existing releases
-keep installing from the old one.
+The `roundcube` and `rainloop` packages keep their `imscp/*` names. They come
+from their own repositories, and Composer names every branch after the default
+branch, so a new branch cannot carry a new name without breaking existing
+releases.
 
 Repository tooling moves too: `docker/imscp`, test
 libraries and CI variables. `plugin-test.yml` keeps accepting `imscp-ref`
@@ -154,9 +155,10 @@ beside the new `serverplane-ref`, because plugin repositories pass it.
   `instanceof` and parent classes. `imscp-lib.php` becomes a file that loads
   `serverplane-lib.php`.
 - **Registry keys:** `iMSCP_Application` stays available beside the new key.
-- **Perl:** the `iMSCP::` symbol table becomes an alias of `ServerPlane::`, and
-  a loader hook turns a request for `iMSCP/X.pm` into `ServerPlane/X.pm`. A
-  module must never be loaded twice, or singletons such as the event manager
+- **Perl:** the `iMSCP::` symbol table becomes an alias of `ServerPlane::`,
+  joined with any old symbols already in use. Each module has an `iMSCP/X.pm`
+  stub, because a plugin's own script may load an old name before any engine
+  code runs. A module must never be loaded twice, or singletons such as the event manager
   would split in two. `%::imscpConfig` is the same hash as the new one.
 - **Events:** `onBeforeAddImscpUnixUser`, `onBeforeDeleteImscpUnixUser` and
   `onAfterDeleteImscpUnixUser` get new names. Listeners registered under the
@@ -166,9 +168,7 @@ beside the new `serverplane-ref`, because plugin repositories pass it.
 `ref($object)` and `get_class()` return the new name. Plugins that compare
 class names as strings need an update; the plugin tests look for this.
 
-The Perl alias is the least proven part. Stage 2 starts with a small prototype
-that runs a real plugin through it. If that fails, the fallback is a generated
-`iMSCP/X.pm` stub for each module.
+A prototype ran all seven plugins' tests through this layer.
 
 ## Stage 3: installed names and migration
 
@@ -325,8 +325,9 @@ The first rebranded release is 1.7.0. Push the tag 1.7.0 on the tip of
 commit or a squash would get a version of its own. Fixes released from `main`
 in the meantime are merged into the branch.
 
-The compatibility layer and symlinks are removed in 2.0.0, and using an old
-name logs a deprecation notice until then.
+The compatibility layer and symlinks are removed in 2.0.0. Using an old name
+logs nothing: a Perl warning would make a plugin fail, and PHP aliases do not
+show who uses them. The release notes list the names to change.
 
 From 1.7.0, the normal installer refuses to run on an `imscp` server and points
 to `serverplane-migrate`.
@@ -335,7 +336,7 @@ to `serverplane-migrate`.
 
 | Risk | Response |
 |---|---|
-| Perl aliasing breaks a plugin | Prototype first; generated stubs as fallback |
+| Perl aliasing breaks a plugin | All seven plugins' tests run unmodified against it |
 | A hardcoded path is missed | Symlinks cover it; the CI check finds it |
 | The key file is lost | Backed up, and decryption is tested before and after |
 | Migration fails on a live server | `--check`, journal, resume, rollback and snapshot advice |
