@@ -143,7 +143,7 @@ The `roundcube` and `rainloop` forks carry the `imscp/*` package names, so they
 are updated as part of this stage, on a new branch or tag. Existing releases
 keep installing from the old one.
 
-Repository tooling moves too: `docker/imscp`, the Vagrant files, test
+Repository tooling moves too: `docker/imscp`, test
 libraries and CI variables. `plugin-test.yml` keeps accepting `imscp-ref`
 beside the new `serverplane-ref`, because plugin repositories pass it.
 
@@ -289,6 +289,8 @@ The documentation tells admins to take a full server snapshot first.
   graphql, letsencrypt, mcp, php-version and postfix-auth. Repository and
   plugin names can change separately.
 - Check whether the installer works on Debian 10, including PHP 7.4 packages.
+  Debian 10's packages have moved to `archive.debian.org`, and sury.org has
+  dropped it; `mirror-bbg-5.internet1.de/sury-php-buster/` was a working mirror.
   If it does, test the migration from upstream's tip and lift the refusal.
 
 ## Testing
@@ -313,11 +315,20 @@ migration, and before a release, not on every commit.
 
 ## Release
 
-Stages 1 and 2 merge to `main` as normal 1.x releases. Stage 3 is released as
-2.0.0. The compatibility layer and symlinks are removed in 3.0.0, and using an
-old name logs a deprecation notice until then.
+All four stages are built on `feat/serverplane-rebrand`. Each stage is one or
+more pull requests into that branch, stacked where one builds on another.
+Nothing merges to `main` until the rebrand is complete, because every merge to
+`main` publishes a release.
 
-From 2.0.0, the normal installer refuses to run on an `imscp` server and points
+The first rebranded release is 1.7.0. Push the tag 1.7.0 on the tip of
+`feat/serverplane-rebrand`, then fast-forward `main` to that commit. A merge
+commit or a squash would get a version of its own. Fixes released from `main`
+in the meantime are merged into the branch.
+
+The compatibility layer and symlinks are removed in 2.0.0, and using an old
+name logs a deprecation notice until then.
+
+From 1.7.0, the normal installer refuses to run on an `imscp` server and points
 to `serverplane-migrate`.
 
 ## Risks
