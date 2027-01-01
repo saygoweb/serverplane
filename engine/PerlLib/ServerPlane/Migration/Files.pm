@@ -29,7 +29,7 @@ use ServerPlane::Ext2Attributes;
 use parent 'Exporter';
 
 our @EXPORT_OK = qw/
-    copy expand expandSaved isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap
+    copy expand expandSaved isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap tidy
 /;
 
 =head1 DESCRIPTION
@@ -200,11 +200,24 @@ sub swap
     my ( $context, $from, $to ) = @_;
 
     my ( $new, $old ) = ( $to . $SUFFIX, "$to$SUFFIX-old" );
-    remove( $_ ) for $new, $old;
+    tidy( $to );
     $context->run( [ 'cp', '--archive', '--no-target-directory', '--', $from, $new ] );
     _rename( $to, $old ) if isThere( $to );
     _rename( $new, $to );
     remove( $old );
+}
+
+=item tidy( $path )
+
+ Remove what is left of a file or a directory that was being replaced
+
+=cut
+
+sub tidy
+{
+    my ( $path ) = @_;
+
+    remove( $path . $_ ) for $SUFFIX, "$SUFFIX-old";
 }
 
 =item saved( $context, $path )
@@ -293,7 +306,7 @@ sub remove
 {
     my ( $path ) = @_;
 
-    remove( $path . $SUFFIX ) unless $path =~ /\Q$SUFFIX\E\z/;
+    remove( $path . $SUFFIX ) unless $path =~ /\Q$SUFFIX\E(?:-old)?\z/;
     return unless isThere( $path );
     _removing( $path );
     if ( !-l $path && -d $path ) {
@@ -349,7 +362,7 @@ sub _expand
     my %found;
     for ( @patterns ) {
         ( my $pattern = substr( $top, 0, -1 ) . $_ ) =~ s/([\s\\{}\[\]~'"])/\\$1/g;
-        $found{ substr $_, $root } = 1 for grep { isThere( $_ ) && !/\Q$SUFFIX\E\z/ } glob $pattern;
+        $found{ substr $_, $root } = 1 for grep { isThere( $_ ) && !/\Q$SUFFIX\E(?:-old)?\z/ } glob $pattern;
     }
     sort keys %found;
 }
@@ -390,7 +403,7 @@ sub survey
             }
             $found{$name} = "directory $owner" . _attributes( $path );
             opendir my $dh, $path or die( "Couldn't read $path: $!\n" );
-            for ( sort grep { !/^\.\.?\z/ && !/\Q$SUFFIX\E\z/ } readdir $dh ) {
+            for ( sort grep { !/^\.\.?\z/ && !/\Q$SUFFIX\E(?:-old)?\z/ } readdir $dh ) {
                 my $child = $where ? $where->( "$name/$_" ) : "$path/$_";
                 push @left, [ "$name/$_", $child ] if defined $child;
             }

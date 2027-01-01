@@ -227,6 +227,8 @@ subtest 'steps' => sub {
         'a done step that can not take its locks again';
     is_deeply \@calls, [ 'resume A' ], 'stops it';
 
+    is join( ' ', map { $_->name() } ServerPlane::Migration->steps()),
+        'Close Backup User Directories Configuration Markers SystemFiles Cache Installer', 'the steps, in their order';
     for my $step ( ServerPlane::Migration->steps()) {
         can_ok $step, qw/ name description apply undo /;
         is "ServerPlane::Migration::Step::" . $step->name(), $step, "the name of $step";

@@ -43,7 +43,7 @@ use ServerPlane::InstalledNames;
 =cut
 
 # In the order in which they are applied
-my @STEPS = ();
+my @STEPS = qw/ Close Backup User Directories Configuration Markers SystemFiles Cache Installer /;
 
 my @DIRECTORIES = (
     ServerPlane::InstalledNames::directories(),

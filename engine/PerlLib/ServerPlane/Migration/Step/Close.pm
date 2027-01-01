@@ -94,7 +94,7 @@ sub apply
 
     # First the locks: stopping the daemon would end the engine in the middle of
     # its work
-    $class->_lock( $context );
+    $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
     $class->_waitForUser( $context );
 }
@@ -133,9 +133,44 @@ sub resume
 {
     my ( $class, $context ) = @_;
 
-    $class->_guard( $context ) unless -f $context->path( $GUARD );
-    $class->_lock( $context );
+    $class->ensureClosed( $context );
+    $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
+}
+
+=item ensureClosed( $context )
+
+ Close the panel if it isn't, such as after the installer
+
+=cut
+
+sub ensureClosed
+{
+    my ( $class, $context ) = @_;
+
+    $class->_guard( $context ) unless -f $context->path( $GUARD );
+}
+
+=item lockJobs( $context, @files )
+
+ Take these locks, and keep them as long as this process lives. Wait for the jobs
+ that have them
+
+=cut
+
+sub lockJobs
+{
+    my ( undef, $context, @files ) = @_;
+
+    my $end = time + $PATIENCE;
+    for my $file ( @files ) {
+        next if $context->lock( $file );
+        $context->say( "Waiting for the job that holds $file." );
+        until ( $context->lock( $file )) {
+            time < $end or die( "A job still holds $file. Wait until it has finished.\n" );
+            sleep 1;
+        }
+    }
 }
 
 =item open( $context )
@@ -206,27 +241,6 @@ sub _remember
         active => [ grep { ServerPlane::Migration::Services::isActive( $context, $_ ) } reverse @services ],
         links  => \%links
     } ));
-}
-
-=item _lock( $context )
-
- Take the locks of all jobs, and keep them as long as this process lives
-
-=cut
-
-sub _lock
-{
-    my ( undef, $context ) = @_;
-
-    my $end = time + $PATIENCE;
-    for my $file ( ServerPlane::Migration::Names::jobs()) {
-        next if $context->lock( $file );
-        $context->say( "Waiting for the job that holds $file." );
-        until ( $context->lock( $file )) {
-            time < $end or die( "A job still holds $file. Wait until it has finished.\n" );
-            sleep 1;
-        }
-    }
 }
 
 =item _stop( $context )

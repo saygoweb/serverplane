@@ -71,6 +71,9 @@ if ( $options{'help'} ) {
     exit 0;
 }
 
+# The shell may stand in a directory that is renamed or removed
+chdir '/' or die( "Couldn't change to /: $!\n" );
+
 my $context = ServerPlane::Migration::Context->new();
 my $status = eval { main() } // do {
     ( my $error = $@ ) =~ s/\s+\z//;

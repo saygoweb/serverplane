@@ -21,7 +21,7 @@ use warnings;
 use ServerPlane::Compat;
 use File::Basename 'dirname';
 use ServerPlane::Migration;
-use ServerPlane::Migration::Files qw/ copy expand isThere load makeDir remove saved survey swap /;
+use ServerPlane::Migration::Files qw/ copy expand isThere load makeDir remove saved survey swap tidy /;
 use ServerPlane::Migration::Names;
 
 =head1 DESCRIPTION
@@ -87,7 +87,7 @@ sub restore
         my ( $was, $is, $then ) = map { $_->{$top} // {} } $before, $now, $after // {};
         my @differ = grep { ( $was->{$_} // '' ) ne ( $is->{$_} // '' ) } sort keys %{ { %{ $was }, %{ $is } } };
         if ( $program{$top} ) {
-            putProgram( $context, $top ) if @differ;
+            @differ ? putProgram( $context, $top ) : tidy( $context->path( $top ));
             next;
         }
 

@@ -1,0 +1,197 @@
+#!/usr/bin/perl
+
+# Unit tests for ServerPlane::Migration::Step::Installer. What it puts back is in
+# ServerPlane-Migration-Restore.t and ServerPlane-Migration-Database.t.
+#
+# Run with: test/run.sh unit test/perl/unit/ServerPlane-Migration-Step-Installer.t
+
+use strict;
+use warnings;
+use FindBin;
+use JSON::PP;
+use lib "$FindBin::Bin/../lib";
+use ServerPlane::Migration;
+use ServerPlane::Migration::Files qw/ expand load save saved survey /;
+use ServerPlane::Migration::Step::Installer;
+use ServerPlaneTest::Migration qw/ error server slurp spew survives /;
+use Test::More;
+
+my $STEP = 'ServerPlane::Migration::Step::Installer';
+my $GUARD = '/etc/nginx/conf.d/00_serverplane_migration.conf';
+my $UNITS = '/etc/systemd/system';
+my $PASSWD = "imscp:x:1000:1000:i-MSCP master user:/var/local/imscp:/bin/false\nvu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:/bin/false\n";
+
+my $CRON = <<'EOT';
+PATH=/usr/bin:/bin
+
+0,30 * * * * root perl /var/www/imscp/engine/traffic/imscp-srv-traff > /var/log/imscp/imscp-srv-traff.log 2>&1
+# imscp [Package::Known] entry BEGIN
+@weekly root old
+# imscp [Package::Known] entry ENDING
+
+# imscp [Plugin::Local] entry BEGIN
+15 3 * * * root /usr/bin/plugin
+# imscp [Plugin::Local] entry ENDING
+
+# mine
+MAILTO=me@example.com
+17 4 * * * root /usr/bin/true
+EOT
+my $TEMPLATE = "PATH=/usr/bin:/bin\n\n0,30 * * * * root perl {TRAFF_ROOT_DIR}/imscp-srv-traff > {LOG_DIR}/imscp-srv-traff.log 2>&1\n";
+my $NEW_CRON = "PATH=/usr/bin:/bin\n\n0,30 * * * * root perl /var/www/serverplane/engine/traffic/serverplane-srv-traff\n"
+    . "# serverplane [Package::Known] entry BEGIN\n\@weekly root new\n# serverplane [Package::Known] entry ENDING\n";
+
+no warnings qw/ redefine once /;
+my @database;
+*ServerPlane::Migration::Database::restore = sub { push @database, 'restored' };
+*ServerPlane::Migration::Step::Installer::_checkout = sub { '/' };
+
+# After the step Cache
+sub old
+{
+    my $s = server(
+        '/etc/passwd'                       => $PASSWD =~ s/^imscp(.*)imscp:/serverplane$1serverplane:/r,
+        '/etc/group'                        => "serverplane:x:1000:\n",
+        '/etc/serverplane/serverplane.conf' => "CONF_DIR = /etc/serverplane\n",
+        '/etc/serverplane/imscp.conf'       => { link => 'serverplane.conf' },
+        '/etc/serverplane/bind/bind.data'   => "A = converted\n",
+        '/etc/imscp'                        => { link => 'serverplane' },
+        '/var/www/serverplane/gui/index.php' => 'old',
+        '/var/www/serverplane/gui/plugins/p' => 'plugin',
+        '/var/www/imscp'                    => { link => 'serverplane' },
+        '/etc/nginx/imscp_pma.conf'         => 'pma',
+        $GUARD                              => 'closed',
+        '/etc/cron.d'                       => undef,
+        '/usr/local/sbin'                   => undef
+    );
+    spew( saved( $s, $_->[0] ), $_->[1], 0644 ) for
+        [ '/etc/imscp/cron/imscp', $TEMPLATE ], [ '/etc/imscp/imscp.conf', "CONF_DIR = /etc/imscp\n" ],
+        [ '/etc/imscp/bind/bind.data', "A = old\n" ], [ '/var/www/imscp/gui/index.php', 'old' ],
+        [ '/var/www/imscp/gui/plugins/p', 'plugin' ], [ '/etc/nginx/imscp_pma.conf', 'pma' ];
+    my %before = map { $_ => survey( saved( $s, $_ )) } '/etc/imscp', '/etc/nginx', '/var/www/imscp/gui';
+    $before{'/etc/nginx'}->{$_} = survey( $s->path( '/etc/nginx' ))->{$_} for '', '/conf.d', '/conf.d/00_serverplane_migration.conf';
+    $before{'/etc/cron.d'} = survey( $s->path( '/etc/cron.d' ));
+    spew( saved( $s, $GUARD ), 'closed', 0644 );
+    spew( $s->backup( 'before.json' ), encode_json( \%before ));
+    spew( $s->backup( 'accounts/passwd' ), $PASSWD );
+    spew( $s->backup( 'active.json' ), encode_json( [ qw/ apache2 mariadb php7.4-fpm ssh / ] ));
+    spew( $s->backup( 'cron' ), $CRON );
+    $s->{'active'} = { map { $_ => 1 } qw/ nginx apache2 mariadb ssh / };
+    $s->{'answers'}->{'//serverplane-autoinstall'} = \&install;
+    $s->{'answers'}->{'usermod'} = sub {
+        my ( $self, $arguments ) = @_;
+        my %is = @{ $arguments }[0 .. 3];
+        spew( $self->path( '/etc/passwd' ), slurp( $self->path( '/etc/passwd' ))
+            =~ s/^(\Q$arguments->[-1]\E:x:\d+:\d+):.*?:.*?:/$1:$is{'-c'}:$is{'-d'}:/mr );
+        0;
+    };
+    $s;
+}
+
+sub install
+{
+    my ( $s ) = @_;
+    spew( $s->path( '/var/www/serverplane/gui/index.php' ), 'new' );
+    spew( $s->path( '/etc/serverplane/serverplane.conf' ), "CONF_DIR = /etc/serverplane\nNEW = 1\n" );
+    spew( $s->path( '/etc/cron.d/serverplane' ), $NEW_CRON );
+    spew( $s->path( '/etc/nginx/serverplane_pma.conf' ), 'pma' );
+    spew( $s->path( '/usr/local/sbin/serverplane_panel' ), 'php' );
+    spew( $s->path( '/etc/passwd' ), slurp( $s->path( '/etc/passwd' )) =~ s/i-MSCP/ServerPlane/gr =~ s{/www/imscp}{/www/serverplane}gr );
+    $s->{'active'}->{$_} = 1 for qw/ serverplane_panel serverplane_daemon serverplane_mountall /;
+    0;
+}
+
+# Undoing it gives the state before the step Configuration, which undoes the rest
+my $VIEW = qr{^/etc/(?:serverplane|passwd$|nginx/imscp_pma\.conf)};
+
+subtest 'interruptions' => sub { survives( $STEP, \&old, $VIEW ); };
+
+subtest 'applied' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    is_deeply [ $s->ran( qr/autoinstall/ ) ], [ '//serverplane-autoinstall --noprompt --verbose --debug' ], 'the installer is run';
+    my $cron = slurp( $s->path( '/etc/cron.d/serverplane' ));
+    is index( $cron, $NEW_CRON ), 0, 'the cron file of the installer';
+    is substr( $cron, length $NEW_CRON ), <<'EOT', "and the entries that aren't the old version's";
+
+# serverplane [Plugin::Local] entry BEGIN
+15 3 * * * root /usr/bin/plugin
+# serverplane [Plugin::Local] entry ENDING
+
+# mine
+MAILTO=me@example.com
+17 4 * * * root /usr/bin/true
+EOT
+    ok $s->ran( qr/^systemctl restart serverplane_mountall\.service$/ ), "customers' mounts are there once";
+    ok !-e $s->path( '/etc/nginx/imscp_pma.conf' ), 'what the installer has replaced is gone';
+    ok -f $s->path( $GUARD ), 'the panel is still closed';
+    ok !$s->ran( qr/^dpkg/ ), 'dpkg has nothing to finish';
+};
+
+subtest 'the panel stays closed' => sub {
+    my $s = old();
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { unlink $s->path( $GUARD ); install( @_ ) };
+    $STEP->apply( $s );
+    like slurp( $s->path( $GUARD )), qr/^deny all;$/m, 'even if the installer opens it';
+};
+
+subtest 'it fails' => sub {
+    my $s = old();
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { install( @_ ); 1 };
+    like error( sub { $STEP->apply( $s ) } ), qr/^The installer has failed.*migrate\.log/s, 'and says where to look';
+    spew( $s->path( '/etc/serverplane/serverplane.conf' ), "CORRECTED = 1\n" );
+    my $seen;
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
+        $seen = slurp( $s->path( '/etc/serverplane/serverplane.conf' )) . slurp( $s->path( '/var/www/serverplane/gui/index.php' ));
+        install( @_ );
+    };
+    $STEP->apply( $s );
+    is $seen, "CORRECTED = 1\nold", "the next try has the administrator's correction, and the whole old program";
+    ok $s->ran( qr/^dpkg .*--configure -a$/ ), 'dpkg finishes first';
+};
+
+subtest 'it is killed' => sub {
+    my $s = old();
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
+        spew( $s->path( '/etc/serverplane/serverplane.conf' ), 'CONF' );
+        spew( $s->path( '/etc/serverplane/serverplaneOld.conf' ), 'CONF' );
+        spew( $s->path( '/etc/serverplane/bind/bind.data' ), '' );
+        system( 'rm', '-r', $s->path( '/var/www/serverplane/gui' ));
+        137;
+    };
+    like error( sub { $STEP->apply( $s ) } ), qr/^The installer was killed/, 'and says so';
+    my @seen;
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
+        @seen = ( ( map { slurp( $s->path( "/etc/serverplane/$_" )) } 'serverplane.conf', 'bind/bind.data' ),
+            slurp( $s->path( '/var/www/serverplane/gui/plugins/p' )), -e $s->path( '/etc/serverplane/serverplaneOld.conf' ) ? 1 : 0 );
+        install( @_ );
+    };
+    $STEP->apply( $s );
+    is_deeply \@seen, [ "CONF_DIR = /etc/serverplane\n", "A = converted\n", 'plugin', 0 ],
+        'the next try begins with the converted configuration and the whole old program';
+};
+
+subtest 'undone' => sub {
+    my $s = old();
+    @database = ();
+    $STEP->undo( $s );
+    is_deeply [ @database, @{ $s->{'commands'} } ], [], 'nothing is done when it has never been run';
+
+    $STEP->apply( $s );
+    $s->{'commands'} = [];
+    $STEP->undo( $s );
+    is slurp( $s->path( '/var/www/imscp/gui/index.php' )), 'old', 'the old program';
+    ok !-e $s->path( $_ ), "$_ is gone" for '/etc/cron.d/serverplane', '/etc/nginx/serverplane_pma.conf', '/usr/local/sbin/serverplane_panel';
+    is_deeply \@database, [ 'restored' ], 'the databases';
+    ok !$s->{'active'}->{$_}, "$_ is stopped" for qw/ serverplane_panel serverplane_daemon /;
+    like slurp( $s->path( '/etc/passwd' )), qr{^vu2000:x:1001:1001:i-MSCP Control Panel Web User:/var/www/imscp/gui:}m,
+        "the panel's web user has its comment and home";
+    is_deeply load( $s->backup( 'restart.json' )), [ qw/ mariadb php7.4-fpm apache2 / ],
+        "customers' services are to be restarted, the database first, and no others";
+    ok -f $s->path( $GUARD ), 'the panel is still closed';
+    my @mounts = grep { !/reset-failed/ } $s->ran( qr/mountall/ );
+    is_deeply \@mounts, [ "/usr/bin/perl /var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
+        "customers' mounts are the old service's again";
+};
+
+done_testing;
