@@ -121,9 +121,7 @@ a:hover,
 }
 
 #logo {
-    background: transparent url('../images/imscp_logo32.png') no-repeat .5em center;
     height: 50px;
-    padding-left: 100px;
     line-height: 50px;
 }
 
@@ -260,38 +258,38 @@ a:hover,
     padding-bottom: 30px;
     margin: 0 auto 0 auto;
 
-    background-position: center 30px, bottom, top;
-    background-repeat: no-repeat, repeat-x, repeat;
-    background-size: auto, 100% 100%, auto;
+    background-position: bottom, top;
+    background-repeat: repeat-x, repeat;
+    background-size: 100% 100%, auto;
     border: 1px solid silver;
     border-radius: 20px;
     box-shadow: 0px 0px 5px 0px rgba(50, 50, 50, 0.75);
 }
 
 .black #login {
-    background-image: url('../images/imscp_logo90.png'), url(../images/black/login/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/black/login/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .blue #login {
-    background-image: url('../images/imscp_logo90.png'), url(../images/blue/login/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/blue/login/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .green #login {
-    background-image: url('../images/imscp_logo90.png'), url(../images/green/login/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/green/login/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .red #login {
-    background-image: url('../images/imscp_logo90.png'), url(../images/red/login/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/red/login/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .yellow #login {
-    background-image: url('../images/imscp_logo90.png'), url(../images/yellow/login/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/yellow/login/gradient_box.png), url(../images/stripe_box.png);
 }
 
 #login form {
     display: inline-block;
     position: relative;
-    margin-top: 150px;
+    margin-top: 0;
 }
 
 #login table {
@@ -394,12 +392,12 @@ table td {
     position: relative;
     width: 453px;
     margin: 0 auto;
-    padding: 100px 10px 10px 10px;
+    padding: 10px;
     text-align: center;
 
-    background-position: left top, bottom, top;
-    background-repeat: no-repeat, repeat-x, repeat;
-    background-size: auto, 100% 100%, auto;
+    background-position: bottom, top;
+    background-repeat: repeat-x, repeat;
+    background-size: 100% 100%, auto;
     border: 1px solid silver;
     border-radius: 20px;
     box-shadow: 0px 0px 5px 0px rgba(50, 50, 50, 0.75);
@@ -407,23 +405,23 @@ table td {
 }
 
 .black #message_container {
-    background-image: url('../images/imscp_logo90.png'), url(../images/black/box/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/black/box/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .blue #message_container {
-    background-image: url('../images/imscp_logo90.png'), url(../images/blue/box/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/blue/box/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .green #message_container {
-    background-image: url('../images/imscp_logo90.png'), url(../images/green/box/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/green/box/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .red #message_container {
-    background-image: url('../images/imscp_logo90.png'), url(../images/red/box/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/red/box/gradient_box.png), url(../images/stripe_box.png);
 }
 
 .yellow #message_container {
-    background-image: url('../images/imscp_logo90.png'), url(../images/yellow/box/gradient_box.png), url(../images/stripe_box.png);
+    background-image: url(../images/yellow/box/gradient_box.png), url(../images/stripe_box.png);
 }
 
 #message_container h1 {

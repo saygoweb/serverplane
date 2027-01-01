@@ -7,6 +7,7 @@
     <link rel="shortcut icon" href="{THEME_ASSETS_PATH}/images/favicon.ico">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/jquery-ui-{THEME_COLOR}.css?v={THEME_ASSETS_VERSION}">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/simple.css?v={THEME_ASSETS_VERSION}">
+    <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/brand.css?v={THEME_ASSETS_VERSION}">
     <!--[if (IE 7)|(IE 8)]>
     <link href="{THEME_ASSETS_PATH}/css/ie78overrides.css?v={THEME_ASSETS_VERSION}" rel="stylesheet">
     <![endif]-->
@@ -21,7 +22,7 @@
 <div class="wrapper">
     <!-- BDP: header_block -->
     <div id="header">
-        <div id="logo"><span>{productLongName}</span></div>
+        <div id="logo"><span class="brand"><span class="brand-mark"></span><span class="brand-name">ServerPlane</span></span></div>
         <div id="copyright"><span><a href="{productLink}" target="blank">{productCopyright}</a></span></div>
     </div>
     <!-- EDP: header_block -->

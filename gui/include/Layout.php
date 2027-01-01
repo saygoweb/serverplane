@@ -280,14 +280,19 @@ function layout_init(Event $event)
 
     /** @var $tpl TemplateEngine */
     $tpl = $event->getParam('templateEngine');
+    $logo = isset($_SESSION['user_id']) ? layout_getUserLogo() : '';
+    $logoName = $logo === '' ? '' : layout_brandName($logo);
+
     $tpl->assign([
         'THEME_CHARSET'        => 'UTF-8',
         'THEME_ASSETS_PATH'    => '/themes/' . $cfg['USER_INITIAL_THEME']
             . '/assets',
         'THEME_ASSETS_VERSION' => $themesAssetsVersion,
         'THEME_COLOR'          => $color,
-        'ISP_LOGO'             => isset($_SESSION['user_id'])
-            ? layout_getUserLogo() : '',
+        'ISP_LOGO'             => $logo,
+        'ISP_LOGO_NAME'        => $logoName,
+        // The default mark needs no alternative text: the name follows it
+        'ISP_LOGO_ALT'         => $logo !== '' && $logoName === '' ? 'ISP logo' : '',
         'JS_TRANSLATIONS'      => i18n_getJsTranslations()
     ]);
     $tpl->parse('LAYOUT', 'layout');
@@ -395,10 +400,9 @@ function layout_getUserLogo($searchForCreator = true, $returnDefault = true)
         }
 
         if (file_exists(
-            $cfg['ROOT_TEMPLATE_PATH'] . '/assets/images/imscp_logo.png')
+            $cfg['ROOT_TEMPLATE_PATH'] . '/assets/images/serverplane-mark.svg')
         ) {
-            return '/themes/' . $_SESSION['user_theme']
-                . '/assets/images/imscp_logo.png';
+            return layout_getDefaultLogoPath();
         }
 
         // no logo available, we are using default
@@ -541,8 +545,7 @@ function layout_deleteUserLogo($logoFilePath = NULL, $onlyFile = false)
  */
 function layout_isUserLogo($logoPath)
 {
-    if ($logoPath == '/themes/' . $_SESSION['user_theme']
-        . '/assets/images/imscp_logo.png'
+    if ($logoPath == layout_getDefaultLogoPath()
         || $logoPath == Registry::get('config')['ISP_LOGO_PATH'] . '/'
         . 'isp_logo.gif'
     ) {
@@ -550,6 +553,34 @@ function layout_isUserLogo($logoPath)
     }
 
     return true;
+}
+
+/**
+ * Returns the path of the default logo, which is the ServerPlane mark
+ *
+ * @return string
+ */
+function layout_getDefaultLogoPath()
+{
+    // There is no theme in the session on error pages shown before login
+    $theme = isset($_SESSION['user_theme'])
+        ? $_SESSION['user_theme']
+        : Registry::get('config')['USER_INITIAL_THEME'];
+
+    return '/themes/' . $theme . '/assets/images/serverplane-mark.svg';
+}
+
+/**
+ * Returns the product name to show beside the given logo
+ *
+ * An uploaded logo replaces both the mark and the name.
+ *
+ * @param string $logoPath Logo path
+ * @return string HTML, empty for a user's logo
+ */
+function layout_brandName($logoPath)
+{
+    return layout_isUserLogo($logoPath) ? '' : '<span class="brand-name">ServerPlane</span>';
 }
 
 /**
