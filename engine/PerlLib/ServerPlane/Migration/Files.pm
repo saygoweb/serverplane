@@ -159,13 +159,16 @@ sub copy
 
 =item move( $from, $to )
 
- Rename it, in place of a file that is there
+ Rename it, in place of a file or a link that is there
 
 =cut
 
 sub move
 {
-    _rename( @_ );
+    my ( $from, $to ) = @_;
+
+    remove( $to . $SUFFIX );
+    _rename( $from, $to );
 }
 
 =item swap( $context, $from, $to )
