@@ -221,8 +221,8 @@ sub install
     # Not really the right place to do that job but we have not really choice
     # because this must be done before installation of new files
     my $service = ServerPlane::Service->getInstance();
-    if ( $service->hasService( 'imscp_network' ) ) {
-        $service->remove( 'imscp_network' );
+    if ( $service->hasService( 'imscp_network' ) ) { # old name
+        $service->remove( 'imscp_network' ); # old name
     }
 
     my $bootstrapper = ServerPlane::Bootstrapper->getInstance();

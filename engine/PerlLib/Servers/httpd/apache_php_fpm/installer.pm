@@ -791,7 +791,7 @@ sub _cleanup
     my $rs = eval {
         my $rs = $self->{'events'}->trigger( 'beforeHttpdCleanup' );
         $rs ||= $self->{'httpd'}->disableSites(
-            'imscp.conf',
+            'imscp.conf', # old name
             '00_modcband.conf',
             '00_master.conf',
             '00_master_ssl.conf'
@@ -813,7 +813,7 @@ sub _cleanup
         }
 
         for my $file (
-            'imscp.conf',
+            'imscp.conf', # old name
             '00_modcband.conf',
             '00_master.conf',
             '00_master_ssl.conf'
@@ -825,14 +825,14 @@ sub _cleanup
             return $rs if $rs;
         }
 
-        $rs = $self->{'httpd'}->disableModules( 'php_fpm_imscp', 'fastcgi_imscp' );
+        $rs = $self->{'httpd'}->disableModules( 'php_fpm_imscp', 'fastcgi_imscp' ); # old name
         return $rs if $rs;
 
         for my $file (
-            'fastcgi_imscp.conf',
-            'fastcgi_imscp.load',
-            'php_fpm_imscp.conf',
-            'php_fpm_imscp.load'
+            'fastcgi_imscp.conf', # old name
+            'fastcgi_imscp.load', # old name
+            'php_fpm_imscp.conf', # old name
+            'php_fpm_imscp.load' # old name
         ) {
             next unless -f "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file";
             $rs = ServerPlane::File->new(

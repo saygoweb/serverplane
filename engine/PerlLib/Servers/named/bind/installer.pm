@@ -849,7 +849,7 @@ sub _oldEngineCompatibility
     }
 
     if ( ServerPlane::ProgramFinder::find( 'resolvconf' ) ) {
-        $rs = execute( "resolvconf -d lo.imscp", \my $stdout, \my $stderr );
+        $rs = execute( "resolvconf -d lo.imscp", \my $stdout, \my $stderr ); # old name
         debug( $stdout ) if $stdout;
         error( $stderr || 'Unknown error' ) if $rs;
         return $rs if $rs;

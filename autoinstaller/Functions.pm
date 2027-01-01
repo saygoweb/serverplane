@@ -695,7 +695,7 @@ sub _savePersistentData
             ServerPlane::Dir->new(
                 dirname => "$dataDir/_default_"
             )->moveDir(
-                "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp"
+                "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/rainloop/imscp" # old name
             );
         }
 
@@ -915,14 +915,14 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/courier/backup",
         "$::serverplaneConfig{'CONF_DIR'}/courier/working",
         "$::serverplaneConfig{'CONF_DIR'}/postfix/backup",
-        "$::serverplaneConfig{'CONF_DIR'}/postfix/imscp",
+        "$::serverplaneConfig{'CONF_DIR'}/postfix/imscp", # old name
         "$::serverplaneConfig{'CONF_DIR'}/postfix/parts",
         "$::serverplaneConfig{'CONF_DIR'}/postfix/working",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
         "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
-        "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr",
-        '/var/local/imscp/.composer',
-        '/var/local/imscp/packages',
+        "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr", # old name
+        '/var/local/imscp/.composer', # old name
+        '/var/local/imscp/packages', # old name
         "$::serverplaneConfig{'CONF_DIR'}/pma",
         "$::serverplaneConfig{'CONF_DIR'}/roundcube",
         "$::serverplaneConfig{'CONF_DIR'}/rainloop",
@@ -937,16 +937,16 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect.tpl",
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_redirect_ssl.tpl",
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/domain_ssl.tpl",
-        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch",
-        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch",
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_allow_writeable_root.patch", # old name
+        "$::serverplaneConfig{'CONF_DIR'}/vsftpd/imscp_pthread_cancel.patch", # old name
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/php5.itk.ini",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.0",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.1",
-        '/etc/default/imscp_panel',
+        '/etc/default/imscp_panel', # old name
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master_ssl.conf",
-        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf",
-        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_php.conf",
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf", # old name
+        "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_php.conf", # old name
         "$::serverplaneConfig{'CONF_DIR'}/frontend/nginx.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/php-fcgi-starter",
         "$::serverplaneConfig{'CONF_DIR'}/listeners.d/README",
@@ -958,9 +958,9 @@ sub _removeObsoleteFiles
         # into systemd confdir)
         "/etc/systemd/system/php5-fpm.override",
         "/etc/init/php5-fpm.override", # Removed in 1.4.x
-        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf",
-        '/usr/local/lib/imscp_panel/imscp_panel_checkconf', # Removed in 1.4.x,
-        '/var/local/imscp/composer.phar'
+        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
+        '/usr/local/lib/imscp_panel/imscp_panel_checkconf', # Removed in 1.4.x, old name
+        '/var/local/imscp/composer.phar' # old name
     ) {
         next unless -f $file;
         my $rs = ServerPlane::File->new( filename => $file )->delFile();
