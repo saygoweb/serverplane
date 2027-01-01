@@ -392,7 +392,7 @@ abstract class AbstractPlugin
      *  // handler, that is, the PHP script that is responsible to handle
      *  // the request. Note that named placeholders are not supported.
      *  //
-     *  // This method will be removed in next ServerPlane minor version (1.5.4).
+     *  // This method will be removed in next i-MSCP minor version (1.5.4).
      *  '/client/SamplePlugin/HelloWorld' => __DIR__ . '/frontend/hello_world.php',
      *
      *   //// Plugin API >= 1.5.1

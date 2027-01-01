@@ -92,6 +92,7 @@ my $KEEP = qr{
     | i-MSCP(?=\ versions\ older)
     | (?<=previous\ )i-MSCP(?=\ versions)
     | (?<=legacy\ )i-MSCP
+    | i-MSCP(?=\ (?:patched\ out|minor\ version\ \(1\.))
 
     # Old code names, and values that older versions wrote
     | \biMSCP(?=::|\\|/[A-Z])

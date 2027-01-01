@@ -11,7 +11,7 @@ so Composer resolves them and then fails to download them (HTTP 404), and the
 whole install stops in `ServerPlane::Composer`.
 
 Those releases bundled MonstaFTP 2.9.1. MonstaFTP 2.x is proprietary: its
-licence does not allow redistributing it on its own, and ServerPlane patched out
+licence does not allow redistributing it on its own, and i-MSCP patched out
 its Pro licence check to get connection restrictions. It is not carried here.
 
 ## What it installs
