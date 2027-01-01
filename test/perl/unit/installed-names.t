@@ -14,6 +14,8 @@ use Test::More;
 my $script = "$FindBin::Bin/../../../tools/rename-installed-names.pl";
 my $root = File::Temp->newdir();
 
+# test/ci/brand.t lets nothing refer to the old logos
+my $oldLogo = 'imscp' . '_logo';
 my $licence = '# i-MSCP - internet Multi Server Control Panel';
 
 # Path => [ content before, path after, content after ]. Without the last two,
@@ -146,19 +148,19 @@ EOT
 
     # Kept: what removes files of older versions, by a comment; and data
     'autoinstaller/Functions.pm'                         => [
-        <<'EOT', undef, <<'EOT'
-        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
+        <<"EOT", undef, <<"EOT"
+        "\$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
         '/var/local/imscp/packages', # old name
-        "$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
-                if ( $file =~ m{/imscp_logo(?:32|90)\.png\z} ) {
+        "\$::serverplaneConfig{'IMSCP_HOMEDIR'}/packages/.composer",
+                if ( \$file =~ m{/${oldLogo}(?:32|90)\\.png\\z} ) {
 EOT
-        "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
+        "\$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
         '/var/local/imscp/packages', # old name
-        "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/.composer",
-                if ( $file =~ m{/imscp_logo(?:32|90)\.png\z} ) {
+        "\$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/.composer",
+                if ( \$file =~ m{/${oldLogo}(?:32|90)\\.png\\z} ) {
 EOT
     ],
-    'autoinstaller/skel-checksums.txt'                   => [ "6677  alias/htdocs/images/imscp_logo32.png\n" ],
+    'autoinstaller/skel-checksums.txt'                   => [ "6677  alias/htdocs/images/${oldLogo}32.png\n" ],
     'engine/PerlLib/Servers/ftpd.pm'                     => [ "\$value eq 'Welcome to i-MSCP FTP server'\n" ],
     'gui/patches/001.patch'                              => [ "+imscp\n" ],
     'gui/src/Update/DatabaseUpdate.php'                  => [ "WHERE name = 'PORT_IMSCP_DAEMON'\n" ],

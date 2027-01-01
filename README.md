@@ -11,9 +11,6 @@ ServerPlane has been designed for professional Hosting Service Providers
 ServerPlane is derived from i-MSCP (internet Multi Server Control Panel),
 © 2010-2020 Laurent Declercq.
 
-Internal names still use `serverplane` (commands such as `serverplane-autoinstall`, paths
-such as `/etc/serverplane`) and will change in a later release.
-
 ### Source & releases
 
 * [Repository](https://github.com/saygoweb/serverplane)

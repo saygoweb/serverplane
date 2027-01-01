@@ -27,7 +27,7 @@ use strict;
 use warnings;
 use autouse 'ServerPlane::Stepper' => qw/ step /;
 use Digest::SHA;
-use File::Basename qw/ dirname fileparse /;
+use File::Basename qw/ basename dirname fileparse /;
 use File::Find 'find';
 use ServerPlane::Boolean;
 use ServerPlane::Bootstrapper;
@@ -891,16 +891,20 @@ sub _mentions
     FALSE;
 }
 
-=item _removeObsoleteFiles( )
+=item _removeObsoleteFiles( [ $root = '' ] )
 
  Removes obsolete files
 
+ Param string $root OPTIONAL Directory that stands for the root directory
  Return int 0 on success, other on failure
 
 =cut
 
 sub _removeObsoleteFiles
 {
+    my ( $root ) = @_;
+    $root //= '';
+
     for my $dir ( "$::serverplaneConfig{'CACHE_DATA_DIR'}/addons",
         "$::serverplaneConfig{'CONF_DIR'}/apache/backup",
         "$::serverplaneConfig{'CONF_DIR'}/apache/skel/alias/phptmp",
@@ -921,8 +925,8 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/domain_disable_page",
         "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/.composer",
         "$::serverplaneConfig{'LOG_DIR'}/imscp-arpl-msgr", # old name
-        '/var/local/imscp/.composer', # old name
-        '/var/local/imscp/packages', # old name
+        "$root/var/local/imscp/.composer", # old name
+        "$root/var/local/imscp/packages", # old name
         "$::serverplaneConfig{'CONF_DIR'}/pma",
         "$::serverplaneConfig{'CONF_DIR'}/roundcube",
         "$::serverplaneConfig{'CONF_DIR'}/rainloop",
@@ -930,6 +934,7 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp",
         "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin",
     ) {
+        next if _isBehindOldName( $dir );
         ServerPlane::Dir->new( dirname => $dir )->remove();
     }
 
@@ -942,7 +947,7 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/apache/parts/php5.itk.ini",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.0",
         "$::serverplaneConfig{'CONF_DIR'}/dovecot/dovecot.conf.2.1",
-        '/etc/default/imscp_panel', # old name
+        "$root/etc/default/imscp_panel", # old name
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/00_master_ssl.conf",
         "$::serverplaneConfig{'CONF_DIR'}/frontend/imscp_fastcgi.conf", # old name
@@ -953,21 +958,45 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htgroup",
         "$::serverplaneConfig{'CONF_DIR'}/skel/domain/.htpasswd",
         "$::serverplaneConfig{'SERVERPLANE_HOMEDIR'}/packages/composer.phar",
-        '/usr/sbin/maillogconvert.pl',
+        "$root/usr/sbin/maillogconvert.pl",
         # Due to a mistake in previous i-MSCP versions (Upstart conffile copied
         # into systemd confdir)
-        "/etc/systemd/system/php5-fpm.override",
-        "/etc/init/php5-fpm.override", # Removed in 1.4.x
+        "$root/etc/systemd/system/php5-fpm.override",
+        "$root/etc/init/php5-fpm.override", # Removed in 1.4.x
         "$::serverplaneConfig{'CONF_DIR'}/imscp.old.conf", # old name
-        '/usr/local/lib/imscp_panel/imscp_panel_checkconf', # Removed in 1.4.x, old name
-        '/var/local/imscp/composer.phar' # old name
+        "$root/usr/local/lib/imscp_panel/imscp_panel_checkconf", # Removed in 1.4.x, old name
+        "$root/var/local/imscp/composer.phar" # old name
     ) {
-        next unless -f $file;
+        next if !-f $file || _isBehindOldName( $file );
         my $rs = ServerPlane::File->new( filename => $file )->delFile();
         return $rs if $rs;
     }
 
     0;
+}
+
+=item _isBehindOldName( $path )
+
+ Whether a path leads through a link that stands for a renamed directory
+
+ On a migrated server, /var/local/imscp for instance is an old name of
+ /var/local/serverplane, which is in use.
+
+ Param string $path
+ Return bool
+
+=cut
+
+sub _isBehindOldName
+{
+    my ( $path ) = @_;
+
+    while ( ( my $parent = dirname( $path ) ) ne $path ) {
+        $path = $parent;
+        return TRUE if -l $path && basename( $path ) =~ /^imscp/; # old name
+    }
+
+    FALSE;
 }
 
 =item _processXmlFile( $filepath )

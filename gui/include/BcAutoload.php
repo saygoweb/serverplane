@@ -23,3 +23,20 @@
 use ServerPlane\Autoloader\BcAutoloader;
 
 BcAutoloader::register();
+
+// Functions that plugins call by their old names, until ServerPlane 2.0.0
+
+function imscp_limit_check($data, $extra = -1) // old name
+{
+    return serverplane_limit_check($data, $extra);
+}
+
+function imscp_domain_exists($domainName, $resellerId) // old name
+{
+    return serverplane_domain_exists($domainName, $resellerId);
+}
+
+function imscp_getResellerProperties($resellerId, $forceReload = false) // old name
+{
+    return serverplane_getResellerProperties($resellerId, $forceReload);
+}

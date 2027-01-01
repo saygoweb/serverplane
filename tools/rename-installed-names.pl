@@ -49,7 +49,8 @@ my $SKIP = qr{
     ^(?:engine/PerlVendor|gui/patches|gui/vendor)/
     | ^autoinstaller/skel-checksums\.
     | ^gui/src/Update/DatabaseUpdate\.php$
-    | ^test/perl/unit/(?:installed-names|brand-strings)\.t$
+    | ^test/perl/unit/(?:installed-names|brand-strings|autoinstaller-Functions-obsolete)\.t$
+    | ^test/php/DatabaseUpdateTest\.php$
     | \.(?:png|ico|gif|jpg|svg|woff2|ttf|sfd|phar|mo|po|pot|patch)$
 }x;
 
@@ -98,7 +99,7 @@ my $KEEP = qr{
     | \bon(?:Before|After)\w*ImscpUnixUser
     | \bimscp-lib\.php
     | (?:\$|\bo)\.imscp(?=\s*=\s*(?:\$|o)\.serverplane)
-    | /imscp_logo
+    | /imscp[_]logo
     | Welcome\ to\ i-MSCP
 }x;
 

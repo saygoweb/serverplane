@@ -625,7 +625,7 @@
             "dist": {
                 "type": "path",
                 "url": "composer-packages/composer-installers",
-                "reference": "5b71331d4e3c0489652aec3fb38c14311a5759db"
+                "reference": "6e2bf4abeba96c305af0b9dba4a71f51927def2b"
             },
             "require": {
                 "composer-plugin-api": "^1.1 || ^2.0",

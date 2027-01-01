@@ -12,6 +12,8 @@
 PATH=/sbin:/usr/sbin:/bin:/usr/bin
 DESC="PHP FastCGI process Manager Daemon for ServerPlane FrontEnd"
 NAME=serverplane_panel
+# The kernel keeps the first 15 characters of the name of a process
+COMM=$(printf %.15s $NAME)
 DAEMON=/usr/local/sbin/$NAME
 DAEMON_ARGS="--daemonize --fpm-config /usr/local/etc/serverplane_panel/php-fpm.conf -c /usr/local/etc/serverplane_panel/php.ini"
 CONF_PIDFILE=$(sed -n 's/^pid\s*=\s*//p' /usr/local/etc/serverplane_panel/php-fpm.conf)
@@ -70,7 +72,7 @@ do_stop()
 	#   1 if daemon was already stopped
 	#   2 if daemon couldn't be stopped
 	#   other if a failure occurred
-	start-stop-daemon --stop --quiet --retry=QUIT/$TIMEOUT/TERM/5/KILL/5 --pidfile $PIDFILE --name $NAME
+	start-stop-daemon --stop --quiet --retry=QUIT/$TIMEOUT/TERM/5/KILL/5 --pidfile $PIDFILE --name $COMM
 	RETVAL="$?"
 	[ "$RETVAL" = 2 ] && return 2
 	# Wait for children to finish too if this is a daemon that forks
@@ -95,7 +97,7 @@ do_reload() {
 	# restarting (for example, when it is sent a SIGHUP),
 	# then implement that here.
 	#
-	start-stop-daemon --stop --signal USR2 --quiet --pidfile $PIDFILE --name $NAME
+	start-stop-daemon --stop --signal USR2 --quiet --pidfile $PIDFILE --name $COMM
 	return 0
 }
 

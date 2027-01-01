@@ -78,7 +78,7 @@ class DatabaseUpdate extends AbstractUpdate
     /**
      * @var int Last database update revision
      */
-    protected $lastUpdate = 288;
+    protected $lastUpdate = 289;
 
     /**
      * Singleton - Make new unavailable
@@ -3318,6 +3318,24 @@ class DatabaseUpdate extends AbstractUpdate
             $this->addColumn(
                 'domain', 'domain_disk_usage_time', 'int(10) unsigned DEFAULT NULL AFTER domain_disk_sql'
             )
+        ];
+    }
+
+    /**
+     * Rename the settings that are named after i-MSCP
+     *
+     * A row that has the new name already stays as it is.
+     *
+     * @return array SQL statements to be executed
+     */
+    protected function r289()
+    {
+        return [
+            "UPDATE IGNORE config SET name = 'PORT_SERVERPLANE_DAEMON',"
+                . " value = REPLACE(value, ';i-MSCP-Daemon;', ';ServerPlane-Daemon;')" // i-MSCP's label
+                . " WHERE name = 'PORT_IMSCP_DAEMON'",
+            "UPDATE IGNORE config SET name = 'SERVERPLANE_SUPPORT_SYSTEM' WHERE name = 'IMSCP_SUPPORT_SYSTEM'",
+            "DELETE FROM config WHERE name IN ('PORT_IMSCP_DAEMON', 'IMSCP_SUPPORT_SYSTEM')"
         ];
     }
 }

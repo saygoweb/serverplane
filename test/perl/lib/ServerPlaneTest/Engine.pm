@@ -18,7 +18,12 @@ use parent 'Exporter';
 our @EXPORT_OK = qw/ boot_engine engine_dir dbh run_engine is_ok is_gone /;
 
 # IMSCP_ENGINE_DIR is the old name.
-sub engine_dir { $ENV{'SERVERPLANE_ENGINE_DIR'} || $ENV{'IMSCP_ENGINE_DIR'} || '/var/www/imscp/engine' } # old name
+sub engine_dir
+{
+    $ENV{'SERVERPLANE_ENGINE_DIR'}
+        || $ENV{'IMSCP_ENGINE_DIR'} # old name
+        || '/var/www/serverplane/engine';
+}
 
 # No lock: serverplane-rqst-mngr, run by run_engine(), takes it.
 sub boot_engine
