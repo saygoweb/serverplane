@@ -26,6 +26,7 @@ package Package::BackupFeature;
 use strict;
 use warnings;
 use ServerPlane::Boolean;
+use ServerPlane::Debug 'warning';
 use ServerPlane::Getopt;
 use Servers::cron;
 use parent 'Common::SingletonClass';
@@ -197,6 +198,15 @@ sub _dialogForClientBackup
 
     my $value = ::setupGetQuestion( 'BACKUP_DOMAINS', 'yes' );
 
+    # Up to 1.6.x this dialog, shown by --reconfigure, saved 0 whatever the
+    # answer was, which turned the backups off. An unattended installation can't
+    # ask again: leave them off.
+    if ( $value eq '0' && ServerPlane::Getopt->noprompt ) {
+        warning( 'Customer backups are off: the answer given to --reconfigure was not saved. To turn them on, set'
+            . ' BACKUP_DOMAINS to yes by running the installer with --reconfigure backup.' );
+        $value = 'no';
+    }
+
     if ( $dialog->executeRetval != 30
         && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ backup all / )
         && grep ( $_ eq $value, qw/ yes no / )
@@ -212,7 +222,7 @@ When this feature is enabled, resellers can enable backup feature for their clie
 EOF
     return 30 if $ret == 30;
 
-    ::setupSetQuestion( 'BACKUP_DOMAINS', $ret = 0 );
+    ::setupSetQuestion( 'BACKUP_DOMAINS', $ret ? 'no' : 'yes' );
     0;
 }
 
