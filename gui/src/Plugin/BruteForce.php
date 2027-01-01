@@ -163,7 +163,7 @@ class BruteForce extends AbstractPlugin
                 'build'       => '2019062200',
                 'require_api' => '1.0.0',
                 'desc'        => 'Provides countermeasures against brute-force and dictionary attacks.',
-                'url'         => 'http://www.i-mscp.net'
+                'url'         => 'https://github.com/saygoweb/serverplane'
             ];
         }
 

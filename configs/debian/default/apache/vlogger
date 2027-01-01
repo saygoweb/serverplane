@@ -581,7 +581,7 @@ virtualhost parsing is disabled, and a single file is written in LOGDIR
 using the TEMPLATE (%m%d%Y-error.log is default for -e). When running with
 -r, the template becomes %m%d%Y-%T-xxx.log. SIZE is given in bytes.
 
-Report bugs at https://youtrack.i-mscp.net/
+Report bugs at https://github.com/saygoweb/serverplane
 
 EOF
 }

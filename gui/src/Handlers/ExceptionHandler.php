@@ -107,7 +107,7 @@ class ExceptionHandler extends AbstractHandler
         }
 
         $json = [
-            'message' => 'i-MSCP - internet Multi Server Control Panel - Fatal Error',
+            'message' => 'ServerPlane - Fatal Error',
         ];
 
         if ($debug) {
@@ -142,7 +142,7 @@ class ExceptionHandler extends AbstractHandler
             $debug = 1;
         }
 
-        $xml = "<error>\n  <message>i-MSCP - internet Multi Server Control Panel - Fatal Error</message>\n";
+        $xml = "<error>\n  <message>ServerPlane - Fatal Error</message>\n";
 
         if ($debug) {
             do {

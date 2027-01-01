@@ -164,7 +164,7 @@ Error was:
 
 \\Z1$errorMessage\\Zn
 
-Please have a look at http://i-mscp.net/forum if you need help.
+Please have a look at https://github.com/saygoweb/serverplane if you need help.
 EOF
 
     $rs;

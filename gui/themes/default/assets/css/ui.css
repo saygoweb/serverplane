@@ -128,6 +128,13 @@ a {
     overflow: hidden;
 }
 
+/* Default logo: centred in the header. Uploaded logos keep their own size. */
+.logo img[src$="serverplane-mark.svg"] {
+    height: 48px;
+    width: 48px;
+    margin: 20px 0 21px 12px;
+}
+
 /* Main menu */
 
 .main_menu {

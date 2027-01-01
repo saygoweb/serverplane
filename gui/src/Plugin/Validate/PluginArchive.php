@@ -71,9 +71,9 @@ class PluginArchive extends Zend_Validate_Abstract
     protected $_messageTemplates = [
         self::NO_PLUGIN_INFO            => "Invalid plugin archive: The plugin info.php file is missing inside the plugin archive.",
         self::NO_PLUGIN_ENTRY_POINT     => "Invalid plugin archive: The plugin entry point (class) is missing inside the plugin archive.",
-        self::NOT_PLUGIN                => "Invalid plugin archive: The '%value%' file doesn't look like an i-MSCP plugin archive.",
+        self::NOT_PLUGIN                => "Invalid plugin archive: The '%value%' file doesn't look like a ServerPlane plugin archive.",
         self::NOT_READABLE              => "The '%value%' file is not readable or does not exist.",
-        self::NOT_COMPATIBLE            => "Plugin '%value%' is not compatible with this i-MSCP version.",
+        self::NOT_COMPATIBLE            => "Plugin '%value%' is not compatible with this ServerPlane version.",
         self::NOT_ALLOWED_PROTECTED     => "The '%value%' plugin cannot be updated because it is protected.",
         self::NOT_ALLOWED_PENDING       => "The '%value%' plugin cannot be updated due to pending task.",
         self::INVALID_PLUGIN_INFO_FILE  => "Invalid plugin archive: The %value%' plugin info file is not valid.",

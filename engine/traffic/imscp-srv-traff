@@ -131,7 +131,7 @@ newDebug( 'imscp-srv-traff.log' );
 
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
 
-Script that collects i-MSCP server' traffic data.
+Script that collects ServerPlane server' traffic data.
 
 OPTIONS:
  -d,    --debug         Enable debug mode.

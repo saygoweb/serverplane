@@ -1,19 +1,23 @@
-## i-MSCP - internet Multi Server Control Panel
+## ServerPlane
 
-i-MSCP (internet Multi Server Control Panel) is an open source software (OSS)
-for shared hosting environments management on Linux servers. It comes with
-a large choice of modules for various services such as Apache2, ProFTPd,
+ServerPlane is open source software (OSS) for shared hosting environments
+management on Linux servers. It comes with a large choice of modules for various services such as Apache2, ProFTPd,
 Dovecot, Courier, Bind9, and can be easily extended through plugins, or
 listener files using its events-based API.
 
-i-MSCP has been designed for professional Hosting Service Providers (HSPs),
-Internet Service Providers (ISPs) and IT professionals.
+ServerPlane has been designed for professional Hosting Service Providers
+(HSPs), Internet Service Providers (ISPs) and IT professionals.
 
-### Official Site & Documentation
+ServerPlane is derived from i-MSCP (internet Multi Server Control Panel),
+© 2010-2020 Laurent Declercq.
 
-* [i-MSCP Site](https://i-mscp.net/)
-* [i-MSCP Forums](https://i-mscp.net/index.php/BoardList/)
-* [i-MSCP Documentation](https://wiki.i-mscp.net/doku.php)
+Internal names still use `imscp` (commands such as `imscp-autoinstall`, paths
+such as `/etc/imscp`) and will change in a later release.
+
+### Source & releases
+
+* [Repository](https://github.com/saygoweb/serverplane)
+* [Releases](https://github.com/saygoweb/serverplane/releases)
 
 ### Installation instructions
 
@@ -31,6 +35,8 @@ following copyright:
     All rights reserved
 ```
 
-The design material and the "i-MSCP" trademark is the property of their
-authors. Reuse of them without prior consent of their respective authors is
-strictly prohibited.
+i-MSCP is a trademark of its owner. ServerPlane is not affiliated with it.
+
+The product name is set in [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope),
+which is licensed under the SIL Open Font License 1.1. The full text is in
+[design/logo/font/OFL.txt](./design/logo/font/OFL.txt).

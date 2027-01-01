@@ -73,9 +73,8 @@ $tpl->define_dynamic([
 ]);
 
 $tpl->assign([
-    'productLongName'  => tr('internet Multi Server Control Panel'),
-    'productLink'      => 'https://www.i-mscp.net',
-    'productCopyright' => tr('© 2010-2017 i-MSCP Team<br>All Rights Reserved')
+    'productLink'      => 'https://github.com/saygoweb/serverplane',
+    'productCopyright' => tr('Based on i-MSCP, © 2010-2020 Laurent Declercq')
 ]);
 
 $cfg = Registry::get('config');
@@ -83,7 +82,7 @@ $cfg = Registry::get('config');
 if ($cfg['MAINTENANCEMODE'] && !isset($_GET['admin'])) {
     $tpl->define_dynamic('page', 'message.tpl');
     $tpl->assign([
-        'TR_PAGE_TITLE'           => tr('i-MSCP - Multi Server Control Panel / Maintenance'),
+        'TR_PAGE_TITLE'           => tr('ServerPlane / Maintenance'),
         'HEADER_BLOCK'            => '',
         'BOX_MESSAGE_TITLE'       => tr('System under maintenance'),
         'BOX_MESSAGE'             => (isset($cfg['MAINTENANCEMODE_MESSAGE']))
@@ -99,7 +98,7 @@ if ($cfg['MAINTENANCEMODE'] && !isset($_GET['admin'])) {
         'ssl_support'           => 'page'
     ]);
     $tpl->assign([
-        'TR_PAGE_TITLE' => tr('i-MSCP - Multi Server Control Panel / Login'),
+        'TR_PAGE_TITLE' => tr('ServerPlane / Login'),
         'TR_LOGIN'      => tr('Login'),
         'TR_USERNAME'   => tr('Username'),
         'UNAME'         => isset($_POST['uname']) ? tohtml($_POST['uname'], 'htmlAttr') : '',

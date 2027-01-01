@@ -110,7 +110,7 @@ sub preinstall
 
 There are distribution packages available for update.
 
-Please update your distribution before running the i-MSCP installer.
+Please update your distribution before running the ServerPlane installer.
 EOF
             } elsif ( iMSCP::Getopt->verbose ) {
                 print STDERR output( 'Your distribution is not up-to date. You need to update it first.', 'error' );
@@ -328,7 +328,7 @@ sub _init
     delete $ENV{'DEBCONF_FORCE_DIALOG'};
     $ENV{'DEBIAN_FRONTEND'} = 'noninteractive' if iMSCP::Getopt->noprompt;
     @{ENV}{qw/ DEBFULLNAME DEBEMAIL /} = (
-        'i-MSCP Installer', 'team@i-mscp.net'
+        'ServerPlane Installer', 'noreply@serverplane.invalid'
     );
 
     $self->_setupGetAddrInfoPrecedence();
@@ -1918,7 +1918,7 @@ EOF
                         '/usr/bin/dch',
                         '--local',
                         '~i-mscp-',
-                        'Patched by i-MSCP installer for compatibility.'
+                        'Patched by ServerPlane installer for compatibility.'
                     ],
                     ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
                         ? undef : \my $stdout

@@ -14,7 +14,7 @@ installer plus a control panel plus a backend job runner.
 - `configs/<distro>/<codename|default>/` — config templates deployed onto the system. See `mem:installer/core`.
 - `contrib/Listeners/` — drop-in event listener files; the supported way to alter behaviour without patching.
 - `docs/` — per-release errata, per-distro INSTALL, and `docs/preseed.pl`, the canonical preseed reference.
-- `Vagrant/`, `docker/` — dev environments. See `mem:docker/core`.
+- `docker/` — dev environment. See `mem:docker/core`.
 - `i18n/` — panel translation sources.
 
 ## Invariants

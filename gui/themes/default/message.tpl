@@ -1,5 +1,6 @@
 
 <div id="message_container">
+    <div class="brand-box"><span class="brand"><span class="brand-mark"></span><span class="brand-name">ServerPlane</span></span></div>
     <h1>{BOX_MESSAGE_TITLE}</h1>
     <pre>{BOX_MESSAGE}</pre>
     <!-- BDP: backlink_block -->

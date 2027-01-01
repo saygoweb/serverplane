@@ -57,7 +57,7 @@ $::execmode = 'setup';
 
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
 
-Execute dpkg(1) post-invoke tasks from i-MSCP servers and packages
+Execute dpkg(1) post-invoke tasks from ServerPlane servers and packages
 
 OPTIONS:
  -d,    --debug         Enable debug mode.

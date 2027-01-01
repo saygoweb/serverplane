@@ -649,7 +649,7 @@ sub _init
         backtitle title
         clear
     /} = (
-        'i-MSCP - internet Multi Server Control Panel', 'Installer Dialog'
+        'ServerPlane', 'Installer Dialog'
     );
 
     # Whiptail and dialog can't deal with very small screens.

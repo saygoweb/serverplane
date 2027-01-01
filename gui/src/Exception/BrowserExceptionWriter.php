@@ -119,12 +119,13 @@ class BrowserExceptionWriter extends AbstractExceptionWriter
 <!DOCTYPE html>
 <html>
     <head>
-    <title>i-MSCP - internet Multi Server Control Panel - Fatal Error</title>
+    <title>ServerPlane - Fatal Error</title>
     <meta charset="UTF-8">
     <meta name="robots" content="nofollow, noindex">
     <link rel="icon" href="/themes/default/assets/images/favicon.ico">
     <link rel="stylesheet" href="/themes/default/assets/css/jquery-ui-black.css">
     <link rel="stylesheet" href="/themes/default/assets/css/simple.css">
+    <link rel="stylesheet" href="/themes/default/assets/css/brand.css">
     <!--[if (IE 7)|(IE 8)]>
         <link href="/themes/default/assets/css/ie78overrides.css?v=1425280612" rel="stylesheet">
     <![endif]-->
@@ -139,6 +140,7 @@ class BrowserExceptionWriter extends AbstractExceptionWriter
         <div class="wrapper">
             <div id="content">
                 <div id="message_container">
+                    <div class="brand-box"><span class="brand"><span class="brand-mark"></span><span class="brand-name">ServerPlane</span></span></div>
                     <h1>An unexpected error occurred</h1>
                     <pre>{$this->message}</pre>
                     <div class="buttons">
@@ -184,7 +186,7 @@ HTML;
         }
 
         $tpl->assign([
-            'TR_PAGE_TITLE'           => 'i-MSCP - internet Multi Server Control Panel - Fatal Error',
+            'TR_PAGE_TITLE'           => 'ServerPlane - Fatal Error',
             'HEADER_BLOCK'            => '',
             'BOX_MESSAGE_TITLE'       => 'An unexpected error occurred',
             'PAGE_MESSAGE'            => '',

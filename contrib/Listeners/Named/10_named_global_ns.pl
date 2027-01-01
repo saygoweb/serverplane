@@ -17,9 +17,8 @@
 
 #
 # Listener file that allows to set identical NS entries in all zones
-# Requires i-MSCP 1.3.8 or newer.
 #
-# Warning: Don't forget to declare your slave DNS servers to i-MSCP.
+# Warning: Don't forget to declare your slave DNS servers to ServerPlane.
 # Don't forget also to activate IPv6 support if needed. All this can
 # be done by reconfiguring the named service as follow:
 #

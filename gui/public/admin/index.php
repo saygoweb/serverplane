@@ -69,9 +69,13 @@ function admin_generateUpdateMessages()
     $updateVersion = VersionUpdate::getInstance();
 
     if ($updateVersion->isAvailableUpdate()) {
-        set_page_message('<a href="imscp_updates.php" class="link">' . tr('A new i-MSCP version is available') . '</a>', 'static_info');
+        set_page_message('<a href="imscp_updates.php" class="link">' . tr('A new ServerPlane version is available') . '</a>', 'static_info');
     } elseif (($error = $updateVersion->getError())) {
         set_page_message($error, 'error');
+    }
+
+    if ($updateVersion->isCheckFailing()) {
+        set_page_message(tr('Unable to get update info from GitHub'), 'static_warning');
     }
 }
 

@@ -42,11 +42,16 @@ function admin_generatePage(TemplateEngine $tpl)
     $cfg = Registry::get('config');
 
     if (!isset($cfg['CHECK_FOR_UPDATES']) || !$cfg['CHECK_FOR_UPDATES']) {
-        set_page_message(tr('i-MSCP version update checking is disabled'), 'static_warning');
+        set_page_message(tr('ServerPlane version update checking is disabled'), 'static_warning');
     } else {
         $updateVersion = VersionUpdate::getInstance();
+        $isAvailableUpdate = $updateVersion->isAvailableUpdate();
 
-        if ($updateVersion->isAvailableUpdate()) {
+        if ($updateVersion->isCheckFailing()) {
+            set_page_message(tr('Unable to get update info from GitHub'), 'static_warning');
+        }
+
+        if ($isAvailableUpdate) {
             if (($updateInfo = $updateVersion->getUpdateInfo())) {
                 $date = new DateTime($updateInfo['published_at']);
                 $tpl->assign(
@@ -70,8 +75,8 @@ function admin_generatePage(TemplateEngine $tpl)
                 set_page_message($updateVersion->getError(), 'error');
             }
         } elseif ($updateVersion->getError()) {
-            set_page_message($updateVersion, 'error');
-        } else {
+            set_page_message($updateVersion->getError(), 'error');
+        } elseif (!$updateVersion->isCheckFailing()) {
             set_page_message(tr('No update available'), 'static_info');
         }
     }
@@ -96,7 +101,7 @@ $tpl->define_dynamic(
         'update_info'  => 'page'
     ]
 );
-$tpl->assign('TR_PAGE_TITLE', tohtml(tr('Admin / System Tools / i-MSCP Updates')));
+$tpl->assign('TR_PAGE_TITLE', tohtml(tr('Admin / System Tools / ServerPlane Updates')));
 
 generateNavigation($tpl);
 admin_generatePage($tpl);

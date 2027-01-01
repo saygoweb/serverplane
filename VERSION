@@ -1,0 +1,4 @@
+# Filled in by git archive (export-subst in .gitattributes), so that the installer
+# knows which release a source archive is. Not used in a Git checkout.
+refs: $Format:%D$
+commit: $Format:%h$

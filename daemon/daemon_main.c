@@ -22,10 +22,10 @@ int main(int argc, char **argv)
             break;
             case 'h':
             default:
-                fprintf(stderr, "i-MSCP Daemon.\n\n");
+                fprintf(stderr, "ServerPlane Daemon.\n\n");
                 fprintf(stderr, "Usage: %s [OPTION]...\n\n", argv[0]);
                 fprintf(stderr, "Options:\n");
-                fprintf(stderr, "    -b FILE     i-MSCP backend script path\n");
+                fprintf(stderr, "    -b FILE     ServerPlane backend script path\n");
                 fprintf(stderr, "    -l PORT     Listen port\n");
                 fprintf(stderr, "    -f FILE     Pid file path\n");
                 fprintf(stderr, "    -h          This help\n");

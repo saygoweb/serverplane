@@ -1,5 +1,6 @@
 
 <div id="login">
+    <div class="brand-box"><span class="brand"><span class="brand-mark"></span><span class="brand-name">ServerPlane</span></span></div>
     <form name="login" action="index.php" method="post">
         <table>
             <tr>

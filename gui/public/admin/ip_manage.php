@@ -339,7 +339,7 @@ function addIpAddr()
     while ($row = $stmt->fetchRow()) {
         $cIpaddr = ($net->getVersion($row['ip_number']) == 6) ? $net->compress($row['ip_number']) : $row['ip_number'];
         if ($cIpaddr === $ipAddr) {
-            set_page_message(tr('IP address already under the control of i-MSCP.'), 'error');
+            set_page_message(tr('IP address already under the control of ServerPlane.'), 'error');
             $errFieldsStack[] = 'ip_number';
             break;
         }
@@ -396,7 +396,7 @@ $tpl->assign([
     'TR_NETWORK_CARD'         => tr('Network interface (NIC)'),
     'TR_ADD'                  => tr('Add'),
     'TR_CANCEL'               => tr('Cancel'),
-    'TR_CONFIGURED_IPS'       => tr('IP addresses under control of i-MSCP'),
+    'TR_CONFIGURED_IPS'       => tr('IP addresses under control of ServerPlane'),
     'TR_ADD_NEW_IP'           => tr('Add new IP address'),
     'TR_TIP'                  => tr('This interface allow to add or remove IP addresses.'),
     'TR_CONFIG_MODE'          => tr('Configuration mode'),

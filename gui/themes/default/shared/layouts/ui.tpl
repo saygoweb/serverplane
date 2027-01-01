@@ -32,6 +32,7 @@ $page = $this->navigation->findActive($container, 0)['page'];
     <link rel="shortcut icon" href="{THEME_ASSETS_PATH}/images/favicon.ico">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/jquery-ui-{THEME_COLOR}.css?v={THEME_ASSETS_VERSION}">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/ui.css?v={THEME_ASSETS_VERSION}">
+    <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/brand.css?v={THEME_ASSETS_VERSION}">
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/{THEME_COLOR}.css?v={THEME_ASSETS_VERSION}">
     <script>
         imscp_i18n = {JS_TRANSLATIONS};
@@ -54,9 +55,7 @@ $page = $this->navigation->findActive($container, 0)['page'];
 ]); ?>
 
         </div>
-        <div class="logo">
-            <img src="{ISP_LOGO}" alt="i-MSCP logo"/>
-        </div>
+        <div class="logo"><span class="brand"><img src="{ISP_LOGO}" alt="{ISP_LOGO_ALT}">{ISP_LOGO_NAME}</span></div>
     </div>
     <div class="location">
         <div class="location-area">
@@ -97,7 +96,7 @@ $page = $this->navigation->findActive($container, 0)['page'];
 </div>
 <div class="footer">
     <?php $config = Registry::get('config'); ?>
-    i-MSCP <?= tohtml($config['Version'] ?: tr('Unknown'))?><br>
+    ServerPlane <?= tohtml($config['Version'] ?: tr('Unknown'))?><br>
     Build: <?= tohtml($config['Build'] ?: tr('Unknown')) ?>
 </div>
 </body>

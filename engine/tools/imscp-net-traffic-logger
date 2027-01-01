@@ -208,7 +208,7 @@ sub stop
 
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]... start|stop', basename( $0 )) . qq{
 
-Script that start/stop i-MSCP traffic logger.
+Script that start/stop ServerPlane traffic logger.
 
 OPTIONS:
  -d,    --debug         Enable debug mode.

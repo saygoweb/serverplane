@@ -1,13 +1,13 @@
-# i-MSCP listeners
+# ServerPlane listeners
 
 ## Introduction
 
-Set of listener files for i-MSCP.
+Set of listener files for ServerPlane.
 
 ## Installation
 
 To install a listener file, you must upload it in the **/etc/imscp/listeners.d** directory, and edit the configuration
-parameters inside it if any. Once done, you should rerun the i-MSCP installer.
+parameters inside it if any. Once done, you should rerun the ServerPlane installer.
 
 ## Apache2 listener files
 
@@ -21,7 +21,7 @@ Allows to overwrite Apache2 ServerAlias directive.
 
 ### 30_apache2_tools_proxy.pl
 
-Allows to redirect/proxy i-MSCP tools (pma,webmail...) in customers Apache2 vhost files.
+Allows to redirect/proxy ServerPlane tools (pma,webmail...) in customers Apache2 vhost files.
 
 ### 40_apache2_security_headers.pl
 
@@ -60,7 +60,7 @@ Activates the Perfect Forward Secrecy logging.
 ### 50_dovecot_plaintext.pl
 
 Disables plaintext logins and enforce TLS. Also remove the cram-md5 and digest-md5 authentication mechanisms that are no
-longer supported in i-MSCP 1.3.x.
+longer supported.
 
 ### 60_dovecot_service_login.pl (requires Dovecot 2.1.0 or newer)
 
@@ -78,11 +78,11 @@ Listener file that allows to override frontEnd default template files
 
 Listener file that implements RRL (Response-Rate-Limiting)
 
-### 10_named_global_ns.pl (requires i-MSCP 1.3.8 or newer)
+### 10_named_global_ns.pl
 
 Listener file that allows to set identical NS entries in all zones
 
-**Warning:**  Warning: Don't forget to declare your slave DNS servers to i-MSCP. Don't forget also to activate IPv6
+**Warning:**  Warning: Don't forget to declare your slave DNS servers to ServerPlane. Don't forget also to activate IPv6
 support if needed. All this can be done by reconfiguring the `named` service as follow:
 
 ```
@@ -104,7 +104,7 @@ Following DNS resource records can be overriden:
  - @   IN {IP_TYPE} {DOMAIN_IP}
  - www IN CNAME     @
 
-### 10_named_slave_provisioning.pl (requires i-MSCP 1.2.12 or newer)
+### 10_named_slave_provisioning.pl
 
 Provides slave DNS server(s) provisioning service.
 
@@ -214,8 +214,6 @@ Enable unix authentication.
 
 Set custom server identification message.
 
-Listener file compatible with i-MSCP >= 1.4.4
-
 ### 10_proftpd_tls.pl
 
 Enforce TLS.
@@ -235,5 +233,3 @@ Allows to add host entries in the system hosts file (eg. /etc/hosts).
 ### 10_system_mount_userwebdir.pl
 
 Allows mounting of USER_WEB_DIR from another location into /var/www/virtual
-
-Listener file compatible with i-MSCP >= 1.3.4

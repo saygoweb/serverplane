@@ -2107,10 +2107,10 @@ function write_log($msg, $logLevel = E_USER_WARNING)
         'mail_id'      => 'imscp-log',
         'username'     => tr('administrator'),
         'email'        => $cfg['DEFAULT_ADMIN_ADDRESS'],
-        'subject'      => "i-MSCP Notification ($severity)",
+        'subject'      => "ServerPlane Notification ($severity)",
         'message'      => tr('Dear {NAME},
 
-This is an automatic email sent by your i-MSCP control panel:
+This is an automatic email sent by your ServerPlane control panel:
 
 Server name: {HOSTNAME}
 Server IP:   {SERVER_IP}
@@ -2126,7 +2126,7 @@ Severity:    {MESSAGE_SEVERITY}
 Please do not reply to this email.
 
 ________________
-i-MSCP Mailer'),
+ServerPlane Mailer'),
         'placeholders' => [
             '{USERNAME}'         => tr('administrator'),
             '{HOSTNAME}'         => $cfg['SERVER_HOSTNAME'],
@@ -2197,7 +2197,7 @@ function daemon_readAnswer(&$socket)
     if (($answer = @socket_read($socket, 1024, PHP_NORMAL_READ)) === false) {
         write_log(
             sprintf(
-                'Unable to read answer from the i-MSCP daemon: %s',
+                'Unable to read answer from the ServerPlane daemon: %s',
                 socket_strerror(socket_last_error())
             ),
             E_USER_ERROR
@@ -2211,7 +2211,7 @@ function daemon_readAnswer(&$socket)
     if ($code != 250) {
         write_log(
             sprintf(
-                'i-MSCP daemon returned an unexpected answer: %s', $answer
+                'ServerPlane daemon returned an unexpected answer: %s', $answer
             ),
             E_USER_ERROR
         );
@@ -2239,7 +2239,7 @@ function daemon_sendCommand(&$socket, $command)
         if ($bytesSent === false) {
             write_log(
                 sprintf(
-                    "Couldn't send command to i-MSCP daemon: %s",
+                    "Couldn't send command to ServerPlane daemon: %s",
                     socket_strerror(socket_last_error())
                 ),
                 E_USER_ERROR
@@ -2273,7 +2273,7 @@ function send_request()
     ) {
         write_log(
             sprintf(
-                "Couldn't connect to the i-MSCP daemon: %s",
+                "Couldn't connect to the ServerPlane daemon: %s",
                 socket_strerror(socket_last_error())
             ),
             E_USER_ERROR

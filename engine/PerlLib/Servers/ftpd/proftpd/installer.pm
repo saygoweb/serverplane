@@ -443,7 +443,7 @@ sub _buildConfigFile
         FTPD_PASSIVE_PORT_RANGE => $self->{'config'}->{'FTPD_PASSIVE_PORT_RANGE'},
         CONF_DIR                => $::imscpConfig{'CONF_DIR'},
         CERTIFICATE             => 'imscp_services',
-        SERVER_IDENT_MESSAGE    => '"[' . ::setupGetQuestion( 'SERVER_HOSTNAME' ) . '] i-MSCP FTP server."',
+        SERVER_IDENT_MESSAGE    => '"[' . ::setupGetQuestion( 'SERVER_HOSTNAME' ) . '] ServerPlane FTP server."',
         TLSOPTIONS              => join( ' ', (
             # The 'NoCertRequest' option is deprecated since v1.3.6rc2.
             # See http://www.proftpd.org/docs/RELEASE_NOTES-1.3.6rc2

@@ -84,7 +84,7 @@ sub run
 
 iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]... start|stop', basename( $0 )) . qq{
 
-Mount or umount filesystems by reading entries from i-MSCP fstab-like file.
+Mount or umount filesystems by reading entries from ServerPlane fstab-like file.
 
 Note that this script doesn't check for already mounted filesystems.
 If you run this script twice with the same action, there will be duplicate mounts.

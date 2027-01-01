@@ -74,7 +74,7 @@ msgid "%s account successfully deleted."
 msgstr ""
 
 #, php-format
-msgid "%s doens't look like an i-MSCP plugin archive."
+msgid "%s doens't look like an ServerPlane plugin archive."
 msgstr ""
 
 #, php-format
@@ -82,7 +82,7 @@ msgid "%s doesn't exist or is empty."
 msgstr ""
 
 #, php-format
-msgid "%s is not a valid i-MSCP language file."
+msgid "%s is not a valid ServerPlane language file."
 msgstr ""
 
 #, php-format
@@ -153,7 +153,7 @@ msgid "A new configuration parameter has been created."
 msgid_plural "%d configuration parameters were created"
 msgstr[0] ""
 
-msgid "A new i-MSCP version is available"
+msgid "A new ServerPlane version is available"
 msgstr ""
 
 msgid "A new software package has been uploaded"
@@ -398,7 +398,7 @@ msgstr ""
 msgid "Admin / System Tools / System Information"
 msgstr ""
 
-msgid "Admin / System Tools / i-MSCP Updates"
+msgid "Admin / System Tools / ServerPlane Updates"
 msgstr ""
 
 msgid "Admin / Users / Add Admin"
@@ -1473,7 +1473,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1488,7 +1488,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1503,13 +1503,13 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
 "Dear {NAME},\n"
 "\n"
-"This is an automatic email sent by your i-MSCP control panel:\n"
+"This is an automatic email sent by your ServerPlane control panel:\n"
 "\n"
 "Server name: {HOSTNAME}\n"
 "Server IP:   {SERVER_IP}\n"
@@ -1525,7 +1525,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1544,7 +1544,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1563,7 +1563,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1579,7 +1579,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1594,7 +1594,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1614,7 +1614,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer"
+"ServerPlane Mailer"
 msgstr ""
 
 msgid ""
@@ -1628,7 +1628,7 @@ msgid ""
 "Please do not reply to this email.\n"
 "\n"
 "___________________________\n"
-"i-MSCP Mailer."
+"ServerPlane Mailer."
 msgstr ""
 
 msgid "Debugger"
@@ -2313,7 +2313,7 @@ msgstr ""
 msgid "IP address"
 msgstr ""
 
-msgid "IP address already under the control of i-MSCP."
+msgid "IP address already under the control of ServerPlane."
 msgstr ""
 
 msgid "IP address successfully scheduled for addition."
@@ -2325,7 +2325,7 @@ msgstr ""
 msgid "IP address successfully scheduled for modification."
 msgstr ""
 
-msgid "IP addresses under control of i-MSCP"
+msgid "IP addresses under control of ServerPlane"
 msgstr ""
 
 msgid "IP assignments"
@@ -3304,7 +3304,7 @@ msgstr "PhpMyAdmin"
 msgid "PiB"
 msgstr ""
 
-msgid "Please activate your new i-MSCP password"
+msgid "Please activate your new ServerPlane password"
 msgstr ""
 
 msgid "Please choose at least one htaccess user."
@@ -3552,8 +3552,8 @@ msgstr ""
 
 #, php-format
 msgid ""
-"Plugins hook into i-MSCP to extend its functionality with custom features. "
-"Plugins are developed independently from the core i-MSCP application by "
+"Plugins hook into ServerPlane to extend its functionality with custom features. "
+"Plugins are developed independently from the core ServerPlane application by "
 "thousands of developers all over the world. You can find new plugins to "
 "install by browsing the %s."
 msgstr ""
@@ -4409,7 +4409,7 @@ msgid ""
 msgstr ""
 
 #, php-format
-msgid "The %s plugin version %s is not compatible with your i-MSCP version."
+msgid "The %s plugin version %s is not compatible with your ServerPlane version."
 msgstr ""
 
 #, php-format
@@ -4731,7 +4731,7 @@ msgstr ""
 msgid "Unable to create 'LC_MESSAGES' directory for language file."
 msgstr ""
 
-msgid "Unable to delete i-MSCP info file."
+msgid "Unable to delete ServerPlane info file."
 msgstr ""
 
 msgid "Unable to get the IP address list. Please fix this problem."
@@ -4740,7 +4740,7 @@ msgstr ""
 msgid "Unable to get update info from Github"
 msgstr ""
 
-msgid "Unable to load i-MSCP info file."
+msgid "Unable to load ServerPlane info file."
 msgstr ""
 
 msgid "Unable to move file."
@@ -5060,7 +5060,7 @@ msgstr ""
 msgid "Welcome email template has been updated."
 msgstr ""
 
-msgid "Welcome {USERNAME} to i-MSCP"
+msgid "Welcome {USERNAME} to ServerPlane"
 msgstr ""
 
 msgid "When set to 'yes', your PHP scripts can call the PHP exec() function."
@@ -5404,7 +5404,7 @@ msgid "Your consumption"
 msgstr ""
 
 msgid ""
-"Your i-MSCP version is not compatible with this plugin. Try with a newer "
+"Your ServerPlane version is not compatible with this plugin. Try with a newer "
 "version."
 msgstr ""
 
@@ -5414,7 +5414,7 @@ msgstr "您的信息"
 msgid "Your message has been successfully sent."
 msgstr ""
 
-msgid "Your new i-MSCP login"
+msgid "Your new ServerPlane login"
 msgstr ""
 
 msgid "Your new password"
@@ -5543,46 +5543,46 @@ msgstr ""
 msgid "from other browser"
 msgstr ""
 
-msgid "i-MSCP - Application Management (Permissions)"
+msgid "ServerPlane - Application Management (Permissions)"
 msgstr ""
 
-msgid "i-MSCP - Multi Server Control Panel / Login"
+msgid "ServerPlane / Login"
 msgstr ""
 
-msgid "i-MSCP - Multi Server Control Panel / Lost Password"
+msgid "ServerPlane / Lost Password"
 msgstr ""
 
-msgid "i-MSCP - Multi Server Control Panel / Maintenance"
+msgid "ServerPlane / Maintenance"
 msgstr ""
 
-msgid "i-MSCP - Software Installer / Management"
+msgid "ServerPlane - Software Installer / Management"
 msgstr ""
 
-msgid "i-MSCP - Software Management"
+msgid "ServerPlane - Software Management"
 msgstr ""
 
-msgid "i-MSCP - Software Management (Permissions)"
+msgid "ServerPlane - Software Management (Permissions)"
 msgstr ""
 
-msgid "i-MSCP - Sofware Management"
+msgid "ServerPlane - Sofware Management"
 msgstr ""
 
-msgid "i-MSCP / Software Installer / Management"
+msgid "ServerPlane / Software Installer / Management"
 msgstr ""
 
-msgid "i-MSCP Software installer / Web software repository"
+msgid "ServerPlane Software installer / Web software repository"
 msgstr ""
 
-msgid "i-MSCP Web software repository"
+msgid "ServerPlane Web software repository"
 msgstr ""
 
-msgid "i-MSCP plugin store"
+msgid "ServerPlane plugin store"
 msgstr ""
 
-msgid "i-MSCP updates"
-msgstr "i-MSCP 更新"
+msgid "ServerPlane updates"
+msgstr "ServerPlane 更新"
 
-msgid "i-MSCP version update checking is disabled"
+msgid "ServerPlane version update checking is disabled"
 msgstr ""
 
 msgid "installed"
@@ -5698,7 +5698,4 @@ msgid "yes"
 msgstr "有效"
 
 msgid "{USERNAME} user statistics"
-msgstr ""
-
-msgid "© 2010-2017 i-MSCP Team<br>All Rights Reserved"
 msgstr ""

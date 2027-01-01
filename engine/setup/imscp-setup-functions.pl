@@ -571,7 +571,7 @@ sub setupRestartServices
                     iMSCP::Service->getInstance()->restart( 'imscp_mountall' );
                     0;
                 },
-                'i-MSCP mounts'
+                'ServerPlane mounts'
             ];
             0;
         },
@@ -586,7 +586,7 @@ sub setupRestartServices
                     iMSCP::Service->getInstance()->restart( 'imscp_traffic' );
                     0;
                 },
-                'i-MSCP Traffic Logger'
+                'ServerPlane Traffic Logger'
             ];
             0;
         },
@@ -600,7 +600,7 @@ sub setupRestartServices
                     iMSCP::Service->getInstance()->start( 'imscp_daemon' );
                     0;
                 },
-                'i-MSCP Daemon'
+                'ServerPlane Daemon'
             ];
             0;
         },

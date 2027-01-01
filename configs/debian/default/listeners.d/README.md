@@ -1,12 +1,12 @@
-i-MSCP listener files
-=====================
+ServerPlane listener files
+==========================
 
 ### Introduction
 
-This directory contains the listener files which are responsible to register your own event listeners on the i-MSCP event
-manager. Any listener file found in this directory is loaded automatically by i-MSCP at runtime.
+This directory contains the listener files which are responsible to register your own event listeners on the ServerPlane event
+manager. Any listener file found in this directory is loaded automatically by ServerPlane at runtime.
 
-A listener file is a simple Perl script which defines one or many event listeners and register them on the i-MSCP event
+A listener file is a simple Perl script which defines one or many event listeners and register them on the ServerPlane event
 manager. When the events on which the listeners are listening are triggered, the listeners are automatically run.
 
 ### Listener file namespaces

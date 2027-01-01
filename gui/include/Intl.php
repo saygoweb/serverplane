@@ -282,7 +282,7 @@ function i18n_importMachineObjectFile()
         ) {
             set_page_message(
                 tr(
-                    "%s is not a valid i-MSCP language file.",
+                    "%s is not a valid ServerPlane language file.",
                     tohtml($_FILES['languageFile']['name'])
                 ),
                 'error'

@@ -1,9 +1,7 @@
 #!/bin/sh
 # Install i-MSCP inside the running container, from the mounted checkout.
 #
-# The equivalent of ../Vagrant/scripts/distro_update.sh and
-# ../Vagrant/scripts/provision_imscp.sh rolled together, with the differences a
-# container forces:
+# How this differs from an installation on a server:
 #
 #   * The installer is run from /var/www/imscp-git (the bind mount) rather than
 #     from a copy, so it installs exactly the tree you are editing.

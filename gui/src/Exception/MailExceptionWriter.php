@@ -44,7 +44,7 @@ class MailExceptionWriter extends AbstractExceptionWriter
      *
      * @var string
      */
-    const NAME = 'i-MSCP Exception Mail Writer';
+    const NAME = 'ServerPlane Exception Mail Writer';
 
     /**
      * onUncaughtException event listener
@@ -174,7 +174,7 @@ class MailExceptionWriter extends AbstractExceptionWriter
             'footprint'    => sha1($message),
             'username'     => 'administrator',
             'email'        => $config['DEFAULT_ADMIN_ADDRESS'],
-            'subject'      => 'i-MSCP - An exception has been thrown',
+            'subject'      => 'ServerPlane - An exception has been thrown',
             'message'      => <<<EOF
 Dear {NAME},
 
@@ -199,7 +199,7 @@ Note: You will not receive further emails for this exception in the next 24 hour
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer
+ServerPlane Mailer
 EOF
             ,
             'placeholders' => [

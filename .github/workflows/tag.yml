@@ -3,22 +3,38 @@ name: Tag
 # Tags every push to main with the next patch version: 1.5.3 -> 1.5.4. The
 # installer records the nearest version tag as the i-MSCP version, and the
 # commit's short SHA as the build (autoinstaller::Functions::getGitVersion), so
-# the panel shows the release it was installed from.
+# the panel shows the release it was installed from. The tag is then published
+# as a GitHub release, which is what the panel's update check looks for. Only
+# the highest version is marked as the latest release, whatever the order the
+# runs come in. A commit that the highest version already contains gets neither
+# tag nor release, so that re-running an old run can't publish old code as the
+# newest version.
 #
 # Only plain X.Y.Z tags count; the old 1.5.3-2018120800 style ones are ignored.
-# A minor or major bump is made by pushing the new X.Y.0 tag by hand; the next
-# merge then carries on from it.
+# A minor or major bump is made by pushing the new X.Y.0 tag by hand, which
+# publishes its release too; the next merge then carries on from it. GitHub runs
+# the workflow as it is in the tagged commit, so a tag on a commit older than
+# the tags: trigger below gets no release.
+#
+# The tags pushed from here don't start another run, because they are pushed
+# with GITHUB_TOKEN: the run that makes the tag publishes its release itself.
 
 on:
   push:
     branches:
       - main
+    # A filter pattern, not a regular expression; the script checks the tag again
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: write
 
+# queue: max, because by default only the newest waiting run is kept: a merge
+# would cancel the waiting run of a pushed tag, which would then get no release.
 concurrency:
   group: tag
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -29,17 +45,47 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Tag the next patch version
+      - name: Tag the next patch version and publish its release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git tag --points-at HEAD | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "HEAD is already tagged: $(git tag --points-at HEAD | tr '\n' ' ')"
-              exit 0
+          release='^[0-9]+\.[0-9]+\.[0-9]+$'
+          # --force: checkout can leave an annotated tag pointing at its commit
+          git fetch --quiet --force --tags origin
+
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+              next="$GITHUB_REF_NAME"
+              if ! [[ "$next" =~ $release ]]; then
+                  echo "$next is not an X.Y.Z tag: nothing to release"
+                  exit 0
+              fi
+          else
+              next="$(git tag --points-at HEAD | grep -E "$release" | sort -V | tail -n 1)"
+
+              if [ -n "$next" ]; then
+                  echo "HEAD is already tagged: $(git tag --points-at HEAD | tr '\n' ' ')"
+              else
+                  previous="$(git tag --list | grep -E "$release" | sort -V | tail -n 1)"
+                  # A re-run for an older commit: its code is in a release already
+                  if [ -n "$previous" ] && git merge-base --is-ancestor HEAD "$previous"; then
+                      echo "HEAD is part of $previous, the highest version: no tag and no release"
+                      exit 0
+                  fi
+
+                  IFS=. read -r major minor patch <<< "${previous:-0.0.0}"
+                  next="$major.$minor.$((patch + 1))"
+
+                  git tag "$next" HEAD
+                  git push origin "refs/tags/$next"
+                  echo "Tagged $GITHUB_SHA as $next (previous: ${previous:-none})" >> "$GITHUB_STEP_SUMMARY"
+              fi
           fi
 
-          latest="$(git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
-          IFS=. read -r major minor patch <<< "${latest:-0.0.0}"
-          next="$major.$minor.$((patch + 1))"
+          # An older version can be released late, by a re-run or a hand-made tag
+          latest=false
+          if [ "$next" = "$(git tag --list | grep -E "$release" | sort -V | tail -n 1)" ]; then
+              latest=true
+          fi
 
-          git tag "$next" HEAD
-          git push origin "refs/tags/$next"
-          echo "Tagged $GITHUB_SHA as $next (previous: ${latest:-none})" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$next" >/dev/null 2>&1 \
+              || gh release create "$next" --verify-tag --generate-notes --latest="$latest"

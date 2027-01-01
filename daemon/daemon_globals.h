@@ -20,9 +20,9 @@
 #define MSG_MAX_COUNT               21
 
 #define MSG_WELCOME                 101
-#define MSG_WELCOME_TXT             "i-MSCP Daemon v1.4.0\n"
+#define MSG_WELCOME_TXT             "ServerPlane Daemon v1.4.0\n"
 #define MSG_DAEMON_STARTED          102
-#define MSG_DAEMON_STARTED_TXT      "i-MSCP daemon v1.4.0 started."
+#define MSG_DAEMON_STARTED_TXT      "ServerPlane daemon v1.4.0 started."
 #define MSG_DAEMON_NAME             103
 #define MSG_DAEMON_NAME_TXT         "imscp_daemon"
 #define MSG_ERROR_LISTEN            104

@@ -3,7 +3,7 @@
     <head>
         <title>Homepage of {DOMAIN_NAME_UNICODE}</title>
         <meta charset="utf-8">
-        <meta name="application-name" content="i-MSCP">
+        <meta name="application-name" content="ServerPlane">
         <link rel="shortcut icon" href="images/favicon.ico">
         <style>
             body {
@@ -66,12 +66,6 @@
 
             #logoInner {
                 display: table-cell;
-                padding-top: 10px;
-                font-size: 15px;
-                font-weight: bold;
-            }
-
-            #logoInner img {
                 vertical-align: middle;
             }
 
@@ -102,23 +96,30 @@
             #content p {
                 margin: 0 10px 10px;
             }
+
+            @font-face {
+                font-family: "ServerPlane Name";
+                font-weight: 700;
+                src: url("images/serverplane-name.woff2") format("woff2");
+            }
+            .brand { display: inline-flex; align-items: center; gap: .4em; color: #fff; font-size: 24px; }
+            .brand-mark { width: 1.5em; height: 1.5em; background: url("images/serverplane-mark.svg") center / contain no-repeat; }
+            .brand-name { font-family: "ServerPlane Name", Arial, sans-serif; font-weight: 700; white-space: nowrap; }
+            .brand-box { display: block; padding: 30px 0 20px; text-align: center; }
         </style>
     </head>
     <body>
         <div class="header">
             <div id="logo">
                 <div id="logoInner">
-                    <img src="images/imscp_logo32.png" alt="internet Multi Server Control Panel">
-                    <span>internet Multi Server Control Panel</span>
+                    <span class="brand"><span class="brand-mark"></span><span class="brand-name">ServerPlane</span></span>
                 </div>
             </div>
             <div id="copyright">
                 <div id="copyrightInner">
-                    <a href="https://www.i-mscp.net" tabindex="8" title="i-MSCP">
-                        © 2010-<script>document.write(String((new Date()).getFullYear()))</script> Laurent Declercq (i-MSCP™)
-                        <br>
-                        All Rights Reserved
-                    </a>
+                    <a href="https://github.com/saygoweb/serverplane" tabindex="8" title="ServerPlane">Powered by ServerPlane</a>
+                    <br>
+                    Based on i-MSCP, © 2010-2020 Laurent Declercq
                 </div>
             </div>
         </div>
@@ -126,7 +127,7 @@
             <div id="content">
                 <h1>{DOMAIN_NAME_UNICODE}</h1>
                 <p>This is the default page for <strong>{DOMAIN_NAME_UNICODE}</strong>. This
-                    page was generated automatically by i-MSCP. Please, upload your
+                    page was generated automatically by ServerPlane. Please, upload your
                     own index.html file.
                 <p>
             </div>

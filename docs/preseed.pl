@@ -3,9 +3,7 @@
 use strict;
 use warnings;
 
-# Preseeding template file for i-MSCP unattended installation
-#
-# See the documentation at http://wiki.i-mscp.net/doku.php?id=start:preseeding
+# Preseeding template file for ServerPlane unattended installation
 #
 # Author: Laurent Declercq <l.declercq@nuxwin.com>
 # Last update: 2019.08.20
@@ -19,9 +17,9 @@ use warnings;
     # Server primary IP
     #
     # If you make use of a Cloud computing service such as Scaleway or Amazon
-    # EC2, you should set the value to '0.0.0.0' which means that i-MSCP will
-    # configures the services to listen on all interfaces rather than a 
-    # specific interface.
+    # EC2, you should set the value to '0.0.0.0' which means that
+    # ServerPlane will configures the services to listen on all interfaces
+    # rather than a specific interface.
     #
     # Possible values: A configured IPv4/IPv6 address, or 0.0.0.0 to make the
     #                  services listen on all interfaces.
@@ -30,20 +28,20 @@ use warnings;
     # Master administrator (control panel) password
     #
     # Only ASCII alphabet characters and digits are allowed in password.
-    ADMIN_PASSWORD                      => '123456',
+    ADMIN_PASSWORD                      => '',
 
     # Master administrator email address
     #
     # Be aware that mails sent to local root user will be forwarded to this
     # email address.
     #
-    # This email address is very important as this is the one to which i-MSCP
-    # will send all system notifications such as errors. Furthermore, If you
-    # make use of The i-MSCP LetsEncrypt plugin, this email will be also  used
+    # This email address is very important as this is the one to which
+    # ServerPlane will send all system notifications such as errors. Furthermore, If you
+    # make use of the LetsEncrypt plugin, this email will be also  used
     # for the account registration. 
     #
     # Possible value: A valid email address.
-    DEFAULT_ADMIN_ADDRESS               => 'cambell.prince@gmail.com',
+    DEFAULT_ADMIN_ADDRESS               => '',
 
     # SQL root username/password
     #
@@ -70,7 +68,7 @@ use warnings;
     # Possible values: A fully qualified hostname name (FQHN)
     #
     # Leave this parameter blank for use of default value: server hostname.
-    SERVER_HOSTNAME                     => 'srv1.saygoweb.com',
+    SERVER_HOSTNAME                     => '',
 
     # WAN IP
     #
@@ -165,10 +163,10 @@ use warnings;
     # Leave this parameter blank for use of default value: 3306
     DATABASE_PORT                       => '',
 
-    # i-MSCP Master SQL user
+    # ServerPlane Master SQL user
     #
-    # Master SQL user for i-MSCP. That SQL user is used by both the i-MSCP
-    # frontEnd and backend.
+    # Master SQL user for ServerPlane. That SQL user is used by both the
+    # ServerPlane frontEnd and backend.
     #
     # Note that the debian-sys-maint, mysql.user, root  SQL users are not
     # allowed.
@@ -180,12 +178,13 @@ use warnings;
     # Leave this parameter blank for use of default value: random password.
     DATABASE_PASSWORD                   => '',
 
-    # Hostname for SQL users created by i-MSCP
+    # Hostname for SQL users created by ServerPlane
     # 
-    # This is the hostname from which SQL users created by i-MSCP can connect
-    # to the SQL server. Generally speaking, that hostname should be
+    # This is the hostname from which SQL users created by ServerPlane can
+    # connect to the SQL server. Generally speaking, that hostname should be
     # 'localhost', excepted when using a remote SQL server . In such a case,
-    # the hostname should be set to the i-MSCP server hostname, or its WAN IP.
+    # the hostname should be set to the ServerPlane server hostname, or its
+    # WAN IP.
     # However, if both servers can communicate (are linked) together through an
     # internal network (LAN), it is best recommended to choose an IP address
     # from the LAN (private IP range) rather than relying on the WAN IP. Doing

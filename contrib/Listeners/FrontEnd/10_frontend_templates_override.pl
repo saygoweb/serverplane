@@ -16,7 +16,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 
 #
-## Allows to override default i-MSCP frontEnd template files by copying your
+## Allows to override default ServerPlane frontEnd template files by copying your
 ## own template files.
 ##
 #
@@ -29,7 +29,7 @@ use iMSCP::Debug 'error';
 use iMSCP::Dir;
 use iMSCP::EventManager;
 
-# Path to your own i-MSCP theme directory
+# Path to your own ServerPlane theme directory
 my $CUSTOM_THEME_PATH = '';
 
 # Please don't edit anything below this line

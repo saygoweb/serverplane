@@ -948,7 +948,7 @@ sub _restoreDistNamedUnit
     my $rs = execute( [ '/usr/bin/dpkg-query', '-S', $unit ], \my $out, \my $err );
     if ( $rs || !defined $out ) {
         error( sprintf(
-            "%s carries i-MSCP's unit rather than the distribution's, and the "
+            "%s carries ServerPlane's unit rather than the distribution's, and the "
                 . "package owning it could not be determined: %s",
             $unit, $err || 'Unknown error'
         ));
