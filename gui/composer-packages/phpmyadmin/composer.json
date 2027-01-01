@@ -1,7 +1,7 @@
 {
-  "name": "imscp/phpmyadmin",
+  "name": "serverplane/phpmyadmin",
   "version": "2.0.0",
-  "type": "imscp-tool",
+  "type": "serverplane-tool",
   "license": "LGPL-2.1-only",
   "description": "Provides the PhpMyAdmin SQL administration tool for i-MSCP",
   "keywords": [
@@ -23,7 +23,7 @@
   },
   "require": {
     "php": "^7.2.5",
-    "imscp/composer-installers": "^1.0",
+    "serverplane/composer-installers": "^1.0",
     "phpmyadmin/phpmyadmin": "5.2.3"
   }
 }

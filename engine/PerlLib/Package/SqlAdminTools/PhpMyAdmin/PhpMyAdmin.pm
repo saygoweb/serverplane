@@ -112,7 +112,7 @@ sub registerSetupListeners
                 composer_json => 'composer.json'
             );
 
-            $composer->require( 'imscp/phpmyadmin', $packageVersionConstraint );
+            $composer->require( 'serverplane/phpmyadmin', $packageVersionConstraint );
             $composer->dumpComposerJson();
         };
         if ( $@ ) {
@@ -136,16 +136,16 @@ sub preinstall
 {
     my ( $self ) = @_;
 
-    unless ( -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin/src/Handler.pm" ) {
+    unless ( -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/phpmyadmin/src/Handler.pm" ) {
         error( sprintf(
             "Couldn't find the PhpMyAdmin package handler in the %s directory",
-            "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin/src"
+            "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/phpmyadmin/src"
         ));
         return 1;
     }
 
     my $rs = ServerPlane::File->new(
-        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin/src/Handler.pm"
+        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/phpmyadmin/src/Handler.pm"
     )->copyFile(
         "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/SqlAdminTools/PhpMyAdmin/Handler.pm"
     );
@@ -201,7 +201,7 @@ sub uninstall
                 composer_home => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
                 composer_json => 'composer.json'
             )
-                ->remove( 'imscp/phpmyadmin' )
+                ->remove( 'serverplane/phpmyadmin' )
                 ->dumpComposerJson();
         };
         if ( $@ ) {

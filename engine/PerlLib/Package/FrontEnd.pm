@@ -143,11 +143,12 @@ EOT
             $composer->setStdRoutines( $stdRoutine, $stdRoutine );
             $composer->installComposer( $::serverplaneConfig{'COMPOSER_VERSION'} );
             $composer->clearCache() if ServerPlane::Getopt->clearComposerCache;
-            # The dependencies of the imscp/* packages have to be allowed to
-            # move with them, or a package whose requirements changed (such as
-            # imscp/phpmyadmin moving from PhpMyAdmin 4.9 to 5.2) would stay
-            # pinned to what the lock file holds for them.
-            $composer->update( TRUE, FALSE, '--with-dependencies', 'imscp/*' );
+            # The dependencies of the serverplane/* and imscp/* packages have
+            # to be allowed to move with them, or a package whose requirements
+            # changed (such as serverplane/phpmyadmin moving from PhpMyAdmin
+            # 4.9 to 5.2) would stay pinned to what the lock file holds for
+            # them.
+            $composer->update( TRUE, FALSE, '--with-dependencies', 'serverplane/*', 'imscp/*' );
             endDetail;
         };
         if ( $@ ) {

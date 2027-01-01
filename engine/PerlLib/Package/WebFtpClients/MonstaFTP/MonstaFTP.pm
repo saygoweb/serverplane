@@ -92,7 +92,7 @@ sub registerSetupListeners
                 composer_json => 'composer.json'
             );
 
-            $composer->require( 'imscp/monsta-ftp', $packageVersionConstraint );
+            $composer->require( 'serverplane/monsta-ftp', $packageVersionConstraint );
             $composer->dumpComposerJson();
         };
         if ( $@ ) {
@@ -116,16 +116,16 @@ sub preinstall
 {
     my ( $self ) = @_;
 
-    unless ( -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp/src/Handler.pm" ) {
+    unless ( -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/monsta-ftp/src/Handler.pm" ) {
         error( sprintf(
             "Couldn't find the MonstaFTP package handler in the %s directory",
-            "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp/src"
+            "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/monsta-ftp/src"
         ));
         return 1;
     }
 
     my $rs = ServerPlane::File->new(
-        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp/src/Handler.pm"
+        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/serverplane/monsta-ftp/src/Handler.pm"
     )->copyFile(
         "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebFtpClients/MonstaFTP/Handler.pm"
     );
@@ -181,7 +181,7 @@ sub uninstall
                 composer_home => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
                 composer_json => 'composer.json'
             )
-                ->remove( 'imscp/monsta-ftp' )
+                ->remove( 'serverplane/monsta-ftp' )
                 ->dumpComposerJson();
         };
         if ( $@ ) {

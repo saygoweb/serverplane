@@ -327,7 +327,7 @@ sub _buildConfigFiles
 
         unless ( defined $cfgTpl ) {
             $cfgTpl = ServerPlane::File->new(
-                filename => "$CWD/vendor/imscp/phpmyadmin/src/config.inc.php"
+                filename => "$CWD/vendor/serverplane/phpmyadmin/src/config.inc.php"
             )->get();
             return 1 unless defined $cfgTpl;
         }
@@ -384,7 +384,7 @@ sub _buildConfigFiles
 sub _buildHttpdConfigFile
 {
     my $rs = ServerPlane::File->new(
-        filename => "$CWD/vendor/imscp/phpmyadmin/src/nginx.conf"
+        filename => "$CWD/vendor/serverplane/phpmyadmin/src/nginx.conf"
     )->copyFile( '/etc/nginx/imscp_pma.conf' );
     return $rs if $rs;
 

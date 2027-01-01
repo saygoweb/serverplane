@@ -926,7 +926,9 @@ sub _removeObsoleteFiles
         "$::serverplaneConfig{'CONF_DIR'}/pma",
         "$::serverplaneConfig{'CONF_DIR'}/roundcube",
         "$::serverplaneConfig{'CONF_DIR'}/rainloop",
-        "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/softwares"
+        "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/softwares",
+        "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/monsta-ftp",
+        "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/phpmyadmin",
     ) {
         ServerPlane::Dir->new( dirname => $dir )->remove();
     }

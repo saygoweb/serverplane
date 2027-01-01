@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bcbe3b9180d2a1ef80ea469458cfd59f",
+    "content-hash": "160000f03d83162112eae88b192f5085",
     "packages": [
         {
             "name": "algo26-matthias/idna-convert",
@@ -105,58 +105,6 @@
                 "source": "https://github.com/cweagans/composer-patches/tree/1.7.3"
             },
             "time": "2022-12-20T22:53:13+00:00"
-        },
-        {
-            "name": "imscp/composer-installers",
-            "version": "1.0.1",
-            "dist": {
-                "type": "path",
-                "url": "composer-packages/composer-installers",
-                "reference": "986a9935f27aced7022b322f41813446eb58421d"
-            },
-            "require": {
-                "composer-plugin-api": "^1.1 || ^2.0",
-                "php": "^7.1"
-            },
-            "conflict": {
-                "composer/installers": "*"
-            },
-            "replace": {
-                "roundcube/plugin-installer": "*"
-            },
-            "type": "composer-plugin",
-            "extra": {
-                "class": "ServerPlane\\Composer\\Plugin"
-            },
-            "autoload": {
-                "psr-4": {
-                    "ServerPlane\\Composer\\": "src/"
-                }
-            },
-            "license": [
-                "LGPL-2.1-only"
-            ],
-            "authors": [
-                {
-                    "name": "Laurent Declercq",
-                    "email": "l.declercq@nuxwin.com",
-                    "homepage": "https://www.i-mscp.net"
-                }
-            ],
-            "description": "i-MSCP composer installers (Composer 2 compatible)",
-            "homepage": "https://www.i-mscp.net/",
-            "keywords": [
-                "iMSCP",
-                "installers",
-                "library",
-                "plugins",
-                "roundcube",
-                "tools"
-            ],
-            "transport-options": {
-                "symlink": false,
-                "relative": true
-            }
         },
         {
             "name": "league/flysystem",
@@ -672,6 +620,59 @@
             "time": "2023-04-04T09:50:52+00:00"
         },
         {
+            "name": "serverplane/composer-installers",
+            "version": "1.0.1",
+            "dist": {
+                "type": "path",
+                "url": "composer-packages/composer-installers",
+                "reference": "5b71331d4e3c0489652aec3fb38c14311a5759db"
+            },
+            "require": {
+                "composer-plugin-api": "^1.1 || ^2.0",
+                "php": "^7.1"
+            },
+            "conflict": {
+                "composer/installers": "*"
+            },
+            "replace": {
+                "imscp/composer-installers": "1.0.1",
+                "roundcube/plugin-installer": "*"
+            },
+            "type": "composer-plugin",
+            "extra": {
+                "class": "ServerPlane\\Composer\\Plugin"
+            },
+            "autoload": {
+                "psr-4": {
+                    "ServerPlane\\Composer\\": "src/"
+                }
+            },
+            "license": [
+                "LGPL-2.1-only"
+            ],
+            "authors": [
+                {
+                    "name": "Laurent Declercq",
+                    "email": "l.declercq@nuxwin.com",
+                    "homepage": "https://www.i-mscp.net"
+                }
+            ],
+            "description": "i-MSCP composer installers (Composer 2 compatible)",
+            "homepage": "https://www.i-mscp.net/",
+            "keywords": [
+                "iMSCP",
+                "installers",
+                "library",
+                "plugins",
+                "roundcube",
+                "tools"
+            ],
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
             "name": "slim/slim",
             "version": "3.12.5",
             "source": {
@@ -872,7 +873,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=7.3 <7.4",
+        "php": ">=7.4 <8.0",
         "ext-apc": "*",
         "ext-apcu": "*",
         "ext-bz2": "*",

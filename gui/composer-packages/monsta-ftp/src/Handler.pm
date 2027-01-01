@@ -239,7 +239,7 @@ sub _buildConfigFile
 
         unless ( defined $cfgTpl ) {
             $cfgTpl = ServerPlane::File->new(
-                filename => './vendor/imscp/monsta-ftp/src/config.php'
+                filename => './vendor/serverplane/monsta-ftp/src/config.php'
             )->get();
             return 1 unless defined $cfgTpl;
         }
@@ -267,7 +267,7 @@ sub _buildConfigFile
 sub _buildHttpdConfigFile
 {
     my $rs = ServerPlane::File->new(
-        filename => "$CWD/vendor/imscp/monsta-ftp/src/nginx.conf"
+        filename => "$CWD/vendor/serverplane/monsta-ftp/src/nginx.conf"
     )->copyFile( '/etc/nginx/imscp_monstaftp.conf' );
     return $rs if $rs;
 

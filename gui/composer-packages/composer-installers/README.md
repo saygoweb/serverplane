@@ -1,4 +1,4 @@
-# imscp/composer-installers (vendored, Composer 2 compatible)
+# serverplane/composer-installers (vendored, Composer 2 compatible)
 
 This is a local copy of [i-MSCP/composer-installers][upstream], carried in-tree
 and wired into `gui/composer.json` as a `path` repository.

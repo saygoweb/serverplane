@@ -1,5 +1,5 @@
 {
-  "name": "imscp/imscp-frontend",
+  "name": "serverplane/serverplane-frontend",
   "description": "i-MSCP frontEnd",
   "type": "project",
   "keywords": [
@@ -100,7 +100,8 @@
     "use-include-path": false,
     "allow-plugins": {
       "cweagans/composer-patches": true,
-      "imscp/composer-installers": true
+      "imscp/composer-installers": true,
+      "serverplane/composer-installers": true
     }
   },
   "minimum-stability": "stable",
@@ -145,7 +146,7 @@
     "ext-zlib": "*",
     "algo26-matthias/idna-convert": "~2.1.0",
     "cweagans/composer-patches": "^1.7.3",
-    "imscp/composer-installers": "^1.0",
+    "serverplane/composer-installers": "^1.0",
     "league/flysystem": "^1.0",
     "pear/net_dns2": "~1.4.4",
     "phpseclib/phpseclib": "~2.0.20",
@@ -178,8 +179,8 @@
   "extra": {
     "installer-paths": {
       "vendor/{$vendor}/{$name}": [
-        "imscp/monsta-ftp",
-        "imscp/phpmyadmin",
+        "serverplane/monsta-ftp",
+        "serverplane/phpmyadmin",
         "imscp/rainloop",
         "imscp/roundcube"
       ]

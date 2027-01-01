@@ -1,4 +1,4 @@
-# imscp/monsta-ftp (in-tree)
+# serverplane/monsta-ftp (in-tree)
 
 The i-MSCP glue for the MonstaFTP Web-based FTP client, carried in-tree and
 wired into `gui/composer.json` as a `path` repository.

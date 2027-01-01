@@ -1,4 +1,4 @@
-# imscp/phpmyadmin (in-tree)
+# serverplane/phpmyadmin (in-tree)
 
 The i-MSCP glue for the PhpMyAdmin SQL administration tool, carried in-tree
 and wired into `gui/composer.json` as a `path` repository.

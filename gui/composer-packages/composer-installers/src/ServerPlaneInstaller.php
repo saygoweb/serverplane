@@ -2,7 +2,7 @@
 
 namespace ServerPlane\Composer;
 
-class ImscpInstaller extends AbstractInstaller
+class ServerPlaneInstaller extends AbstractInstaller
 {
     protected $locations = [
         'plugin' => 'plugins/{$name}/',
