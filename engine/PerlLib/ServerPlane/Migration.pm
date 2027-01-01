@@ -1,0 +1,381 @@
+=head1 NAME
+
+ ServerPlane::Migration - Turns an i-MSCP server into a ServerPlane server (old name)
+
+=cut
+
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+package ServerPlane::Migration;
+
+use strict;
+use warnings;
+use ServerPlane::Compat;
+use ServerPlane::InstalledNames;
+
+=head1 DESCRIPTION
+
+ Works through the steps of the migration, forwards or backwards, and keeps the
+ journal. serverplane-migrate is the command for it, and does the checks.
+
+ A step is a class ServerPlane::Migration::Step::<Name>. Its methods are called
+ on the class, and die on failure:
+
+  name( )             Its name in the journal: the last part of the class
+  description( )      What it does, for the administrator: "Move the directories"
+  apply( $context )   Do it. This may have been done already, or half
+  undo( $context )    Undo it. The same: it may find the step half done, or
+                      half undone
+  resume( $context )  OPTIONAL. Called in a later run, before anything else, for
+                      a step that is done: to take again what doesn't outlive a
+                      process, such as locks
+
+ $context is a ServerPlane::Migration::Context.
+
+=cut
+
+# In the order in which they are applied
+my @STEPS = ();
+
+my @DIRECTORIES = (
+    ServerPlane::InstalledNames::directories(),
+    # These have no links on a new server, where nothing uses the old paths
+    [ '/etc/apache2/imscp', '/etc/apache2/serverplane' ], # old name
+    [ '/etc/vsftpd/imscp', '/etc/vsftpd/serverplane' ] # old name
+);
+
+my @BACKUP_PATHS = (
+    # The program and its data
+    '/etc/imscp', # old name
+    '/usr/local/etc/imscp*', # old name
+    '/usr/local/lib/imscp*', # old name
+    '/usr/local/sbin/imscp*', # old name
+    '/var/cache/bind/imscp', # old name
+    '/var/local/imscp', # old name
+    '/var/www/imscp/daemon', # old name
+    '/var/www/imscp/engine', # old name
+    '/var/www/imscp/gui', # old name
+    # The services that it manages
+    '/etc/apache2',
+    '/etc/bind',
+    '/etc/courier',
+    '/etc/dovecot',
+    '/etc/mysql',
+    '/etc/nginx',
+    '/etc/php',
+    '/etc/postfix',
+    '/etc/proftpd',
+    '/etc/vsftpd*',
+    '/var/lib/apache2',
+    # The system
+    '/etc/apt',
+    '/etc/cron.d',
+    '/etc/default',
+    '/etc/init',
+    '/etc/init.d',
+    '/etc/logrotate.d',
+    '/etc/netplan',
+    '/etc/network',
+    '/etc/rc?.d',
+    '/etc/resolvconf',
+    '/etc/sysctl.d',
+    '/etc/systemd',
+    '/etc/tmpfiles.d',
+    '/var/spool/cron/crontabs'
+);
+
+=head1 CLASS METHODS
+
+=over 4
+
+=item steps( )
+
+ Return list The classes of the steps, loaded, in the order in which they are
+             applied
+
+=cut
+
+sub steps
+{
+    map {
+        my $class = "ServerPlane::Migration::Step::$_";
+        eval "require $class; 1" or die( $@ );
+        $class;
+    } @STEPS;
+}
+
+=item directories( )
+
+ Return list of [ $old, $new ], absolute paths of the directories that the
+             migration renames. Not every server has each of them
+
+=cut
+
+sub directories
+{
+    map { [ @{ $_ } ] } @DIRECTORIES;
+}
+
+=item backupPaths( )
+
+ Return list of absolute paths, some with wildcards, that the migration keeps a
+             copy of for the way back. The check for free space measures them.
+             Not every server has each of them
+
+=cut
+
+sub backupPaths
+{
+    @BACKUP_PATHS;
+}
+
+=back
+
+=head1 PUBLIC METHODS
+
+=over 4
+
+=item new( $context, $journal )
+
+ Param ServerPlane::Migration::Context $context
+ Param ServerPlane::Migration::Journal $journal
+ Return ServerPlane::Migration
+
+=cut
+
+sub new
+{
+    my ( $class, $context, $journal ) = @_;
+
+    bless { context => $context, journal => $journal }, $class;
+}
+
+=item unfinished( )
+
+ Return string|undef Why a new migration can't start, and what to do, when an
+                     earlier one is unfinished or the server has been migrated.
+                     Die on failure
+
+=cut
+
+sub unfinished
+{
+    my ( $self ) = @_;
+
+    my $journal = $self->{'journal'};
+    return 'This server has been moved to ServerPlane already.' if $journal->verified();
+    return 'Going back to i-MSCP is not finished. Continue with --rollback.' # old name
+        if $journal->rollingBack();
+    return 'A migration has begun and is not finished. Continue with --resume, or go back with --rollback.'
+        if $journal->steps();
+    undef;
+}
+
+=item refusal( )
+
+ Return string|undef Why migrate() would refuse, undef if it wouldn't. Die on failure
+
+=cut
+
+sub refusal
+{
+    my ( $self ) = @_;
+
+    $self->unfinished() // ( $self->steps()
+        ? undef : 'This version of ServerPlane can only check a server. It has no steps to migrate one.'
+    );
+}
+
+=item migrate( )
+
+ Apply all steps. The server must have been checked.
+
+ Return void, die on failure
+
+=cut
+
+sub migrate
+{
+    my ( $self ) = @_;
+
+    if ( defined( my $refusal = $self->refusal())) {
+        die( "$refusal\n" );
+    }
+
+    # What an earlier run backed up before it was rolled back is out of date
+    my $aside = $self->{'journal'}->isEmpty() ? undef : $self->{'context'}->setBackupAside();
+    $self->_begin();
+    $self->{'context'}->say( "The backup of the migration that was rolled back is in $aside now." ) if defined $aside;
+    $self->_apply();
+}
+
+=item resume( )
+
+ Apply the steps that are not done yet, after an interruption or a failure
+
+ Return void, die on failure
+
+=cut
+
+sub resume
+{
+    my ( $self ) = @_;
+
+    my $journal = $self->{'journal'};
+    die( $self->unfinished() . "\n" ) if $journal->verified() || $journal->rollingBack();
+    $journal->steps() or die( "There is no unfinished migration to resume.\n" );
+    $self->_assertKnownSteps();
+
+    $self->_begin();
+    $self->_resumeSteps();
+    $self->_apply();
+}
+
+=item rollback( )
+
+ Undo all steps that are done or have started, the last one first. The first one
+ that fails ends it, because those before it depend on it. It can be repeated.
+
+ Return void, die on failure
+
+=cut
+
+sub rollback
+{
+    my ( $self ) = @_;
+
+    my ( $context, $journal ) = @{ $self }{qw/ context journal /};
+    die(
+        "The migration has been verified, and customers may have changed things since. There is no way back.\n"
+    ) if $journal->verified();
+    $journal->steps() or die( "There is no migration to roll back.\n" );
+    $self->_assertKnownSteps();
+
+    $self->_begin();
+    $self->_resumeSteps();
+    my @left = grep { $journal->state( $_->name()) ne 'none' } reverse $self->steps();
+    while ( my $step = $left[0] ) {
+        $context->say( 'Undoing: ' . $step->description());
+        $journal->undoing( $step->name());
+        eval { $step->undo( $context ); 1 } or die( sprintf(
+            "Undoing the step %s failed: %s\n\nStill to be undone, in this order:\n%s\n\n"
+                . "Solve the problem, then run serverplane-migrate --rollback again.\n",
+            $step->name(), _reason( $@ ), join( "\n", map { '  ' . $_->name() . ': ' . $_->description() } @left )
+        ));
+        $journal->undone( $step->name());
+        shift @left;
+    }
+}
+
+=back
+
+=head1 PRIVATE METHODS
+
+=over 4
+
+=item _begin( )
+
+ From here on the server changes: don't end because the terminal is closed.
+ The commands that are run inherit it.
+
+=cut
+
+sub _begin
+{
+    my ( $self ) = @_;
+
+    $SIG{'HUP'} = 'IGNORE';
+    $self->{'context'}->openBackup();
+}
+
+=item _apply( )
+
+ Apply every step that is not done
+
+=cut
+
+sub _apply
+{
+    my ( $self ) = @_;
+
+    my ( $context, $journal ) = @{ $self }{qw/ context journal /};
+    for my $step ( $self->steps()) {
+        next if $journal->state( $step->name()) eq 'done';
+
+        $context->say( $step->description());
+        $journal->start( $step->name());
+        eval { $step->apply( $context ); 1 } or die( sprintf(
+            "The step %s failed: %s\n\n"
+                . "Solve the problem and run serverplane-migrate --resume, or go back with serverplane-migrate --rollback.\n",
+            $step->name(), _reason( $@ )
+        ));
+        $journal->done( $step->name());
+    }
+}
+
+=item _resumeSteps( )
+
+ Let the steps that are done take again what ended with the earlier process
+
+=cut
+
+sub _resumeSteps
+{
+    my ( $self ) = @_;
+
+    for my $step ( $self->steps()) {
+        next unless $self->{'journal'}->state( $step->name()) eq 'done' && $step->can( 'resume' );
+        eval { $step->resume( $self->{'context'} ); 1 } or die( sprintf(
+            "The step %s could not be taken up again: %s\n", $step->name(), _reason( $@ )
+        ));
+    }
+}
+
+=item _assertKnownSteps( )
+
+ Die if the journal has a step that this version doesn't know: another version
+ began the migration, and skipping its step would leave the server half changed
+
+=cut
+
+sub _assertKnownSteps
+{
+    my ( $self ) = @_;
+
+    my %known = map { $_->name() => 1 } $self->steps();
+    my @unknown = grep { !$known{$_} } $self->{'journal'}->steps();
+    die( sprintf(
+        "Another version of serverplane-migrate began this migration. Use that one: this one doesn't know the step %s.\n",
+        join( ', ', @unknown )
+    )) if @unknown;
+}
+
+=item _reason( $error )
+
+ Return string An error without the line end that it was given to die() with
+
+=cut
+
+sub _reason
+{
+    my ( $error ) = @_;
+
+    $error =~ s/\s+\z//;
+    $error;
+}
+
+=back
+
+=cut
+
+ServerPlane::Compat::loaded( __PACKAGE__ );
+1;
+__END__

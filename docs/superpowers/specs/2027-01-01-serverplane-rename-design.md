@@ -242,6 +242,10 @@ The migration refuses to start unless:
 9. There is room for the backup.
 10. Each installed plugin is on the tested list. An unknown plugin stops the run
     unless the admin passes `--allow-untested-plugins`.
+11. The distribution has no upgrades waiting, by package lists fetched for this
+    check. The installer updates the lists and stops when there are any.
+12. The installed `engine`, `gui` and `daemon` are complete, so that going back is
+    possible.
 
 It also lists local listener files and database values that contain old paths.
 These are warnings, because the symlinks keep them working.
@@ -252,7 +256,9 @@ These are warnings, because the symlinks keep them working.
    Customer web, mail, FTP and DNS services keep running until the installer
    restarts them.
 2. **Back up** the database, `/etc/imscp`, the affected system config, the
-   crontab, the systemd state and the installed package list.
+   crontab, the systemd state and the installed package list. Also `engine`, `gui`
+   and `daemon` under the program directory, which the installer deletes and
+   replaces.
 3. **Rename the system user and group**, and the user's home directory. Numeric
    IDs stay the same, so file ownership does not change.
 4. **Move directories** by renaming them, and leave a symlink at each old path.

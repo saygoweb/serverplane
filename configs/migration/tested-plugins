@@ -1,0 +1,10 @@
+# Plugins that serverplane-migrate has been tested with, each with the lowest
+# version that works. Another plugin, or an older version, stops the migration
+# unless --allow-untested-plugins is given.
+SGW_ApacheCache  0.3.3
+SGW_DnsExternal  0.1.3
+SGW_GraphQL      1.2.23
+SGW_LetsEncrypt  2.2.2
+SGW_Mcp          0.1.0
+SGW_PhpVersion   0.7.3
+SGW_PostfixAuth  0.1.2
