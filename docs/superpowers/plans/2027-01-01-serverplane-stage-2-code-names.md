@@ -16,7 +16,7 @@
 - **No deprecation notices.** The spec originally had old names log one. In Perl, `Modules/Plugin.pm` turns a plugin's warning into a failure. In PHP the alias is declared when a class loads, so nothing shows whether a plugin used it.
 - **Old names go in 2.0.0.**
 - **Kept until stage 3:** installed paths, services, commands, `imscp.conf` and its keys, `IMSCP_CONF`, `IMSCP_SETUP`, `IMSCP_PKG_DEVELOPMENT`, `IMSCP_DIALOG_FORCE_WHIPTAIL`, cache and session ids, page names such as `imscp_updates.php`, and the container, image, service and mount names of the development stack.
-- **PR #3 (`feat/tool-php-versions`) should be in first.** If it is merged to `main` before this starts, merge `main` into the branch before Task 1. If it arrives later, merge it, run `tools/rename-code-names.pl`, and run the tests.
+- **PR #3 (`feat/tool-php-versions`) stays out.** It will be dealt with later. When it comes back, merge it, run `tools/rename-code-names.pl`, and run the tests.
 
 ## Global Constraints
 
