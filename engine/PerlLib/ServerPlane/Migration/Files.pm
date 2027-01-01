@@ -29,7 +29,7 @@ use ServerPlane::Ext2Attributes;
 use parent 'Exporter';
 
 our @EXPORT_OK = qw/
-    copy expand isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap
+    copy expand expandSaved isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap
 /;
 
 =head1 DESCRIPTION
@@ -223,7 +223,7 @@ sub saved
 
 =item putBack( $context, $path )
 
- Make a file or a link what it is in the backup, and remove it if it isn't there
+ Make it what it is in the backup, and remove it if it isn't there
 
  Param string $path As for saved()
 
@@ -234,7 +234,9 @@ sub putBack
     my ( $context, $path ) = @_;
 
     my ( $from, $to ) = ( saved( $context, $path ), $context->path( $path ));
-    isThere( $from ) ? copy( $context, $from, $to ) : remove( $to );
+    return remove( $to ) unless isThere( $from );
+    return copy( $context, $from, $to ) if -l $from || !-d $from;
+    swap( $context, $from, $to );
 }
 
 =item putLink( $target, $path )
@@ -317,10 +319,11 @@ sub makeDir
     die( "Couldn't create $path: " . join( ', ', map { values %{ $_ } } @{ $errors } ) . "\n" ) if @{ $errors };
 }
 
-=item expand( $context, @patterns )
+=item expand( $context, @patterns ), expandSaved( $context, @patterns )
 
  Param list @patterns Absolute paths on the server, some with wildcards
- Return list Absolute paths on the server of what there is, sorted
+ Return list Absolute paths on the server of what there is, or what there is in
+             the backup, sorted
 
 =cut
 
@@ -328,10 +331,24 @@ sub expand
 {
     my ( $context, @patterns ) = @_;
 
-    my $root = length( $context->path( '/' )) - 1;
+    _expand( $context->path( '/' ), @patterns );
+}
+
+sub expandSaved
+{
+    my ( $context, @patterns ) = @_;
+
+    _expand( saved( $context, '/' ), @patterns );
+}
+
+sub _expand
+{
+    my ( $top, @patterns ) = @_;
+
+    my $root = length( $top ) - 1;
     my %found;
     for ( @patterns ) {
-        ( my $pattern = $context->path( $_ )) =~ s/([\s\\{}\[\]~'"])/\\$1/g;
+        ( my $pattern = substr( $top, 0, -1 ) . $_ ) =~ s/([\s\\{}\[\]~'"])/\\$1/g;
         $found{ substr $_, $root } = 1 for grep { isThere( $_ ) && !/\Q$SUFFIX\E\z/ } glob $pattern;
     }
     sort keys %found;

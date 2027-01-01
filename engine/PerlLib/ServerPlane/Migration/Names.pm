@@ -79,7 +79,7 @@ my @REMOVED = (
     '/etc/logrotate.d/imscp_panel', # old name
     '/etc/tmpfiles.d/imscp_panel.conf', # old name
     ( map { my $service = $_->[0]; (
-        "/etc/rc?.d/[SK][0-9][0-9]$service",
+        "/etc/rc?.d/???$service",
         "/etc/init.d/$service",
         "/etc/default/$service",
         "/etc/init/$service.conf",
@@ -169,11 +169,16 @@ sub enabled
     } @ENABLED;
 }
 
-=item removed( ), replaced( ), added( )
+=item renamable( ), removed( ), replaced( ), added( )
 
- Return list Absolute paths, in the first some with wildcards
+ Return list Absolute paths, in the first two some with wildcards
 
 =cut
+
+sub renamable
+{
+    @RENAMED;
+}
 
 sub removed
 {
