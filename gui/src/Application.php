@@ -138,6 +138,7 @@ class Application
         $this->environment = (string)$env;
 
         Registry::set('ServerPlane_Application', $this);
+        Registry::set('iMSCP_Application', $this); // old name
     }
 
     /**

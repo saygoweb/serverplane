@@ -38,6 +38,10 @@ docker exec "$CONTAINER" sudo -u vu2000 php7.4 -r \
     'require "/var/www/imscp/gui/include/serverplane-lib.php"; echo "panel bootstrapped\n";' \
     || die "the panel does not bootstrap"
 
+docker exec -i "$CONTAINER" sudo -u vu2000 php7.4 < "$(dirname "$0")/old-names.php" \
+    || die "an i-MSCP name that plugins use is missing"
+log "old names work"
+
 # The panel opens these server configuration files itself (SQL database and
 # user pages, mail pages, PHP editor) through the i-MSCP group; see #16.
 for file in mysql/mysql.data postfix/postfix.data php/php.data; do

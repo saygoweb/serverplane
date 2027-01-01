@@ -132,9 +132,6 @@ class BrowserExceptionWriter extends AbstractExceptionWriter
     <script src="/themes/default/assets/js/jquery/jquery.js"></script>
     <script src="/themes/default/assets/js/jquery/jquery-ui.js"></script>
     <script src="/themes/default/assets/js/serverplane.js"></script>
-    <script>
-        $(function () { iMSCP.initApplication('simple'); });
-    </script>
     </head>
     <body class="black">
         <div class="wrapper">

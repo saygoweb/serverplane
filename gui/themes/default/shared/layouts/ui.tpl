@@ -36,6 +36,7 @@ $page = $this->navigation->findActive($container, 0)['page'];
     <link rel="stylesheet" href="{THEME_ASSETS_PATH}/css/{THEME_COLOR}.css?v={THEME_ASSETS_VERSION}">
     <script>
         serverplane_i18n = {JS_TRANSLATIONS};
+        imscp_i18n = serverplane_i18n; // old name
     </script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery-ui.js?v={THEME_ASSETS_VERSION}"></script>

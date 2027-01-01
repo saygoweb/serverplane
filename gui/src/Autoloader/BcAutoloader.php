@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace ServerPlane\Autoloader;
 
-use ArrayObject;
 use Composer\Autoload\ClassLoader;
 use RuntimeException;
 
@@ -107,34 +106,99 @@ class BcAutoloader
     ];
 
     /**
-     * Attach autoloaders for managing legacy i-MSCP core artifacts.
+     * Attach the autoloader that makes core classes known under their old names.
      *
-     * We attach two autoloaders:
-     *
-     * - The first autoloader is prepended to the stack of autoloaders to handle
-     *   new classes and add aliases for legacy classes. PHP expects any
-     *   interfaces implemented, classes extended, or traits used when declaring
-     *   class_alias() to exist and/or be autoloadable already at the time of
-     *   declaration. If not, it will raise a fatal error. This autoloader helps
-     *   mitigate errors in such situation.
-     *
-     * - The second autoloader is appended to the stack of autoloaders to create
-     *   aliases for legacy classes.
+     * PHP does not autoload for type hints and instanceof, so an old name must
+     * exist as soon as its class does: whenever a core class is loaded, its
+     * aliases are declared with it. It is prepended, to run before Composer's.
      *
      * @return void
      */
     public static function register(): void
     {
-        $loaded = new ArrayObject(array());
-
-        spl_autoload_register(self::createPrependAutoloader(
-            self::getClassLoader(),
-            $loaded
-        ), true, true);
+        $classLoader = self::getClassLoader();
+        $srcDir = realpath(__DIR__ . '/..') . DIRECTORY_SEPARATOR;
+        $legacy = [];
+        foreach (self::$map as $old => $new) {
+            $legacy[$new][] = $old;
+        }
 
         spl_autoload_register(
-            self::createAppendAutoloader($loaded), true, true
+            function (string $class) use ($classLoader, $srcDir, $legacy) {
+                if (isset(self::$map[$class])) {
+                    class_exists(self::$map[$class]);
+                    return;
+                }
+
+                if (strncmp($class, 'iMSCP\\', 6) === 0) {
+                    $new = 'ServerPlane\\' . substr($class, 6);
+                    // Classes of a plugin are its own, under the name it uses
+                    if (self::isCore($classLoader, $srcDir, $new)) {
+                        class_exists($new);
+                    }
+                    return;
+                }
+
+                if (strncmp($class, 'ServerPlane\\', 12) !== 0
+                    || !self::isCore($classLoader, $srcDir, $class)
+                ) {
+                    return;
+                }
+
+                $classLoader->loadClass($class);
+                self::alias($class, $legacy[$class] ?? []);
+            },
+            true,
+            true
         );
+
+        // The classes that brought us here were loaded before the autoloader
+        foreach (array_merge(
+            get_declared_classes(), get_declared_interfaces(), get_declared_traits()
+        ) as $class) {
+            if (strncmp($class, 'ServerPlane\\', 12) === 0
+                && self::isCore($classLoader, $srcDir, $class)
+            ) {
+                self::alias($class, $legacy[$class] ?? []);
+            }
+        }
+    }
+
+    /**
+     * Declare the old names of a loaded core class.
+     *
+     * @param string $class
+     * @param string[] $legacy iMSCP_* names of the class
+     * @return void
+     */
+    private static function alias(string $class, array $legacy): void
+    {
+        $legacy[] = 'iMSCP\\' . substr($class, 12);
+        foreach ($legacy as $old) {
+            if (!class_exists($old, false) && !interface_exists($old, false)
+                && !trait_exists($old, false)
+            ) {
+                class_alias($class, $old);
+            }
+        }
+    }
+
+    /**
+     * Is the given class one of the panel's own?
+     *
+     * @param ClassLoader $classLoader
+     * @param string $srcDir
+     * @param string $class
+     * @return bool
+     */
+    private static function isCore(
+        ClassLoader $classLoader, string $srcDir, string $class
+    ): bool
+    {
+        $file = $classLoader->findFile($class);
+
+        return $file !== false
+            && strncmp((string)realpath($file), $srcDir, strlen($srcDir)) === 0;
     }
 
     /**
@@ -150,59 +214,5 @@ class BcAutoloader
         }
 
         throw new RuntimeException("Couldn't get composer autoloader.");
-    }
-
-    /**
-     * Create autoloader to handles new classes and add aliases for legacy
-     * classes.
-     *
-     * @param ClassLoader $classLoader
-     * @param ArrayObject $loaded
-     * @return callable
-     */
-    private static function createPrependAutoloader(
-        ClassLoader $classLoader, ArrayObject $loaded
-    ): callable
-    {
-        return function ($class) use ($classLoader, $loaded) {
-            if (isset($loaded[$class])) {
-                return;
-            }
-
-            if (false === ($legacy = array_search($class, static::$map))) {
-                return;
-            }
-
-            if ($classLoader->loadClass($class)) {
-                class_alias($class, $legacy);
-            }
-        };
-    }
-
-    /**
-     * Create autoloader to create aliases for legacy classes.
-     *
-     * @param ArrayObject $loaded
-     * @return callable
-     */
-    private static function createAppendAutoloader(
-        ArrayObject $loaded
-    ): callable
-    {
-        return function ($class) use ($loaded) {
-            if (!isset(self::$map[$class])) {
-                return;
-            }
-
-            $alias = self::$map[$class];
-            $loaded[$alias] = true;
-
-            if (class_exists($alias)
-                || interface_exists($alias)
-                || trait_exists($alias)
-            ) {
-                class_alias($alias, $class);
-            }
-        };
     }
 }

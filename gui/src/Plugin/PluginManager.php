@@ -320,6 +320,10 @@ class PluginManager
             $pluginClass = "ServerPlane\\Plugin\\$pluginName\\$pluginName";
 
             if (!class_exists($pluginClass, true)) {
+                $pluginClass = "iMSCP\\Plugin\\$pluginName\\$pluginName"; // old name
+            }
+
+            if (!class_exists($pluginClass, true)) {
                 $pluginClass = "iMSCP_Plugin_$pluginName";
                 if (!class_exists($pluginClass, true)) {
                     throw new PluginException(tr(

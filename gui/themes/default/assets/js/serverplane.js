@@ -199,7 +199,8 @@
         }).html(message);
     };
 
-    $.serverplane = {
+    // $.imscp is the old name, kept for plugins until ServerPlane 2.0.0
+    $.imscp = $.serverplane = {
         confirm: function (message, callback, caption) {
             caption = caption || serverplane_i18n.core.confirmation_required;
 
