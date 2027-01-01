@@ -44,10 +44,6 @@ For more information please consult:
  * http://wiki2.dovecot.org/Plugins/Compress
  * http://wiki2.dovecot.org/Plugins/Zlib
 
-### 20_dovecot_connections.pl
-
-Allows to increase the mail_max_userip_connections parameter value.
-
 ### 30_dovecot_namespace.pl
 
 Creates the INBOX. as a compatibility name, so old clients can continue using it while new clients will use the empty
@@ -94,15 +90,6 @@ If you don't do so, zone transfers to your slave DNS servers won't be allowed.
 ### 10_named_localnets.pl
 
 Listener file that setup Bind9 for local network.
-
-### 10_named_override_default_rr.pl
-
-Listener that allows overriding of default DNS records with custom DNS records
-
-Following DNS resource records can be overriden:
-
- - @   IN {IP_TYPE} {DOMAIN_IP}
- - www IN CNAME     @
 
 ### 10_named_slave_provisioning.pl
 

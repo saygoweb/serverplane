@@ -31,6 +31,14 @@ use warnings;
 use ServerPlane::EventManager;
 use ServerPlane::TemplateParser qw/ getBloc process replaceBloc /;
 
+# Public path, setting with the installed packages, and the path that each of them
+# has on the panel. Of two webmails, the first one in the setting is used.
+my @TOOLS = (
+    [ '/ftp/', 'WEB_FTP_CLIENT_PACKAGES', MonstaFTP => '/monstaftp/' ],
+    [ '/pma/', 'SQL_ADMIN_TOOL_PACKAGES', PhpMyAdmin => '/phpmyadmin/' ],
+    [ '/webmail/', 'WEB_MAIL_CLIENT_PACKAGES', Roundcube => '/roundcube/', RainLoop => '/rainloop/' ]
+);
+
 ServerPlane::EventManager->getInstance()->register(
     'beforeHttpdBuildConf',
     sub
@@ -58,14 +66,20 @@ ServerPlane::EventManager->getInstance()->register(
         }
 
         my $cfgProxy = ( $::serverplaneConfig{'PANEL_SSL_ENABLED'} eq 'yes' ) ? "    SSLProxyEngine On\n" : '';
-        $cfgProxy .= <<'EOF';
-    ProxyPass /ftp/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/ftp/ retry=1 acquire=3000 timeout=600 Keepalive=On
-    ProxyPassReverse /ftp/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/ftp/
-    ProxyPass /pma/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/pma/ retry=1 acquire=3000 timeout=600 Keepalive=On
-    ProxyPassReverse /pma/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/pma/
-    ProxyPass /webmail/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/webmail/ retry=1 acquire=3000 timeout=600 Keepalive=On
-    ProxyPassReverse /webmail/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/webmail/
+        for ( @TOOLS ) {
+            my ( $public, $setting, %paths ) = @{ $_ };
+            my ( $path ) = map { $paths{$_} // () } split /,/, $::serverplaneConfig{$setting};
+            next unless defined $path;
+
+            # A tool sends its redirects and its cookies for the path that it
+            # has on the panel
+            $cfgProxy .= <<"EOF";
+    ProxyPass $public {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}$path retry=1 acquire=3000 timeout=600 Keepalive=On
+    ProxyPassReverse $public {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}$path
+    ProxyPassReverse $public $path
+    ProxyPassReverseCookiePath $path $public
 EOF
+        }
         ${ $cfgTpl } = replaceBloc(
             "# SECTION addons BEGIN.\n",
             "# SECTION addons END.\n",

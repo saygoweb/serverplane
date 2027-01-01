@@ -116,7 +116,14 @@ service pop3-login {
     $serviceCount = $pop3ServiceCount
 }
 EOF
-        $file->save();
+        # As for the installer's own files: Dovecot's deliver, which runs as the
+        # mailbox user, has to read them
+        my $rs = $file->save();
+        $rs ||= $file->owner(
+            $::serverplaneConfig{'ROOT_USER'},
+            $po->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'}
+        );
+        $rs ||= $file->mode( 0640 );
     }
 );
 

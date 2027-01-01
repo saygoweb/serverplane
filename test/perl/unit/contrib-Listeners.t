@@ -34,7 +34,11 @@ my $config = stub_config(
     HTTPD_SERVER                 => 'apache_php_fpm',
     PANEL_SSL_ENABLED            => 'yes',
     BASE_SERVER_VHOST            => 'panel.example.test',
-    BASE_SERVER_VHOST_HTTPS_PORT => 8443
+    BASE_SERVER_VHOST_HTTPS_PORT => 8443,
+    ROOT_USER                    => 'root',
+    SQL_ADMIN_TOOL_PACKAGES      => 'PhpMyAdmin',
+    WEB_MAIL_CLIENT_PACKAGES     => 'Roundcube,RainLoop',
+    WEB_FTP_CLIENT_PACKAGES      => 'MonstaFTP'
 );
 
 sub spew { open my $fh, '>', $_[0] or die "$_[0]: $!"; print {$fh} $_[1]; close $fh }
@@ -138,7 +142,13 @@ CODE
 #
 
 my $dovecotDir = sandbox_path( '/etc/dovecot/serverplane.d/x' ) =~ s%/serverplane\.d/x\z%%r;
-my $po = stub_method( 'Servers::po', 'factory', sub { { config => { DOVECOT_CONF_DIR => $dovecotDir } } } );
+my $po = stub_method( 'Servers::po', 'factory', sub { {
+    config => { DOVECOT_CONF_DIR => $dovecotDir },
+    mta    => { config => { MTA_MAILBOX_GID_NAME => 'mail' } }
+} } );
+# Files that only root can read are left out by Dovecot's deliver, without a word
+my %owner;
+my $owner = stub_method( 'ServerPlane::File', 'owner', sub { $owner{ $_[0]->{'filename'} } = "$_[1]:$_[2]"; 0 } );
 
 for (
     [ '2.3', repo_root() . '/configs/debian/default/dovecot/dovecot.conf' ],
@@ -175,6 +185,7 @@ for (
             : qr/^login_log_format_elements = user=<%u> .* %k session=<%\{session\}>$/m,
             '  pfs: the log format is written'
         );
+        is( $owner{$written}, 'root:mail', '  and can be read by the mailbox user' );
         unlink $written;
 
         $conf = $template;
@@ -195,6 +206,7 @@ for (
             ? ( 'listen = * ::', 'service_restart_request_count = unlimited' ) : ( 'address = * ::', 'service_count = 0' );
         is( scalar( () = $services =~ /^        \Q$address\E$/mg ), 4, '  service login: each listener has its address' );
         is( scalar( () = $services =~ /^    \Q$count\E$/mg ), 2, '  and each service its number of connections' );
+        is( $owner{$written}, 'root:mail', '  and can be read by the mailbox user' );
         unlink $written;
     };
 }
@@ -329,6 +341,29 @@ subtest 'Apache2 and PHP' => sub {
             fires( $events, 'beforeHttpdBuildConf', \$conf, 'domain.tpl', { DOMAIN_NAME => 'a.test', VHOST_TYPE => $_->[0], SSL_SUPPORT => $_->[1] } );
             like( $conf, qr/# SECTION addons BEGIN\.\n(?!    # SECTION addons END\.)/, "  $file adds to $_->[0]" );
         }
+    }
+
+    # The tools are where the packages put them: gui/composer-packages, and the
+    # packages imscp/roundcube and imscp/rainloop # old name
+    for (
+        [ 'Roundcube,RainLoop', '/webmail/ /roundcube/' ], [ 'RainLoop', '/webmail/ /rainloop/' ], [ 'No' ]
+    ) {
+        my ( $webmails, @webmail ) = @{ $_ };
+        local $::serverplaneConfig{'WEB_MAIL_CLIENT_PACKAGES'} = $webmails;
+        my $conf = $vhost;
+        fires(
+            listener( 'Apache2/30_apache2_tools_proxy.pl' ), 'beforeHttpdBuildConf', \$conf, 'domain.tpl',
+            { DOMAIN_NAME => 'a.test', VHOST_TYPE => 'domain', SSL_SUPPORT => 0 }
+        );
+        my @expected = ( '/ftp/ /monstaftp/', '/pma/ /phpmyadmin/', @webmail );
+        is_deeply(
+            [ map { s%https://panel\.example\.test:8443%%r } $conf =~ /^    ProxyPass (\S+ \S+) /mg ], \@expected,
+            "  tools proxy: the paths, with the webmails $webmails"
+        );
+        is_deeply(
+            [ $conf =~ /^    ProxyPassReverseCookiePath (.+)$/mg ], [ map { join ' ', reverse split / / } @expected ],
+            '  and the cookies'
+        );
     }
 
     my $pool = slurp( config_path( 'php/fpm/pool.conf' ) );
