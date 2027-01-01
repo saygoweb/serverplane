@@ -1,0 +1,118 @@
+#!/usr/bin/perl
+
+# Unit tests for ServerPlane::Migration::Step::Close.
+#
+# Run with: test/run.sh unit test/perl/unit/ServerPlane-Migration-Step-Close.t
+
+use strict;
+use warnings;
+use Fcntl ':flock';
+use FindBin;
+use lib "$FindBin::Bin/../lib";
+use ServerPlane::Migration::Step::Close;
+use ServerPlaneTest::Migration qw/ error server slurp spew survives /;
+use Test::More;
+
+my $STEP = 'ServerPlane::Migration::Step::Close';
+my $GUARD = '/etc/nginx/conf.d/00_serverplane_migration.conf';
+my $WANTS = '/etc/systemd/system/multi-user.target.wants';
+
+sub old
+{
+    my $s = server(
+        '/etc/passwd'       => "imscp:x:1000:1000::/var/local/imscp:/bin/false\n",
+        '/etc/cron.d/imscp' => "* * * * * root x\n",
+        '/etc/nginx/conf.d' => undef,
+        ( map { ( "/etc/systemd/system/$_.service" => "[Unit]\n", "$WANTS/$_.service" => { link => "/etc/systemd/system/$_.service" } ) }
+            qw/ imscp_daemon imscp_mountall imscp_panel imscp_traffic / ),
+        @_
+    );
+    $s->{'active'} = { map { $_ => 1 } qw/ nginx imscp_daemon imscp_mountall imscp_panel imscp_traffic / };
+    $s;
+}
+
+subtest 'interruptions' => sub { survives( $STEP, \&old ); };
+
+subtest 'applied' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    my $guard = slurp( $s->path( $GUARD ));
+    like $guard, qr/^allow 127\.0\.0\.1;\nallow ::1;\ndeny all;$/m, 'the panel is closed to others';
+    like $guard, qr/^real_ip_header X-Forwarded-For;$/m, 'also through a proxy on the server';
+    ok !-e $s->path( '/etc/cron.d/imscp' ), 'cron has no jobs';
+    is slurp( $s->backup( 'cron' )), "* * * * * root x\n", 'they are in the backup';
+    is_deeply [ grep { $s->{'active'}->{$_} } sort keys %{ $s->{'active'} } ], [ qw/ imscp_mountall nginx / ],
+        "the services are stopped, but customers' mounts stay";
+    ok !-l $s->path( "$WANTS/imscp_daemon.service" ), 'nor do they start at boot';
+    ok -l $s->path( "$WANTS/imscp_mountall.service" ), 'the mounts do';
+    my $other = ServerPlane::Migration::Context->new( root => $s->{'root'} );
+    ok !$other->lock( '/var/lock/imscp.lock' ), 'the lock of the engine is held';
+
+    $STEP->undo( $s );
+    ok $other->lock( '/var/lock/imscp.lock' ), 'and is free again';
+    is_deeply [ sort grep { $s->{'active'}->{$_} } keys %{ $s->{'active'} } ],
+        [ qw/ imscp_daemon imscp_mountall imscp_panel imscp_traffic nginx / ], 'the services run again';
+    my @commands = @{ $s->{'commands'} };
+    my ( $start ) = grep { $commands[$_] eq 'systemctl start imscp_panel.service' } 0 .. $#commands;
+    my ( $open ) = grep { $commands[$_] eq 'systemctl reload nginx.service' } reverse 0 .. $#commands;
+    cmp_ok $open, '>', $start, 'the panel opens when it runs';
+    $s->{'commands'} = [];
+    $STEP->undo( $s );
+    ok $s->ran( qr/^systemctl reload nginx/ ), 'nginx is told again, in case that it was not';
+};
+
+subtest 'nginx' => sub {
+    my $s = old();
+    $s->{'answers'}->{'nginx'} = sub { slurp( $_[0]->path( $GUARD )) =~ /real_ip/ ? 1 : 0 };
+    $STEP->apply( $s );
+    unlike slurp( $s->path( $GUARD )), qr/real_ip/, 'addresses of a proxy are left out when they are known already';
+    like slurp( $s->path( $GUARD )), qr/^deny all;$/m, 'the panel is closed';
+
+    $s = old();
+    $s->{'answers'}->{'nginx'} = sub { 1 };
+    like error( sub { $STEP->apply( $s ) } ), qr/couldn't be closed/, 'a broken configuration';
+    ok !-e $s->path( $GUARD ), 'is not made worse';
+};
+
+subtest 'what runs' => sub {
+    my $s = old( '/proc/77/status' => "Name:\tphp\nUid:\t1000\t1000\t1000\t1000\n", '/proc/78/status' => "Name:\tx\nUid:\t10001\t0\t0\t0\n" );
+    no warnings 'once';
+    local $ServerPlane::Migration::Step::Close::PATIENCE = -1;
+    open my $fh, '>', $s->path( '/var/lock/imscp-backup-all.lock' ) or die;
+    flock $fh, LOCK_EX or die;
+    like error( sub { $STEP->apply( $s ) } ), qr{still holds /var/lock/imscp-backup-all\.lock}, 'a job';
+    ok $s->{'active'}->{'imscp_daemon'}, 'nothing was stopped in the middle of it';
+    close $fh;
+
+    is_deeply [ ServerPlane::Migration::Step::Close::_commandsOf( $s, 1000 ) ], [ 'php (77)' ], 'commands of the user';
+};
+
+subtest 'later' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    unlink $s->path( $GUARD );
+    my $other = ServerPlane::Migration::Context->new( root => $s->{'root'} );
+    $s->unlock( $_ ) for ServerPlane::Migration::Names::jobs();
+    $s->{'active'}->{'imscp_daemon'} = 1;
+    $STEP->resume( $s );
+    ok -f $s->path( $GUARD ), 'closed again';
+    ok !$other->lock( '/var/lock/imscp.lock' ), 'locked again';
+    ok !$s->{'active'}->{'imscp_daemon'}, 'stopped again';
+
+    unlink $s->path( '/etc/systemd/system/imscp_panel.service' );
+    symlink 'serverplane_panel.service', $s->path( '/etc/systemd/system/imscp_panel.service' );
+    $s->{'active'}->{'imscp_panel'} = 1;
+    $STEP->resume( $s );
+    ok $s->{'active'}->{'imscp_panel'}, 'the new service by its old name is left alone';
+};
+
+subtest 'services that read the old configuration again' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    spew( $s->backup( 'restart.json' ), '["apache2","postfix"]' );
+    $STEP->undo( $s );
+    is_deeply [ $s->ran( qr/^systemctl restart/ ) ], [ map { "systemctl restart $_.service" } qw/ apache2 postfix / ], 'restarted';
+    ok !-e $s->backup( 'restart.json' ), 'once';
+};
+
+done_testing;
