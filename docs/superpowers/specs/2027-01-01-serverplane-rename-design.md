@@ -75,8 +75,7 @@ consent, so the images are replaced with new artwork, not edited.
   (5 copies). The panel theme, the panel error pages and the customer skeletons
   each get a copy, because each is served separately.
 - The name "ServerPlane" is HTML text beside the mark, never part of an image.
-  It is not translated. It uses each page's existing fonts, in semi-bold, so no
-  web font is needed.
+  It is not translated. It is set in Manrope 700, which ships with the pages.
 - `favicon.ico` is replaced in all 7 places.
 - `imscp_webhosting.png` is unused and is deleted.
 - `THEME_ASSETS_VERSION` is bumped so browsers fetch the new files.
@@ -97,6 +96,20 @@ already tells the two cases apart.
 The mark has an empty `alt`, since the name is next to it as text. The logo rules
 in the `ie78overrides.css` files are removed: those browsers cannot show SVG, and
 they still get the name.
+
+**Font.** Manrope is under the SIL Open Font License 1.1, which allows bundling
+and subsetting, and its copyright line reserves no font name.
+
+- One WOFF2 file, fixed at weight 700 and cut down to the letters in
+  "ServerPlane", is copied beside each copy of the mark. Only the product name
+  uses it; all other text keeps its current font.
+- Files are served locally, never from a font service, so customers' visitors
+  make no third-party requests.
+- The subset keeps its copyright and licence metadata, as the licence requires.
+  The full licence text goes in the repository beside the font source.
+- The command that builds the subset is recorded in `design/logo/README.md`.
+- `*.woff2` is marked binary in `.gitattributes`, for the same reason as `*.ico`.
+- If the font fails to load, the name falls back to a bold sans-serif.
 
 The artwork is on branch `design/serverplane-logo`, in `design/logo/`. Stage 1
 uses `serverplane-mark-white.svg` and `favicon.ico`; the PNGs with lettering are
