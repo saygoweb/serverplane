@@ -199,6 +199,25 @@ final class OldSettingsTest extends TestCase
         $this->assertSame(['FIRST', 'SERVERPLANE_SUPPORT_SYSTEM'], array_keys($file->toArray()));
     }
 
+    // SGW_GraphQL reads the panel's configuration that way
+    public function testCastToArray(): void
+    {
+        $file = $this->file("SERVERPLANE_USER = one\nFIRST = 1\nSERVERPLANE_SUPPORT_SYSTEM = 1\n");
+        $file->listOldNames();
+        $file->listOldNames();
+
+        $array = (array)$file;
+        $this->assertSame('1', $array['IMSCP_SUPPORT_SYSTEM'] ?? null);
+        $this->assertSame('1', $array['SERVERPLANE_SUPPORT_SYSTEM']);
+        $this->assertArrayNotHasKey('BACKUP_IMSCP', $array, 'a parameter that is not set');
+
+        $file['SERVERPLANE_USER'] = 'two';
+        $this->assertSame('two', ((array)$file)['IMSCP_USER']);
+        $file->IMSCP_USER = 'three';
+        $this->assertSame('three', $file->SERVERPLANE_USER);
+        $this->assertSame(['SERVERPLANE_USER', 'FIRST', 'SERVERPLANE_SUPPORT_SYSTEM'], array_keys($file->toArray()));
+    }
+
     public function testFileOfTheEnvironment(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'conf');

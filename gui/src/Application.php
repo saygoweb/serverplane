@@ -786,6 +786,9 @@ class Application
             $this->dbConfig->setDb($this->getDatabase());
         }
 
+        // For plugins. Not before the configuration is saved in the cache
+        $this->getConfig()->listOldNames();
+
         // Make database configuration available through registry (bc)
         Registry::set('dbConfig', $this->dbConfig);
     }
