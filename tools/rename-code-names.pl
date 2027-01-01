@@ -25,7 +25,7 @@ my $SKIP = qr{
     ^(?:docs|i18n|design|gui/patches|gui/vendor|\.serena)/
     | ^(?:CHANGELOG|AUTHORS|LICENSE)
     | ^tools/rename-(?:code|installed)-names\.pl$
-    | ^test/perl/unit/(?:installed-names|old-settings|old-markers)\.t$
+    | ^test/perl/unit/(?:installed-names|leftovers|old-settings|old-markers)\.t$
     | ^engine/PerlLib/ServerPlane/Compat\.pm$
     | ^gui/src/Autoloader/BcAutoloader\.php$
     | ^gui/include/imscp-lib\.php$
