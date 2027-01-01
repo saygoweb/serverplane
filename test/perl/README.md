@@ -50,6 +50,9 @@ documented error return, has at least one test.
 | `autoinstaller::Functions` | partial | `unit/autoinstaller-Functions-getGitVersion.t` |
 | `iMSCP::DiskUsage` | partial | `unit/iMSCP-DiskUsage.t` |
 | `iMSCP::File` | partial | [unit/iMSCP-File-copyFile.t](unit/iMSCP-File-copyFile.t) |
+| `iMSCP::PhpFpm::Instance` | partial | `unit/iMSCP-PhpFpm-Instance.t` |
+| `Package::FrontEnd` | partial | `unit/Package-FrontEnd-dpkgPostInvoke.t`, `unit/Package-FrontEnd-templates.t` |
+| `Package::FrontEnd::ToolsPhp` | partial | `unit/Package-FrontEnd-ToolsPhp.t`, `unit/tools-nginx.t` |
 | `Servers::named::bind` | partial | [unit/Servers-named-bind-subdomain.t](unit/Servers-named-bind-subdomain.t), [integration/named.t](integration/named.t) |
 
 A test that finds a bug goes in as a `TODO` test that cites an issue; the fix
