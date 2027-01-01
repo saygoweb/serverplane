@@ -62,6 +62,7 @@ EOF
 #   at        index of the commit that is checked out, default the last
 #   tag       the tag that was pushed; without it, main was
 #   later     a tag the origin gets on its last commit after the checkout
+#   side      [ index, tag ]: a branch off that commit, whose one commit has the tag
 #   releases  the releases that already exist
 # Returns what was released, and the tags the origin gained as "tag@commit".
 sub run_tag
@@ -78,6 +79,10 @@ sub run_tag
         chomp( my $sha = `$git rev-parse HEAD` );
         push @sha, $sha;
         $sh->( "$git tag $_" ) for @{ $tags };
+    }
+    if ( $opt{'side'} ) {
+        my ( $from, $tag ) = @{ $opt{'side'} };
+        $sh->( "$git checkout -q -b side $sha[$from] && $git commit -q --allow-empty -m side && $git tag $tag" );
     }
     $sh->( "$git push -q --tags $dir/origin main" );
 
@@ -104,7 +109,7 @@ sub run_tag
         status => $rc >> 8, tagged => "@gained",
         # version and --latest only; the other options are checked once below
         release => join( ' ', read_file( "$dir/gh.log" ) =~ /^(\S+).* (--latest\S*)$/mg ),
-        log => read_file( "$dir/gh.log" )
+        log => read_file( "$dir/gh.log" ), out => scalar read_file( "$dir/out" )
     };
 }
 
@@ -130,6 +135,16 @@ check( 're-run of an older version',
     run_tag( [ [ '1.6.9' ], [ '1.6.10' ], [] ], at => 0 ), '', '1.6.9 --latest=false' );
 check( 're-run of an older version that has its release',
     run_tag( [ [ '1.6.9' ], [ '1.6.10' ] ], at => 0, releases => [ '1.6.9' ] ), '', '' );
+
+$run = run_tag( [ [ '1.6.9' ], [], [ '1.6.10' ], [] ], at => 1 );
+check( 're-run for an untagged commit that the highest version contains', $run, '', '' );
+like $run->{'out'}, qr/is part of 1\.6\.10.*no tag and no release/, 'the log says why';
+check( 'untagged commit, a later one tagged since the checkout',
+    run_tag( [ [ '1.6.9' ], [], [] ], at => 1, later => '1.6.10' ), '', '' );
+check( 'untagged commit that a higher version on another branch contains',
+    run_tag( [ [ '1.6.9' ], [], [] ], at => 1, side => [ 1, '1.7.0' ] ), '', '' );
+check( 'merge to main, highest version on another branch that lacks it',
+    run_tag( [ [ '1.6.9' ], [] ], side => [ 0, '1.7.0' ] ), '1.7.1@1', '1.7.1 --latest=true' );
 
 check( 'older version, a higher one tagged since the checkout',
     run_tag( [ [ '1.6.9' ], [] ], at => 0, later => '1.6.10' ), '', '1.6.9 --latest=false' );

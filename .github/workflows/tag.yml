@@ -6,7 +6,9 @@ name: Tag
 # the panel shows the release it was installed from. The tag is then published
 # as a GitHub release, which is what the panel's update check looks for. Only
 # the highest version is marked as the latest release, whatever the order the
-# runs come in.
+# runs come in. A commit that the highest version already contains gets neither
+# tag nor release, so that re-running an old run can't publish old code as the
+# newest version.
 #
 # Only plain X.Y.Z tags count; the old 1.5.3-2018120800 style ones are ignored.
 # A minor or major bump is made by pushing the new X.Y.0 tag by hand, which
@@ -64,6 +66,12 @@ jobs:
                   echo "HEAD is already tagged: $(git tag --points-at HEAD | tr '\n' ' ')"
               else
                   previous="$(git tag --list | grep -E "$release" | sort -V | tail -n 1)"
+                  # A re-run for an older commit: its code is in a release already
+                  if [ -n "$previous" ] && git merge-base --is-ancestor HEAD "$previous"; then
+                      echo "HEAD is part of $previous, the highest version: no tag and no release"
+                      exit 0
+                  fi
+
                   IFS=. read -r major minor patch <<< "${previous:-0.0.0}"
                   next="$major.$minor.$((patch + 1))"
 
