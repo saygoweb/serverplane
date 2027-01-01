@@ -88,6 +88,49 @@ sub backup
     save( $context->backup( 'sql-users.json' ), _json( [ _users( $context ) ] ));
 }
 
+=item restore( $context )
+
+ Make the databases and the SQL users what they were when backup() was called
+
+=cut
+
+sub restore
+{
+    my ( $context ) = @_;
+
+    my $saved = load( $context->backup( 'databases.json' )) or die( "The backup has no databases\n" );
+    my $program = _program( $context, qw/ mariadb mysql / );
+    for my $number ( 0 .. $#{ $saved } ) {
+        my ( $name, $tables ) = @{ $saved->[$number] }{qw/ name tables /};
+        my $dbh = $context->dbh();
+        $dbh->do( 'CREATE DATABASE IF NOT EXISTS ' . $dbh->quote_identifier( $name ));
+        # A dump drops each of its tables before it creates it
+        _withPassword( $context, sub {
+            $context->run(
+                [ $program, $_[0], '--default-character-set=utf8mb4', '--', $name ],
+                inputFrom => $context->backup( "sql/$number.sql" )
+            );
+        } );
+
+        $dbh = $context->dbh();
+        my %known = map { $_ => 1 } @{ $tables };
+        $dbh->do( 'SET FOREIGN_KEY_CHECKS = 0' );
+        for ( @{ $dbh->selectall_arrayref(
+            'SELECT table_name, table_type FROM information_schema.tables WHERE table_schema = ?', undef, $name
+        ) } ) {
+            my ( $table, $type ) = @{ $_ };
+            $dbh->do( sprintf 'DROP %s %s.%s', $type =~ /VIEW/ ? 'VIEW' : 'TABLE', map { $dbh->quote_identifier( $_ ) } $name, $table )
+                unless $known{$table};
+        }
+        $dbh->do( 'SET FOREIGN_KEY_CHECKS = 1' );
+    }
+
+    my %known = map { $_->{'name'} => 1 } @{ $saved };
+    my $dbh = $context->dbh();
+    $dbh->do( 'DROP DATABASE ' . $dbh->quote_identifier( $_ )) for grep { !$known{$_} } databases( $context );
+    _restoreUsers( $context );
+}
+
 =back
 
 =head1 PRIVATE FUNCTIONS
@@ -205,6 +248,36 @@ sub _users
         push @users, { user => $user, host => $host, create => $create, grants => $grants };
     }
     @users;
+}
+
+=item _restoreUsers( $context )
+
+ The statements have hashed passwords, and aren't logged
+
+=cut
+
+sub _restoreUsers
+{
+    my ( $context ) = @_;
+
+    my $dbh = $context->dbh();
+    my $self = $context->config()->{'DATABASE_USER'};
+    my %now = map { ( "$_->{'user'}\@$_->{'host'}" => $_ ) } _users( $context );
+    for my $was ( @{ load( $context->backup( 'sql-users.json' )) // [] } ) {
+        my $is = delete $now{"$was->{'user'}\@$was->{'host'}"};
+        my $name = $dbh->quote( $was->{'user'} ) . '@' . $dbh->quote( $was->{'host'} );
+        next if $is && $is->{'create'} eq $was->{'create'} && "@{ $is->{'grants'} }" eq "@{ $was->{'grants'} }";
+
+        $dbh->do( $is ? $was->{'create'} =~ s/^CREATE USER/ALTER USER/r : $was->{'create'} );
+        # Without grants this connection could not give any
+        $dbh->do( "REVOKE ALL PRIVILEGES, GRANT OPTION FROM $name" ) if $is && $was->{'user'} ne $self;
+        $dbh->do( $_ ) for @{ $was->{'grants'} };
+    }
+
+    my %customer = map { $_ => 1 } @{ $dbh->selectcol_arrayref( 'SELECT sqlu_name FROM sql_user' ) };
+    for ( grep { $_->{'user'} =~ $OWN_USER && !$customer{ $_->{'user'} } } map { $now{$_} } sort keys %now ) {
+        $dbh->do( sprintf 'DROP USER %s@%s', map { $dbh->quote( $_ ) } @{ $_ }{qw/ user host /} );
+    }
 }
 
 =back

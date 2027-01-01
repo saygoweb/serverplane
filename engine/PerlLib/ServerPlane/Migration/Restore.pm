@@ -1,0 +1,220 @@
+=head1 NAME
+
+ ServerPlane::Migration::Restore - Put back the files of the backup
+
+=cut
+
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+package ServerPlane::Migration::Restore;
+
+use strict;
+use warnings;
+use ServerPlane::Compat;
+use File::Basename 'dirname';
+use ServerPlane::Migration;
+use ServerPlane::Migration::Files qw/ copy expand isThere load makeDir remove saved survey swap /;
+use ServerPlane::Migration::Names;
+
+=head1 DESCRIPTION
+
+ For each file there are up to three states: in the backup, after the installer,
+ and now. What differs from the backup goes back, with two exceptions:
+
+ - A file that the installer left as it was, and that somebody has changed since,
+   stays: an administrator, or a certificate's renewal.
+ - Of a file that both have changed there is a copy in replaced/, by its path.
+
+ When the installer was killed, nobody knows what it did and what somebody else
+ did. Then everything goes back, and replaced/ has all that was in /etc.
+
+ The names are those of version 1.6, whether or not the directories have been
+ renamed by now.
+
+=cut
+
+# Replaced as a whole. Nobody but the installer changes anything there
+my @PROGRAM = map { ServerPlane::Migration::Names::OLD_ROOT . "/$_" } qw/ daemon engine gui /;
+
+=head1 PUBLIC FUNCTIONS
+
+=over 4
+
+=item look( $context )
+
+ Return hashref Path of the backup => what survey() says about it now
+
+=cut
+
+sub look
+{
+    my ( $context ) = @_;
+
+    my %now;
+    for my $top ( _tops( $context )) {
+        my $path = ServerPlane::Migration::Names::found( $context, $top ) // next;
+        $now{$top} = survey( $path, sub { ServerPlane::Migration::Names::found( $context, "$top$_[0]" ) } );
+    }
+    \%now;
+}
+
+=item restore( $context, \%after )
+
+ Param hashref|undef \%after What look() returned when the installer had ended,
+                             undef if that isn't known
+ Return hashref kept, replaced => arrayref of paths that somebody else has
+                changed. Die on failure
+
+=cut
+
+sub restore
+{
+    my ( $context, $after ) = @_;
+
+    my $before = load( $context->backup( 'before.json' )) or die( "The backup is not complete\n" );
+    my $now = look( $context );
+    my %program = map { $_ => 1 } @PROGRAM;
+    my ( @back, @away, @kept, @replaced );
+    for my $top ( sort keys %{ { %{ $before }, %{ $now } } } ) {
+        my ( $was, $is, $then ) = map { $_->{$top} // {} } $before, $now, $after // {};
+        my @differ = grep { ( $was->{$_} // '' ) ne ( $is->{$_} // '' ) } sort keys %{ { %{ $was }, %{ $is } } };
+        if ( $program{$top} ) {
+            putProgram( $context, $top ) if @differ;
+            next;
+        }
+
+        for ( @differ ) {
+            my ( $path, $installed ) = ( "$top$_", $then->{$_} // '' );
+            if ( $after && $installed ne ( $is->{$_} // '' )) {
+                if ( $installed eq ( $was->{$_} // '' )) {
+                    push @kept, $path;
+                    next;
+                }
+                push @replaced, $path;
+                _keep( $context, $path );
+            } elsif ( !$after && $path =~ m{^/(?:etc|var/spool)/} ) {
+                _keep( $context, $path );
+            }
+            defined $was->{$_} ? push @back, [ $path, $was->{$_}, !length ] : push @away, [ $path, $is->{$_} ];
+        }
+    }
+
+    # Both at once is no harm for a service, neither is
+    _putBack( $context, @{ $_ } ) for @back;
+    for ( reverse @away ) {
+        my ( $path, $is ) = @{ $_ };
+        my $file = $context->path( $path );
+        if ( $is =~ /^directory/ ) {
+            # It may have what somebody else has put there
+            rmdir $file or $!{'ENOTEMPTY'} || $!{'ENOENT'} || $!{'EEXIST'} or die( "Couldn't remove $file: $!\n" );
+        } else {
+            remove( $file );
+        }
+    }
+
+    { kept => \@kept, replaced => \@replaced };
+}
+
+=item putProgram( $context [, @directories ] )
+
+ Put the old program back, with the panel's persistent data and its plugins
+
+=cut
+
+sub putProgram
+{
+    my ( $context, @directories ) = @_;
+
+    for ( @directories ? @directories : @PROGRAM ) {
+        my ( $from, $to ) = ( saved( $context, $_ ), $context->path( $_ ));
+        isThere( $from ) ? swap( $context, $from, $to ) : remove( $to );
+    }
+}
+
+=back
+
+=head1 PRIVATE FUNCTIONS
+
+=over 4
+
+=item _tops( $context )
+
+ Return list The paths of the backup, and those that are new
+
+=cut
+
+sub _tops
+{
+    my ( $context ) = @_;
+
+    my $before = load( $context->backup( 'before.json' )) or die( "The backup is not complete\n" );
+    my %tops = map { $_ => 1 } keys %{ $before }, expand( $context, ServerPlane::Migration->backupPaths());
+    sort keys %tops;
+}
+
+=item _keep( $context, $path )
+
+ Copy a file to replaced/. What an earlier try has put there isn't replaced
+
+=cut
+
+sub _keep
+{
+    my ( $context, $path ) = @_;
+
+    my ( $from, $to ) = ( $context->path( $path ), $context->backup( "replaced$path" ));
+    return if isThere( $to ) || !isThere( $from ) || !-l $from && !-f $from;
+    makeDir( dirname( $to ));
+    copy( $context, $from, $to );
+}
+
+=item _putBack( $context, $path, $was, $isTop )
+
+ Param string $was What survey() said about it
+ Param bool $isTop Whether it is a path of the backup itself: then a link in
+                   place of the directory is the administrator's
+
+=cut
+
+sub _putBack
+{
+    my ( $context, $path, $was, $isTop ) = @_;
+
+    my ( $from, $to ) = ( saved( $context, $path ), $context->path( $path ));
+    if ( my ( $mode, $uid, $gid ) = $was =~ /^directory (\d+) (\d+) (\d+)/ ) {
+        # Its content follows
+        unless ( -d $to && ( $isTop || !-l $to )) {
+            remove( $to );
+            mkdir $to, 0700 or die( "Couldn't create $to: $!\n" );
+        }
+        my @stat = stat $to or die( "Couldn't read $to: $!\n" );
+        chown $uid, $gid, $to or die( "Couldn't set the owner of $to: $!\n" ) if $stat[4] != $uid || $stat[5] != $gid;
+        chmod oct $mode, $to or die( "Couldn't set the permissions of $to: $!\n" );
+        return;
+    }
+    return if $was =~ /^other/;
+
+    remove( $to ) if !-l $to && -d $to;
+    # In a container, /etc/hosts and /etc/hostname are mounted
+    if ( -f $to && !-l $to && ( stat _ )[0] != ( stat dirname( $to ))[0] ) {
+        $context->run( [ 'cp', '--archive', '--no-target-directory', '--', $from, $to ] );
+    } else {
+        copy( $context, $from, $to );
+    }
+}
+
+=back
+
+=cut
+
+ServerPlane::Compat::loaded( __PACKAGE__ );
+1;
+__END__
