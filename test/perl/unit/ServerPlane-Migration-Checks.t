@@ -74,10 +74,12 @@ EOT
         [ map { my $row = $_; [ map { $row->{$_} } split /, /, $columns ] } @rows ];
     }
 
+    sub selectcol_arrayref { [ 'imscp', 'imscp_pma' ] }
+
     sub selectrow_array
     {
         my ( $self, $query ) = @_;
-        return $self->{'size'} if $query =~ /information_schema/;
+        return $self->{'size'} if $query =~ /information_schema\.tables/;
         return map { $_->{'value'} } grep { $_->{'name'} eq 'DATABASE_REVISION' } @{ $self->{'config'} }
             if $query =~ /FROM config WHERE name = 'DATABASE_REVISION'/;
         return scalar grep { defined $_->{'plugin_error'} } @{ $self->{'plugin'} } if $query =~ /plugin_error IS NOT NULL/;
@@ -115,7 +117,7 @@ sub server
         }
     );
     spew( "$root$_", $files{$_} ) for keys %files;
-    make_path( map { "$root$_" } qw{ /var/log/imscp /etc/postfix/imscp /var/backups } );
+    make_path( map { "$root$_" } qw{ /var/log/imscp /etc/postfix/imscp /var/backups /run/systemd/system } );
 
     my $context = FakeContext->new( root => "$root" );
     $context->{'keepDir'} = $root;
@@ -201,6 +203,8 @@ sub snapshot
     } }, $root );
     \%files;
 }
+
+problem( 'without systemd', sub { remove_tree( "$_[1]/run/systemd" ) }, qr/^systemd doesn't run/ );
 
 {
     my $context = server();
@@ -319,7 +323,7 @@ passes( 'no directory for locks', sub { remove_tree( "$_[1]/var/lock" ) } );
 # 7. Directories
 my $mount = sub { $file->( '/proc/self/mountinfo', $MOUNTS . "30 22 $_[0]\n" ) };
 problem( 'a mount at a directory', $mount->( '8:5 / /var/log/imscp rw - ext4 /dev/sdb1 rw' ),
-    qr{^Something is mounted at /var/log/imscp, so /var/log/imscp can't be renamed} );
+    qr{^Something is mounted at /var/log/imscp, so /var/log/imscp can't be renamed.*/etc/fstab}s );
 problem( 'a mount beneath one', $mount->( '8:5 / /var/www/imscp/my\040backups rw shared:3 - ext4 /dev/sdb1 rw' ),
     qr{mounted at /var/www/imscp/my backups, so /var/www/imscp can't} );
 problem( 'a read-only filesystem', $mount->( '8:5 / /var/log ro,relatime - ext4 /dev/sdb1 rw' ),

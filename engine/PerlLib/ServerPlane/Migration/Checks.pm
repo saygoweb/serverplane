@@ -25,6 +25,7 @@ use File::Temp;
 use ServerPlane::Boolean;
 use ServerPlane::InstalledNames;
 use ServerPlane::Migration;
+use ServerPlane::Migration::Database;
 
 =head1 DESCRIPTION
 
@@ -138,6 +139,7 @@ sub run
 
     $self->_check( 'the user', \&_checkUser );
     $self->_check( 'the distribution', \&_checkRelease );
+    $self->_check( 'the init system', \&_checkInit );
 
     # Anything more would only repeat that
     if ( -f $self->_path( '/etc/serverplane/serverplane.conf' )) {
@@ -220,7 +222,7 @@ sub _path
     $self->{'context'}->path( $path );
 }
 
-=item _checkUser( ), _checkRelease( )
+=item _checkUser( ), _checkRelease( ), _checkInit( )
 
 =cut
 
@@ -253,6 +255,15 @@ sub _checkRelease
         'This server runs %s. The migration is only possible on Debian %s.',
         $os{'PRETTY_NAME'} // 'an unknown system', join( ', ', sort keys %SUPPORTED_RELEASES )
     ));
+}
+
+sub _checkInit
+{
+    my ( $self ) = @_;
+
+    # What sd_booted(3) looks at
+    $self->_problem( "systemd doesn't run on this server. The migration needs it to stop and start services." )
+        unless -d $self->_path( '/run/systemd/system' );
 }
 
 =item _checkLastInstallation( )
@@ -327,7 +338,13 @@ sub _checkDirectories
         my $real = substr( "$parent/" . basename( $path ), length( $self->_path( '/' )) - 1 );
         unless ( $isLink ) {
             for ( grep { $_->{'point'} =~ m{^\Q$real\E(?:/|$)} } @mounts ) {
-                $self->_problem( "Something is mounted at $_->{'point'}, so $directory can't be renamed. Unmount it." );
+                # systemd refuses a mount point that is behind a link, and then
+                # the server may not start
+                $self->_problem(
+                    "Something is mounted at $_->{'point'}, so $directory can't be renamed. Unmount it. If /etc/fstab has an "
+                        . 'entry for it, change or remove that too: once the directory has its new name, the old path is a link, '
+                        . 'and the server may not start with a mount point behind a link.'
+                );
             }
         }
 
@@ -768,8 +785,11 @@ sub _checkSpace
         $output =~ /^(\d+)\ttotal$/m or die( "du failed with status $status\n" );
         $needed += $1;
     }
+    my @databases = ServerPlane::Migration::Database::databases( $context );
     my ( $database ) = $context->dbh()->selectrow_array(
-        'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = DATABASE()'
+        'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema IN ('
+            . join( ', ', ( '?' ) x @databases ) . ')',
+        undef, @databases
     );
     $needed += $database // die( "the size of the database is unknown\n" );
     # A dump or another filesystem may take a bit more
