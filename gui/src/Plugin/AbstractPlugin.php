@@ -155,9 +155,9 @@ abstract class AbstractPlugin
      * following key-value pairs:
      *  - name        : Plugin name (required)
      *  - desc        : Plugin short description (required)
-     *  - url         : Plugin site (default: https://www.i-mscp.net)
-     *  - author      : Plugin author name(s) (default: i-MSCP Team)
-     *  - email       : Plugin author email (default: team@i-mscp.net)
+     *  - url         : Plugin site (default: https://github.com/saygoweb/serverplane)
+     *  - author      : Plugin author name(s) (default: ServerPlane Team)
+     *  - email       : Plugin author email (default: noreply@serverplane.invalid)
      *  - version     : Plugin version (required)
      *  - build       : Last build of the plugin in YYYYMMDDNN format (required)
      *  - require_api : Required i-MSCP plugin API version (required)

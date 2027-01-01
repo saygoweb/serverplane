@@ -3859,8 +3859,8 @@ msgid ""
 "thousands of developers all over the world. You can find new plugins to "
 "install by browsing the %s."
 msgstr ""
-"Les extensions permettent d'étendre les fonctionnalitées d'ServerPlane. Les "
-"extensions sont développés indépendament du cœur d'ServerPlane  par de nombreux "
+"Les extensions permettent d'étendre les fonctionnalitées de ServerPlane. Les "
+"extensions sont développés indépendament du cœur de ServerPlane  par de nombreux "
 "développeurs. Vous pouvez trouver de nouvelles extensions à installer en "
 "parcourant le %s."
 
@@ -4749,7 +4749,7 @@ msgstr ""
 #, php-format
 msgid "The %s plugin version %s is not compatible with your ServerPlane version."
 msgstr ""
-"Le plugin %s version %s n'est pas compatible avec votre version d'ServerPlane."
+"Le plugin %s version %s n'est pas compatible avec votre version de ServerPlane."
 
 #, php-format
 msgid "The %s translation file has been ignored: Translation table is empty."
@@ -5105,7 +5105,7 @@ msgstr ""
 "Impossible de créer le répertoire 'LC_MESSAGE' pour le fichier langue."
 
 msgid "Unable to delete ServerPlane info file."
-msgstr "Impossible de supprimer le fichier d'information d'ServerPlane."
+msgstr "Impossible de supprimer le fichier d'information de ServerPlane."
 
 msgid "Unable to get the IP address list. Please fix this problem."
 msgstr ""
@@ -5117,7 +5117,7 @@ msgstr ""
 "Impossible de récupérer les informations de mise à jour à partir de GitHub"
 
 msgid "Unable to load ServerPlane info file."
-msgstr "Impossible de charger le fichier d'information d'ServerPlane."
+msgstr "Impossible de charger le fichier d'information de ServerPlane."
 
 msgid "Unable to move file."
 msgstr "Impossible de déplacer le fichier."
@@ -5852,7 +5852,7 @@ msgid ""
 "Your ServerPlane version is not compatible with this plugin. Try with a newer "
 "version."
 msgstr ""
-"Votre version d'ServerPlane n'est pas compatible avec cette extension. Veuillez "
+"Votre version de ServerPlane n'est pas compatible avec cette extension. Veuillez "
 "re-essayer avec une version plus récente."
 
 msgid "Your message"
@@ -6029,13 +6029,13 @@ msgid "ServerPlane Software installer / Web software repository"
 msgstr "ServerPlane Installateur de logiciel / Dépôt de logiciels Web"
 
 msgid "ServerPlane Web software repository"
-msgstr "Dépôt de logiciels Web d'ServerPlane"
+msgstr "Dépôt de logiciels Web de ServerPlane"
 
 msgid "ServerPlane plugin store"
 msgstr "Magazin d'extensions ServerPlane"
 
 msgid "ServerPlane updates"
-msgstr "Mise à jour d'ServerPlane"
+msgstr "Mise à jour de ServerPlane"
 
 msgid "ServerPlane version update checking is disabled"
 msgstr "La vérification des mise à jour est désactivée."

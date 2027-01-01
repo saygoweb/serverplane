@@ -182,6 +182,11 @@ for my $language ( sort keys %translated ) {
 
         is_deeply( [ one_line( grep { $seen{$_} > 1 } sort keys %seen ) ], [], 'no duplicates' );
         is_deeply( [ one_line( grep { /$old/ } map { @{ $_ } } @po ) ], [], 'no i-MSCP' );
+        # An elision such as d' fitted i-MSCP, but not a name that starts with a consonant
+        is_deeply(
+            [ one_line( grep { /(?:'|\xe2\x80\x99)ServerPlane/ } map { $_->[1] } @po ) ], [],
+            'no apostrophe before the name'
+        );
         is( scalar @ids, $translated{$language}, 'as many messages translated as before the rename' );
         is_deeply( [ one_line( grep { !$pot{$_} } @ids ) ], [], 'their IDs are in the .pot' );
         is_deeply(

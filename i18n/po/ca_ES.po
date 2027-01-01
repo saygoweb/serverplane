@@ -80,7 +80,7 @@ msgstr "compte %s eliminat correctament."
 
 #, php-format
 msgid "%s doens't look like an ServerPlane plugin archive."
-msgstr "%s no sembla un repositori de plugins d'ServerPlane."
+msgstr "%s no sembla un repositori de plugins de ServerPlane."
 
 #, php-format
 msgid "%s doesn't exist or is empty."
