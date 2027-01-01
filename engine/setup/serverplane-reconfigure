@@ -37,6 +37,7 @@ use ServerPlane::Debug qw/ newDebug setDebug setVerbose output /;
 use ServerPlane::Dialog;
 use ServerPlane::EventManager;
 use ServerPlane::Getopt;
+use ServerPlane::InstalledNames;
 use Net::LibIDN 'idn_to_unicode';
 use POSIX 'locale_h';
 
@@ -56,6 +57,8 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 }
 
 ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )));
+# Local listener files may use the questions by their old names
+ServerPlane::InstalledNames::tieSettings( \%::questions );
 
 newDebug( 'serverplane-reconfigure.log' );
 setDebug( ServerPlane::Getopt->debug );

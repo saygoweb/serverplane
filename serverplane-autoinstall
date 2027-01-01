@@ -45,6 +45,7 @@ use ServerPlane::Debug qw/ newDebug output setDebug setVerbose /;
 use ServerPlane::Requirements;
 use ServerPlane::Dialog;
 use ServerPlane::Getopt;
+use ServerPlane::InstalledNames;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH SERVERPLANE_SETUP /} = (
@@ -71,6 +72,8 @@ ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 
  -s,    --skip-dist-packages    Do not install distribution packages.},
     '--skip-dist-packages|s' => \&ServerPlane::Getopt::skipDistPackages
 );
+# Local listener files may use the questions by their old names
+ServerPlane::InstalledNames::tieSettings( \%::questions );
 
 # Before anything is written, the log included: an old server must be left as it is
 if ( isOldServer() ) {

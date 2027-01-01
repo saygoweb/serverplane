@@ -212,6 +212,16 @@ subtest 'names' => sub {
         \%h, { SERVERPLANE_USER => 'a', SERVERPLANE_GROUP => 'c', BACKUP_SERVERPLANE => 'no', X => 1 },
         'renameSettings()'
     );
+
+    %h = ( IMSCP_USER => 'a', SERVERPLANE_USER => 'b', X => 1 );
+    call( 'tieSettings', \%h );
+    is_deeply( \%h, { SERVERPLANE_USER => 'b', X => 1 }, 'tieSettings() keeps what is there' );
+    $h{'IMSCP_USER'} = 'c';
+    call( 'tieSettings', \%h );
+    is( $h{'SERVERPLANE_USER'}, 'c', '  the old name is the new one' );
+    ok( exists $h{'IMSCP_USER'}, '  to exists' );
+    is( delete $h{'IMSCP_USER'}, 'c', '  and delete' );
+    is_deeply( \%h, { X => 1 }, '  which leave no second entry' );
 };
 
 done_testing();

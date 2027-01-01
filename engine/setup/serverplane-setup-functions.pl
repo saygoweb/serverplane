@@ -45,6 +45,10 @@ use ServerPlane::SystemGroup;
 use ServerPlane::SystemUser;
 use ServerPlane::Umask '$UMASK';
 
+# A listener may use a question by its old name. Our own programs have done this
+# already, before any listener could run.
+ServerPlane::InstalledNames::tieSettings( \%::questions );
+
 sub setupInstallFiles
 {
     local $@;
@@ -240,9 +244,6 @@ sub setupSaveQuestions
         error( $@ );
         return 1;
     }
-
-    # A listener may have answered a question by its old name
-    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     while ( my ( $key, $value ) = each( %::questions ) ) {
         next unless exists $::serverplaneConfig{$key};
@@ -665,7 +666,6 @@ sub setupGetQuestion
     my ( $qname, $default ) = @_;
     $default //= '';
     $qname = ServerPlane::InstalledNames::setting( $qname );
-    ServerPlane::InstalledNames::renameSettings( \%::questions );
 
     if ( ServerPlane::Getopt->preseed ) {
         return length $::questions{$qname} ? $::questions{$qname} : $default;

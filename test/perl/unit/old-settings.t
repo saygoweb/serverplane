@@ -95,7 +95,7 @@ EOF
 
     SKIP: {
         eval { require "$FindBin::Bin/../../../engine/setup/serverplane-setup-functions.pl"; 1 }
-            or skip( "the setup functions don't load here: $@", 7 );
+            or skip( "the setup functions don't load here: $@", 11 );
 
         is( ::setupGetQuestion( 'BACKUP_IMSCP' ), 'no', 'setupGetQuestion() by the old name' );
         is( ::setupGetQuestion( 'BACKUP_SERVERPLANE' ), 'no', '  and the new one' );
@@ -105,13 +105,24 @@ EOF
         $::questions{'IMSCP_GROUP'} = 'listener';
         is( ::setupGetQuestion( 'SERVERPLANE_GROUP' ), 'listener', 'a listener that fills in %::questions itself' );
 
-        $::questions{'IMSCP_HOMEDIR'} = '/srv/home';
+        # What the dialogs have filled in
+        ::setupSetQuestion( 'SERVERPLANE_HOMEDIR', '/var/local/x' );
+        is( $::questions{'IMSCP_HOMEDIR'}, '/var/local/x', 'a listener that reads an answer in it' );
+        is( ::setupGetQuestion( 'SERVERPLANE_USER' ), 'mine', 'an answer that is there by its new name' );
+        $::questions{'IMSCP_USER'} = 'listener';
+        is( ::setupGetQuestion( 'SERVERPLANE_USER' ), 'listener', '  and that a listener changes by its old one' );
+        $::questions{'IMSCP_USER'} = '';
+        is( ::setupGetQuestion( 'SERVERPLANE_USER', 'default' ), 'default', '  or empties' );
         my $conf = file( "SERVERPLANE_HOMEDIR = /var/local/x\nSERVERPLANE_GROUP = x\n" );
         tie %::serverplaneConfig, 'ServerPlane::Config', fileName => "$conf", nodeferring => 1;
         no warnings 'redefine';
         local *ServerPlane::Bootstrapper::loadMainConfig = sub { 0 };
-        local *ServerPlane::EventManager::getInstance = sub { bless {}, 'NoEvents' };
-        sub NoEvents::trigger { 0 }
+        local *ServerPlane::EventManager::getInstance = sub { bless {}, 'Listener' };
+        sub Listener::trigger
+        {
+            $::questions{'IMSCP_HOMEDIR'} = '/srv/home' if $_[1] eq 'beforeSetupSaveQuestions';
+            0;
+        }
         is( ::setupSaveQuestions(), 0, 'setupSaveQuestions()' );
         untie %::serverplaneConfig;
         is(

@@ -208,6 +208,30 @@ sub renameSettings
     }
 }
 
+=item tieSettings( \%settings )
+
+ From now on, make the old name of a setting in this hash the same key as the
+ new one, as it is in the configuration files. The installer does so with its
+ questions, which local listener files read and answer. What the hash has
+ already is renamed first, see renameSettings().
+
+ Param hashref \%settings
+ Return void
+
+=cut
+
+sub tieSettings
+{
+    my ( $settings ) = @_;
+
+    return if tied %{ $settings };
+
+    my %values = %{ $settings };
+    renameSettings( \%values );
+    tie %{ $settings }, 'ServerPlane::InstalledNames::Settings';
+    %{ $settings } = %values;
+}
+
 =item createLinks( [ $root = '' ] )
 
  Make a link at each old path, to the new one
@@ -330,6 +354,19 @@ sub _isLinkTo
 =back
 
 =cut
+
+# What tieSettings() makes of a hash
+package ServerPlane::InstalledNames::Settings;
+
+use Tie::Hash;
+use parent -norequire, 'Tie::StdHash';
+
+sub STORE  { $_[0]->{ ServerPlane::InstalledNames::setting( $_[1] ) } = $_[2]; }
+sub FETCH  { $_[0]->{ ServerPlane::InstalledNames::setting( $_[1] ) }; }
+sub EXISTS { exists $_[0]->{ ServerPlane::InstalledNames::setting( $_[1] ) }; }
+sub DELETE { delete $_[0]->{ ServerPlane::InstalledNames::setting( $_[1] ) }; }
+
+package ServerPlane::InstalledNames;
 
 ServerPlane::Compat::loaded( __PACKAGE__ );
 1;
