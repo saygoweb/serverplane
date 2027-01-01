@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 
-# i-MSCP preseeding file for the Docker development server.
+# ServerPlane preseeding file for the Docker development server.
 #
 # Unlike ../Vagrant/preseed.pl this one is tracked and needs no editing: every
 # value that differs between checkouts is read from the environment, which

@@ -18,7 +18,6 @@
 
 #
 ## Provides slave DNS server(s) provisioning service.
-## This listener file requires i-MSCP 1.2.12 or newer.
 ## Slave provisioning service will be available at:
 ##   - http://<panel.domain.tld>:8080/provisioning/slave_provisioning.php
 ##   - https://<panel.domain.tld>:4443/provisioning/slave_provisioning.php (if you use ssl)
@@ -55,7 +54,7 @@ my $AUTH_PASSWD = '';
 my $IS_HASHED_PASSWD = FALSE;
 
 # Protected area identifier
-my $REALM = 'i-MSCP provisioning service for slave DNS servers';
+my $REALM = 'ServerPlane provisioning service for slave DNS servers';
 
 #
 ## Other parameters

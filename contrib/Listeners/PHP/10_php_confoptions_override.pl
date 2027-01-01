@@ -35,7 +35,7 @@ use iMSCP::EventManager;
 
 # Add or overrides the PHP configuration options globally or per domain.
 # - The per domain PHP configuration options take precedence over global PHP configuration options.
-# - The PHP configuration options take precedence over those which are defined through the i-MSCP PHP editor.
+# - The PHP configuration options take precedence over those which are defined through the ServerPlane PHP editor.
 #
 # Placeholders that can be used in PHP option values:
 #

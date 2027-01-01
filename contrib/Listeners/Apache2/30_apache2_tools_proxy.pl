@@ -17,11 +17,11 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301 USA
 
 #
-## Provides transparent access to i-MSCP tools (pma, webmail...) through customer domains. For instance:
+## Provides transparent access to ServerPlane tools (pma, webmail...) through customer domains. For instance:
 #
 #  http://customer.tld/webmail/ will be redirected to https://customer.tld/webmail/ if ssl is enabled for customer domain
-#  http://customer.tld/webmail/ will proxy to i-MSCP webmail transparently if ssl is not enabled for customer domain
-#  https://customer.tld/webmail/ will proxy to i-MSCP webmail transparently
+#  http://customer.tld/webmail/ will proxy to ServerPlane webmail transparently if ssl is not enabled for customer domain
+#  https://customer.tld/webmail/ will proxy to ServerPlane webmail transparently
 #
 
 package Listener::Apache2::Tools::Proxy;

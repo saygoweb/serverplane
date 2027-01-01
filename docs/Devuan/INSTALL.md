@@ -1,8 +1,7 @@
-# i-MSCP installation on Devuan
+# ServerPlane installation on Devuan
 
 ## Supported Devuan versions
 
-- Devuan Jessie (1.x)
 - Devuan ASCII (2.x)
 
 ## Installation
@@ -23,19 +22,23 @@ whiptail wget
 
 ### 3. Download and un-tar the distribution files
 
+Replace `<release_tag>` with a version from the
+[releases page](https://github.com/saygoweb/serverplane/releases).
+
 ```
 cd /usr/local/src
-wget https://github.com/i-MSCP/imscp/archive/<release_tag>.tar.gz
-tar -xzf imscp-<release_tag>.tar.gz
+wget -O serverplane-<release_tag>.tar.gz \
+    https://github.com/saygoweb/serverplane/archive/refs/tags/<release_tag>.tar.gz
+tar -xzf serverplane-<release_tag>.tar.gz
 ```
 
 ### 4. Change to the newly created directory
 
 ```
-cd imscp-<release_tag>
+cd serverplane-<release_tag>
 ```
 
-### 5. Install i-MSCP by running its installer
+### 5. Install ServerPlane by running its installer
 
 ```
 perl imscp-autoinstall -d
@@ -54,7 +57,7 @@ the default values used by the installer.
 ### 1. Make sure to read the errata file
 
 Before upgrading, you must not forget to read the
-[errata file](https://github.com/i-MSCP/imscp/blob/<release_tag>/docs/<release_branch>_errata.md)
+[errata file](https://github.com/saygoweb/serverplane/blob/<release_tag>/docs/<release_branch>_errata.md)
 
 ### 2. Make sure to make a backup of your data
 
@@ -80,17 +83,18 @@ apt-get --assume-yes --auto-remove --no-install-recommends dist-upgrade
 
 ```
 cd /usr/local/src
-wget https://github.com/i-MSCP/imscp/archive/<release_tag>.tar.gz
-tar -xzf imscp-<release_tag>.tar.gz
+wget -O serverplane-<release_tag>.tar.gz \
+    https://github.com/saygoweb/serverplane/archive/refs/tags/<release_tag>.tar.gz
+tar -xzf serverplane-<release_tag>.tar.gz
 ```
 
 ### 5. Change to the newly created directory
 
 ```
-cd imscp-<release_tag>
+cd serverplane-<release_tag>
 ```
 
-### 6. Update i-MSCP by running its installer
+### 6. Update ServerPlane by running its installer
 
 ```
 perl imscp-autoinstall -d

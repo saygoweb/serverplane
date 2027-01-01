@@ -1,4 +1,4 @@
-i-MSCP ChangeLog
+ServerPlane ChangeLog
 
 --------------------------------------------------------------------------------
 Git 1.5.x
@@ -81,6 +81,7 @@ FRONTEND
     Added: Autoloaders for managing legacy i-MSCP artifacts
     Added: ACL assertions for the navigation
     Added: Apache2 wildcard alias feature
+    Added: Update check against the ServerPlane releases on GitHub
     Added: Filter for plugin archives
     Added: iMSCP Database::getPDO() static method (return underlying PDO
            instance bound to the given connection)
@@ -105,6 +106,8 @@ FRONTEND
     Fixed: We need make sure that we're really in a transaction before
            rolling-back (MySQL database wrapper)
     Removed: Telnet service port
+    Review: Rebrand i-MSCP as ServerPlane: name, logo, favicon, pages, email
+            and translations
     Review: Install dependencies through the PHP dependency manager (composer)
     Review: Load comments (PHP OPcache)
     Review: Make use of the league/flysystem filesystem abstraction for the VFS
@@ -117,6 +120,8 @@ INSTALLER
     Added: 'gnupg' package to the list of pre-required packages (all
            distributions)
     Added: WHIPTAIL(1) support (dialog)
+    Added: Release archives carry their version in a VERSION file, which the
+           installer records
     Changed: Abort installation/update process if the distribution is not
              up-to-date
     Changed: All PHP versions are now always installed
@@ -136,6 +141,7 @@ INSTALLER
              script
     Removed: --listener command line option from both imscp-autoinstall and
              imscp-reconfigure scripts
+    Review: Rebrand the installer, engine and daemon messages as ServerPlane
     Review: SQL users for various services such as proftpd, vsftpd, dovecot,
             courier-authdaemon are now randomly generated
 

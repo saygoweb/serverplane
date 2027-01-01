@@ -1,7 +1,7 @@
-# i-MSCP Vagrant box
+# ServerPlane Vagrant box
 
 This directory contains all you need to setup a
-[Vagrant](http://www.vagrantup.com/) box with i-MSCP pre-installed.
+[Vagrant](http://www.vagrantup.com/) box with ServerPlane pre-installed.
 
 ## Requirements
 
@@ -64,7 +64,7 @@ virsh -c qemu:///system list --all
 You must install the `vagrant-reload` Vagrant plugin:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant plugin install vagrant-reload
 ```
 
@@ -82,11 +82,11 @@ If you run Vagrant through the PhpStorm IDE, you need to install the
 
 ### Preseeding file
 
-You must create an
-[i-MSCP preseeding](https://wiki.i-mscp.net/doku.php?id=start:preseeding) file:
+You must create a ServerPlane preseeding file from the
+[preseed.pl](../docs/preseed.pl) template:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 cp ../docs/preseed.pl .
 nano preseed.pl
 ```
@@ -100,7 +100,7 @@ Only the following parameters are mandatory:
 - `DEFAULT_ADMIN_ADDRESS`: Master administrator email address
 
 You must also fill the `SERVER_HOSTNAME` parameter as the default hostname set in
-Vagrant boxes doesn't fit with i-MSCP hostname policy.
+Vagrant boxes doesn't fit with the ServerPlane hostname policy.
 
 For the `SQL_ROOT_PASSWORD` parameter, it is required only if the unix_socket
 authentication isn't enabled for the SQL root user.
@@ -113,7 +113,7 @@ consult the [preseed.pl](../docs/preseed.pl) template file for further details.
 You can create the Vagrant box as follows:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant up <vagrant_box_name>
 ```
 
@@ -123,14 +123,14 @@ section above.
 For instance, to create a `Debian Buster` Vagrant box, you must run:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant up imscp_debian_buster
 ```
 
 To create the `Debian Bullseye` box on libvirt:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant up imscp_debian_bullseye --provider=libvirt
 ```
 
@@ -145,7 +145,7 @@ created.
 You can login into the newly created Vagrant box as follows:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant ssh <vagrant_box_name>
 sudo -s
 ```
@@ -161,7 +161,7 @@ SSH, you could have issues due to current keyboard layout.
 You can reconfigure the keyboard layout as follows:
 
 ```shell
-cd <imscp_archive_dir>/Vagrant
+cd <serverplane_dir>/Vagrant
 vagrant ssh <vagrant_box_name>
 sudo -s
 apt-get install console-setup

@@ -28,7 +28,7 @@ use iMSCP\Database\DatabaseMySQL;
 use iMSCP\Exception\Exception;
 
 /**
- * Script that allows to import mail accounts into i-MSCP using a CSV file as source.
+ * Script that allows to import mail accounts into ServerPlane using a CSV file as source.
  * CSV file entries must be as follow:
  *
  * user@domain.tld,password
@@ -114,7 +114,7 @@ function cli_getMailData($domainName)
         return $data[$domainName];
     }
 
-    throw new Exception('This script can only add mail accounts for domains which are already managed by i-MSCP.');
+    throw new Exception('This script can only add mail accounts for domains which are already managed by ServerPlane.');
 }
 
 include '/var/www/imscp/gui/library/imscp-lib.php';
@@ -196,9 +196,9 @@ while (($csvEntry = fgetcsv($handle, 1024, $csvDelimiter)) !== false) {
 }
 
 if (!send_request()) {
-    fwrite(STDERR, "ERROR: Couldn't send request to i-MSCP daemon.\n");
+    fwrite(STDERR, "ERROR: Couldn't send request to ServerPlane daemon.\n");
     exit(1);
 }
 
-print "Request has been successfully sent to i-MSCP daemon.\n";
+print "Request has been successfully sent to ServerPlane daemon.\n";
 exit(0);

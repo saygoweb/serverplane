@@ -20,7 +20,7 @@ if [ -f /vagrant/preseed.pl ]; then
 elif [ -f /usr/local/src/imscp/Vagrant/preseed.pl ]; then
   PRESEED_FILE="/usr/local/src/imscp/Vagrant/preseed.pl"
 else
-  echo "The i-MSCP preseed.pl file has not been found. Please create it first."
+  echo "The ServerPlane preseed.pl file has not been found. Please create it first."
   exit 1
 fi
 
@@ -33,5 +33,5 @@ $::questions{'BASE_SERVER_IP'} = '0.0.0.0';
 __END__
 EOT
 
-# Execute the i-MSCP installer using preseeding file
+# Execute the ServerPlane installer using preseeding file
 perl /usr/local/src/imscp/imscp-autoinstall --debug --verbose --preseed /tmp/preseed.pl

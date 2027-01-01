@@ -1,7 +1,7 @@
-# i-MSCP development server in Docker
+# ServerPlane development server in Docker
 
-A complete i-MSCP server — nginx, apache2, php-fpm, postfix, dovecot, proftpd,
-bind9, MariaDB and the i-MSCP daemon, all under systemd — running in one
+A complete ServerPlane server — nginx, apache2, php-fpm, postfix, dovecot,
+proftpd, bind9, MariaDB and the ServerPlane daemon, all under systemd — running in one
 container, installed from *this* checkout and then linked back to it, so that
 editing `gui/` or `engine/` on the host changes what the running server does.
 
@@ -11,7 +11,7 @@ of the disk and a much faster boot.
 
 ```shell
 docker/imscp init          # pick host ports that are free on this machine
-docker/imscp up --build    # build, boot, install i-MSCP  (20-40 min first time)
+docker/imscp up --build    # build, boot, install ServerPlane  (20-40 min first time)
 docker/imscp info          # where it is and how to log in
 ```
 
@@ -27,7 +27,7 @@ credentials it prints. Run `docker/imscp help` for everything else.
   time.
 
 The container runs privileged. It has to: systemd needs a writable cgroup tree,
-the traffic logger installs iptables rules, and i-MSCP bind-mounts customer web
+the traffic logger installs iptables rules, and ServerPlane bind-mounts customer web
 directories. This is a development tool for your own machine, not something to
 expose.
 
@@ -135,11 +135,11 @@ linked plugins appear, ready to install, exactly as on a real server.
 
 ## Plugin CI
 
-The same server backs the plugins' GitHub Actions, as an image with i-MSCP
+The same server backs the plugins' GitHub Actions, as an image with ServerPlane
 already installed: `ghcr.io/saygoweb/serverplane-ci:trixie`, which is what
 plugins get by default.
 
-- `docker/ci/build-image.sh <tag>` boots the development image, installs i-MSCP
+- `docker/ci/build-image.sh <tag>` boots the development image, installs ServerPlane
   into it with `IMSCP_LINK=no` — so the installation is self-contained rather
   than linked to a checkout that a commit could not capture — stops it cleanly
   and `docker commit`s it. `.github/workflows/ci-image.yml` runs it on every
@@ -179,7 +179,7 @@ Add `--keep` to leave the container running for a look inside.
 
 | | |
 |---|---|
-| `docker/imscp up` | boot, and install i-MSCP if it isn't yet |
+| `docker/imscp up` | boot, and install ServerPlane if it isn't yet |
 | `docker/imscp up --recreate` | start over from a clean container (discards the installation) |
 | `docker/imscp stop` / `start` | stop and start, keeping the installation |
 | `docker/imscp destroy` | throw the whole server away |
@@ -236,7 +236,7 @@ privileged or likely to be taken:
 Two kinds of port are not remapped, so host and container use the same number.
 The FTP passive range cannot be: proftpd tells the client which port to connect
 to. The panel's ports are what the installer configures nginx with, and the
-panel builds its own URLs from them. Both are therefore fixed when i-MSCP is
+panel builds its own URLs from them. Both are therefore fixed when ServerPlane is
 installed: changing one in `.env` afterwards needs a re-install.
 
 `init` picks every port, and a 10-port passive range, that is free on the host

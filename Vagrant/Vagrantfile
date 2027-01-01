@@ -240,13 +240,13 @@ Vagrant.configure("2") do |config|
   # Reboot the Vagrant box (possible kernel update)
   config.vm.provision :reload
 
-  ## Vagrant box provisioning (i-MSCP)
+  ## Vagrant box provisioning (ServerPlane)
 
   config.vm.provision "shell" do |s|
     begin
         s.path = "scripts/provision_imscp.sh"
     rescue
-        puts "An unexpected error occurred while provisioning the Vagrant box with i-MSCP."
+        puts "An unexpected error occurred while provisioning the Vagrant box with ServerPlane."
     end
   end
 end
