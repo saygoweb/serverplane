@@ -26,11 +26,15 @@ package Servers::named::bind::uninstaller;
 use strict;
 use warnings;
 use File::Basename qw/ basename dirname /;
-use ServerPlane::Debug 'error';
+use ServerPlane::Debug qw/ debug error /;
 use ServerPlane::Dir;
 use ServerPlane::File;
+use ServerPlane::Service;
 use Servers::named::bind;
 use parent 'Common::SingletonClass';
+
+our $SYSTEMD_ETC_DIR = '/etc/systemd/system';
+our @SYSTEMD_DIST_DIRS = ( '/usr/lib/systemd/system', '/lib/systemd/system' );
 
 =head1 DESCRIPTION
 
@@ -52,7 +56,8 @@ sub uninstall
 {
     my ( $self ) = @_;
 
-    $self->_removeConfig();
+    my $rs = $self->_removeConfig();
+    $rs ||= $self->_restoreUnits();
 }
 
 =back
@@ -164,6 +169,78 @@ sub _removeConfig
     }
 
     0;
+}
+
+=item _restoreUnits( )
+
+ Give the distribution its systemd units back
+
+ ServerPlane installs units of its own over those of Debian up to 11, and
+ disables (which also masks) the unit that adds named to resolv.conf unless
+ named is the local DNS resolver. The units have other names since Debian 12:
+ see Servers::named::bind::installer::_resolvconfService().
+
+ Return int 0 on success, other on failure
+
+=cut
+
+sub _restoreUnits
+{
+    my ( $self ) = @_;
+
+    my $service = ServerPlane::Service->getInstance();
+    my $named = $self->{'config'}->{'NAMED_SERVICE'} || 'bind9';
+
+    local $@;
+    my $rs = eval {
+        for my $unit ( 'bind9', 'bind9-resolvconf' ) {
+            my $file = "$SYSTEMD_ETC_DIR/$unit.service";
+            # A link there is systemd's own record of an alias
+            next unless -f $file && !-l $file;
+
+            $service->disable( $unit ) if $service->isSystemd();
+            debug( sprintf( 'Removing the %s unit', $file ));
+            my $rs = ServerPlane::File->new( filename => $file )->delFile();
+            return $rs if $rs;
+            $service->getProvider()->daemonReload() if $service->isSystemd();
+        }
+
+        return 0 unless $service->isSystemd();
+
+        # enable() also removes the mask
+        $service->enable( $named ) if _isDistUnit( $named );
+
+        return 0 unless _isDistUnit( "$named-resolvconf" );
+
+        if ( ( $self->{'config'}->{'LOCAL_DNS_RESOLVER'} // '' ) eq 'yes' ) {
+            # named is in resolv.conf and may be the only nameserver there
+            $service->enable( "$named-resolvconf" );
+        } else {
+            $service->getProvider()->unmask( "$named-resolvconf" );
+        }
+
+        0;
+    };
+    if ( $@ ) {
+        error( $@ );
+        $rs = 1;
+    }
+
+    $rs;
+}
+
+=item _isDistUnit( $unit )
+
+ Param string $unit Unit name, without suffix
+ Return bool Whether a distribution package has installed that systemd unit
+
+=cut
+
+sub _isDistUnit
+{
+    my ( $unit ) = @_;
+
+    grep { -f "$_/$unit.service" } @SYSTEMD_DIST_DIRS;
 }
 
 =back

@@ -25,7 +25,6 @@ package Servers::mta::postfix::uninstaller;
 
 use strict;
 use warnings;
-use File::Basename 'basename';
 use ServerPlane::Boolean;
 use ServerPlane::Debug qw/ debug error /;
 use ServerPlane::Dir;
@@ -34,6 +33,9 @@ use ServerPlane::File;
 use ServerPlane::SystemUser;
 use Servers::mta::postfix;
 use parent 'Common::SingletonClass';
+
+# Where the package has the configuration files that it starts from
+our $DIST_CONF_DIR = '/usr/share/postfix';
 
 =head1 DESCRIPTION
 
@@ -94,23 +96,45 @@ sub _init
 
 sub _restoreConffiles
 {
-    return 0 unless -d '/etc/postfix';
+    my ( $self ) = @_;
 
-    for my $file (
-        '/usr/share/postfix/main.cf.debian',
-        '/usr/share/postfix/master.cf.dist'
+    my $confDir = $self->{'config'}->{'POSTFIX_CONF_DIR'} || '/etc/postfix';
+    return 0 unless -d $confDir;
+
+    my $restored;
+    for (
+        [ 'main.cf.debian', 'main.cf' ],
+        [ 'master.cf.dist', 'master.cf' ]
     ) {
+        my ( $file, $target ) = ( "$DIST_CONF_DIR/$_->[0]", "$confDir/$_->[1]" );
         next unless -f $file;
         my $rs = ServerPlane::File->new(
             filename => $file
         )->copyFile(
-            '/etc/postfix/' . basename( $file ),
-            { preserve => 'no' }
+            $target, { preserve => 'no' }
         );
         return $rs if $rs;
+        $restored = TRUE if $_->[1] eq 'main.cf';
     }
 
-    0;
+    return 0 unless $restored;
+
+    # What the postinst script of the package adds to its main.cf. Without it,
+    # aliases are looked up in NIS too, which Postfix may not have been built
+    # with.
+    my $rs = execute(
+        [
+            'postconf', '-c', $confDir, '-e',
+            "myhostname=$::serverplaneConfig{'SERVER_HOSTNAME'}",
+            'alias_maps=hash:/etc/aliases',
+            'alias_database=hash:/etc/aliases'
+        ],
+        \my $stdout,
+        \my $stderr
+    );
+    debug( $stdout ) if length $stdout;
+    error( $stderr || 'Unknown error' ) if $rs;
+    $rs;
 }
 
 =item _buildAliasesFile( )
@@ -171,6 +195,10 @@ sub _removeFiles
         error( $@ );
         return 1;
     }
+
+    # Maps that were changed earlier in this run, when the mail accounts were
+    # deleted, would be rebuilt when the program ends: they are gone now.
+    $self->{'mta'}->{'_postmap'} = {};
 
     return 0 unless -f $self->{'config'}->{'MAIL_LOG_CONVERT_PATH'};
 

@@ -158,14 +158,14 @@ sub _uninstall
                 next;
             }
 
-            my $dirname = dirname( $self->{'config'}->{'FTPD_CONF_FILE'} );
-            my $filename = basename( $_ );
+            my $dirname = dirname( $file );
+            my $filename = basename( $file );
 
             if ( -d $dirname && -f "$self->{'bkpDir'}/$filename.system" ) {
                 my $rs = ServerPlane::File->new(
                     filename => "$self->{'bkpDir'}/$filename.system"
                 )->copyFile(
-                    $self->{'config'}->{'FTPD_CONF_FILE'}, { preserve => 'no' }
+                    $file, { preserve => 'no' }
                 );
                 return $rs if $rs;
             }

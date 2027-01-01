@@ -112,7 +112,7 @@ sub uninstall
             dirname => $self->{'config'}->{'HTTPD_CUSTOM_SITES_DIR'}
         )->remove();
 
-        for my $site ( '000-default', 'default' ) {
+        for my $site ( '000-default.conf', 'default' ) {
             next unless -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$site";
             my $rs = $self->{'httpd'}->enableSites( $site );
             return $rs if $rs;

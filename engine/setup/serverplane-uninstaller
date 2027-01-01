@@ -148,7 +148,7 @@ sub _userDialog
     # Override default button labels
     local @{ $dialog->{'_opts'} }{
         $dialog->{'program'} eq 'dialog'
-            ? qw/ ok-label extra-label /
+            ? qw/ yes-label no-label /
             : qw/ yes-button no-button /
     } = qw/ Continue Abort /;
 
@@ -275,23 +275,6 @@ sub _uninstallServices
 
     for my $service ( qw/ serverplane_daemon serverplane_traffic serverplane_mountall / ) {
         $serviceMngr->remove( $service )
-    }
-
-    for my $service ( qw/ bind9 bind9-resolvconf / ) {
-        $serviceMngr->disable( $service ) if $serviceMngr->isSystemd();
-
-        if ( -f "/etc/systemd/system/$service.service" ) {
-            my $rs = ServerPlane::File->new(
-                filename => "/etc/systemd/system/$service.service"
-            )->delFile();
-            return $rs if $rs;
-        }
-
-        if ( -f "/lib/systemd/system/$service.service"
-            && $serviceMngr->isSystemd()
-        ) {
-            $serviceMngr->enable( $service );
-        }
     }
 
     0;

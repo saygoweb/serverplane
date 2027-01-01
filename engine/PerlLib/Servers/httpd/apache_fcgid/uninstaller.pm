@@ -99,7 +99,7 @@ sub uninstall
             return $rs if $rs;
         }
 
-        for my $site ( '000-default', 'default' ) {
+        for my $site ( '000-default.conf', 'default' ) {
             next unless -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$site";
             $rs = $self->{'httpd'}->enableSites( $site );
             return $rs if $rs;

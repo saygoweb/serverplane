@@ -2388,6 +2388,19 @@ sub _deconfigureHTTPD
         return $rs if $rs;
     }
 
+    # The default site listens on port 80, which is the one of the httpd
+    # server. That one stays, so nginx couldn't start with its default site.
+    my $httpdService = Servers::httpd->factory()->{'config'}->{'HTTPD_SNAME'};
+    if ( length $httpdService
+        && ServerPlane::Service->getInstance()->hasService( $httpdService )
+    ) {
+        debug( sprintf(
+            'Leaving the nginx default site disabled: port 80 is used by the %s service',
+            $httpdService
+        ));
+        return 0;
+    }
+
     if ( -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/default" ) {
         # Nginx as provided by Debian
         $rs = $self->enableSites( 'default' );

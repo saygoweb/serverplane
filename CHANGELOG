@@ -40,6 +40,14 @@ BACKEND
     Fixed: SysVinit script are always reported as enabled (Debian SysVinit init
            provider)
     Fixed: The server traffic script reports a failure when it succeeds
+    Fixed: The uninstaller doesn't give the default sites of Apache2 and the
+           configuration files of Postfix and vsftpd back
+    Fixed: The uninstaller fails on Debian 12 and newer, where the Bind9
+           service is named, and leaves that service masked
+    Fixed: The uninstaller fails when there are mail accounts, as it rebuilds
+           Postfix maps that it has removed
+    Fixed: The uninstaller fails when nginx can't start with its default site,
+           because Apache2 uses the same port
     Fixed: The 'imscp_panel' service is always restarted even when it should not
            (FrontEnd dpkg(1) post invoke tasks)
     Fixed: The 'is-enabled' support for SysVinit scripts isn't available in
