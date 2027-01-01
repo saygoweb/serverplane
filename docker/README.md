@@ -71,6 +71,9 @@ The repository already expects this: `gui/vendor/`, `gui/library/` and
 can be run in place. The docker stack adds ignores for `gui/bin/composer.phar`,
 `gui/public/tools/*` and `gui/plugins/*`. `git status` stays clean.
 
+It makes the old names of the engine's commands in `engine/` as well, which
+plugins call. They are links, and ignored too.
+
 `link` hands all of it back to your uid and opens the modes the panel needs —
 read on `vendor/`, write on `data/` — so you can still index `vendor/` in an
 editor and still `git clean` the tree.

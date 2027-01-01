@@ -120,6 +120,18 @@ _link_engine() {
     log "engine -> $GIT_ROOT/engine"
 }
 
+# The installer's links from the old names of the commands went with the engine
+# it installed. Plugins call them, so make them in the checkout, where .gitignore
+# expects them.
+_link_old_names() {
+    perl "-I$ENGINE_DIR/PerlLib" "-I$ENGINE_DIR/PerlVendor" -MServerPlane::InstalledNames \
+        -e 'exit ServerPlane::InstalledNames::createLinks()' \
+        || die "could not link the old names of the engine's commands"
+    [ -z "${HOST_UID:-}" ] || [ -z "${HOST_GID:-}" ] \
+        || find "$GIT_ROOT/engine" -type l -user root -exec chown -h "$HOST_UID:$HOST_GID" {} +
+    log "old names of the engine's commands linked"
+}
+
 _link_gui() {
     if [ -L "$GUI_DIR" ] && [ "$(readlink "$GUI_DIR")" = "$GIT_ROOT/gui" ]; then
         log "gui already linked"
@@ -236,6 +248,7 @@ PLUGINS_DIR="$(conf_get PLUGINS_DIR)"
 
 _migrate_generated
 _link_engine
+_link_old_names
 _link_gui
 _link_plugins "$@"
 _patch_open_basedir

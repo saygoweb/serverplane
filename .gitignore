@@ -23,6 +23,9 @@ gui/public/tools/*
 !gui/public/tools/index.php
 gui/plugins/*
 !gui/plugins/.gitkeep
+# The links from the old names of the commands. Written so that
+# tools/rename-installed-names.pl leaves it alone.
+/engine/**/i[m]scp-*
 
 # docker/ development stack: per-checkout settings (ports, plugin list).
 /docker/.env
