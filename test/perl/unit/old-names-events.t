@@ -49,4 +49,15 @@ $em->trigger( 'onBeforeAddServerPlaneUnixUser', $_ ) for 1, 2;
 is( "@{ $o->{got} }", '1 2', 'an object listener is called by the old method name' );
 is( "@{ $n->{got} }", '1', 'registerOne runs once under the new name' );
 
+# An object may have a method for each name, to work with i-MSCP as well
+{
+    package Both; sub new { bless { got => [] }, shift }
+    sub onBeforeAddImscpUnixUser { push @{ $_[0]{got} }, "old $_[1]"; 0 }
+    sub onBeforeAddServerPlaneUnixUser { push @{ $_[0]{got} }, "new $_[1]"; 0 }
+}
+my $both = Both->new();
+$em->register( [ 'onBeforeAddImscpUnixUser', 'onBeforeAddServerPlaneUnixUser' ], $both );
+$em->trigger( 'onBeforeAddServerPlaneUnixUser', 'x' );
+is( "@{ $both->{got} }", 'old x', 'an object listener registered under both names runs once, by the first' );
+
 done_testing();
