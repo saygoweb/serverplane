@@ -47,7 +47,7 @@ use version;
 use parent 'Exporter';
 
 our @EXPORT_OK = qw/
-    loadConfig install prepareDistFiles distributionCheckDialog
+    isOldServer loadConfig install prepareDistFiles distributionCheckDialog
     showGitVersionWarnDialog showWelcomeDialog writeMasterConfigFile
 /;
 
@@ -58,6 +58,36 @@ our @EXPORT_OK = qw/
 =head1 PUBLIC FUNCTIONS
 
 =over 4
+
+=item isOldServer( [ $root = '' ] )
+
+ Whether the server runs i-MSCP (old name), or is half-way through being moved here.
+ The installer looks for neither configuration, and would install over it.
+
+ Param string $root OPTIONAL Directory under which to look, for the tests
+ Return bool
+
+=cut
+
+sub isOldServer
+{
+    my ( $root ) = @_;
+    $root //= '';
+
+    # A ServerPlane server, whatever links serverplane-migrate left under the old names
+    return FALSE if -e "$root/etc/serverplane/serverplane.conf";
+
+    # The directory becomes a link when serverplane-migrate has moved it
+    my $moved = -l "$root/etc/imscp"; # old name
+
+    for ( qw/ imscp.conf imscpOld.conf / ) { # old name
+        return TRUE if !$moved && -f "$root/etc/imscp/$_"; # old name
+        # Moved, but not yet converted. A link here is a name left behind.
+        return TRUE if !-l "$root/etc/serverplane/$_" && -f "$root/etc/serverplane/$_";
+    }
+
+    FALSE;
+}
 
 =item loadConfig( )
 

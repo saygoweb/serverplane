@@ -20,6 +20,7 @@ my $oldName = qr/i-mscp|internet\s+multi\s+server/i;
 my @kept = (
     qr/#.*\bold name\b/,                        # says so itself: read until 2.0.0
     qr/Based on i-MSCP/,
+    qr/This server runs i-MSCP\./,               # what the installer refuses
     qr/'FTPD_BANNER' && \$value eq '/,           # the former default, to replace
     qr/Re-written by Laurent Declercq.* for i-MSCP project/ # authorship
 );

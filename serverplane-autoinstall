@@ -37,7 +37,7 @@ use strict;
 use warnings;
 use FindBin;
 use lib $FindBin::Bin, "$FindBin::Bin/engine/PerlLib", "$FindBin::Bin/engine/PerlVendor";
-use autoinstaller::Functions qw/ loadConfig install /;
+use autoinstaller::Functions qw/ isOldServer loadConfig install /;
 use File::Basename 'basename';
 use ServerPlane::Boolean;
 use ServerPlane::Debug qw/ newDebug output setDebug setVerbose /;
@@ -58,8 +58,6 @@ system( 'clear' );
 
 ServerPlane::Requirements->new()->user();
 
-newDebug( 'serverplane-autoinstall.log' );
-
 {
     no warnings 'once';
     $::execmode = 'setup';
@@ -70,6 +68,15 @@ ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 
  -s,    --skip-dist-packages    Do not install distribution packages.},
     '--skip-dist-packages|s' => \&ServerPlane::Getopt::skipDistPackages
 );
+
+# Before anything is written, the log included: an old server must be left as it is
+if ( isOldServer() ) {
+    print STDERR 'This server runs i-MSCP. Run serverplane-migrate to move it to ServerPlane; ' # old name
+        . "see docs/migration.md.\n";
+    exit 1;
+}
+
+newDebug( 'serverplane-autoinstall.log' );
 
 setDebug( ServerPlane::Getopt->debug );
 setVerbose( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose );
