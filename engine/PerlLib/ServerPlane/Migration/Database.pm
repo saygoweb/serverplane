@@ -75,8 +75,9 @@ sub backup
         _withPassword( $context, sub {
             $context->run( [
                 $program, $_[0],
-                # What the tables are like, without a lock that stops customers
-                qw/ --single-transaction --quick --hex-blob --routines --events --triggers
+                # No lock that stops customers. Not --events, which fails when the
+                # event scheduler is disabled: the panel and its tools have none
+                qw/ --single-transaction --quick --hex-blob --routines --triggers
                     --default-character-set=utf8mb4 -- /, $name
             ], outputTo => $new );
         } );
