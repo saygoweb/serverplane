@@ -269,6 +269,12 @@ output.
 **The panel returns `open_basedir restriction in effect`.** Run
 `docker/serverplane link`; see the open_basedir note above.
 
+**`up` or `link` ends with "the panel cannot start".** `gui/` runs from your
+checkout, but `gui/vendor/` is what the last installation put there. After you
+update the checkout across the rename to ServerPlane, or when Composer did not
+finish, that autoloader does not know the panel's classes, and every page fails.
+Run `docker/serverplane install`, which updates the PHP packages.
+
 **A port is already in use.** `docker/serverplane init --force` re-probes and rewrites
 the port block in `docker/.env`, keeping anything else you put there.
 

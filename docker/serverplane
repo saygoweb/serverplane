@@ -186,6 +186,19 @@ ensure_installed() {
     installed || die "i-MSCP is not installed yet — run 'docker/serverplane install'"
 }
 
+# The panel runs the checkout's code with the gui/vendor that the last
+# installation put beside it. When that installation predates the rename to
+# ServerPlane, or Composer did not finish, its autoloader does not know the
+# panel's classes and every page dies. Only an installation repairs that. See
+# _skipComposerUpdate() in engine/PerlLib/Package/FrontEnd.pm for the test.
+ensure_vendor() {
+    # shellcheck disable=SC2016
+    c_exec sh -c '[ ! -L "$1" ] || grep -qsF "$2" "$1/vendor/composer/autoload_psr4.php"' \
+        sh /var/www/imscp/gui "'ServerPlane\\\\' =>" \
+        || die "the panel cannot start: gui/vendor is missing, incomplete or from before the rename to ServerPlane.
+To install its PHP packages again, run: docker/serverplane install"
+}
+
 # Ports something is already listening on, TCP and UDP alike. The UDP half
 # matters: mDNS sits on 5353, which is the obvious host port for the container's
 # DNS, and a connect probe cannot see it.
@@ -417,12 +430,13 @@ Run 'docker/serverplane init' to write docker/.env with free ports, or set it yo
         # The container was restarted rather than created: the links survive in
         # the image layer, but re-running the link step is cheap and catches a
         # plugin list that changed since the last boot.
-        cmd_link
+        link_tree
     else
         cmd_install
     fi
 
     cmd_info
+    ! installed || ensure_vendor
 }
 
 cmd_install() {
@@ -452,7 +466,7 @@ cmd_install() {
     # on the host, so the plugins still have to be linked in. Both this and the
     # row restore run even when the installer failed: a failed install is a bad
     # reason to leave the tree unlinked and the plugin table empty.
-    cmd_link
+    link_tree
     c_exec sh "$CONTAINER_SCRIPTS/plugins-reattach.sh"
 
     [ "$rc" -eq 0 ] || die "the installer failed (exit $rc); plugins have been restored"
@@ -468,7 +482,7 @@ read_plugin_specs() {
     return 0
 }
 
-cmd_link() {
+link_tree() {
     ensure_installed
     local specs
     read_plugin_specs
@@ -476,6 +490,11 @@ cmd_link() {
     # has to hand them to whoever owns it out here.
     compose exec -T -e "HOST_UID=$USER_UID" -e "HOST_GID=$USER_GID" \
         "$SERVICE" sh "$CONTAINER_SCRIPTS/link-dev-tree.sh" "${specs[@]}"
+}
+
+cmd_link() {
+    link_tree
+    ensure_vendor
 }
 
 cmd_unlink() {
