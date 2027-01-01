@@ -190,9 +190,9 @@ abstract class AbstractPlugin
 
         return array_merge(
             [
-                'url'      => 'https://www.i-mscp.net',
-                'author'   => 'i-MSCP Team',
-                'email'    => 'team@i-mscp.net',
+                'url'      => 'https://github.com/saygoweb/serverplane',
+                'author'   => 'ServerPlane Team',
+                'email'    => 'noreply@serverplane.invalid',
                 'priority' => 0
             ],
             include $file

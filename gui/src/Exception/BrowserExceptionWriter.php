@@ -119,7 +119,7 @@ class BrowserExceptionWriter extends AbstractExceptionWriter
 <!DOCTYPE html>
 <html>
     <head>
-    <title>i-MSCP - internet Multi Server Control Panel - Fatal Error</title>
+    <title>ServerPlane - Fatal Error</title>
     <meta charset="UTF-8">
     <meta name="robots" content="nofollow, noindex">
     <link rel="icon" href="/themes/default/assets/images/favicon.ico">
@@ -186,7 +186,7 @@ HTML;
         }
 
         $tpl->assign([
-            'TR_PAGE_TITLE'           => 'i-MSCP - internet Multi Server Control Panel - Fatal Error',
+            'TR_PAGE_TITLE'           => 'ServerPlane - Fatal Error',
             'HEADER_BLOCK'            => '',
             'BOX_MESSAGE_TITLE'       => 'An unexpected error occurred',
             'PAGE_MESSAGE'            => '',

@@ -1779,7 +1779,7 @@ class PluginManager
             )
         ) {
             throw new PluginException(tr(
-                'The %s plugin version %s (build %d) is not compatible with your i-MSCP version.',
+                'The %s plugin version %s (build %d) is not compatible with your ServerPlane version.',
                 $pluginName,
                 $pluginInfoNew['version'],
                 $pluginInfoNew['build']

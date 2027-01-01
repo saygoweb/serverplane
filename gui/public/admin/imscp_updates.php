@@ -42,7 +42,7 @@ function admin_generatePage(TemplateEngine $tpl)
     $cfg = Registry::get('config');
 
     if (!isset($cfg['CHECK_FOR_UPDATES']) || !$cfg['CHECK_FOR_UPDATES']) {
-        set_page_message(tr('i-MSCP version update checking is disabled'), 'static_warning');
+        set_page_message(tr('ServerPlane version update checking is disabled'), 'static_warning');
     } else {
         $updateVersion = VersionUpdate::getInstance();
 
@@ -96,7 +96,7 @@ $tpl->define_dynamic(
         'update_info'  => 'page'
     ]
 );
-$tpl->assign('TR_PAGE_TITLE', tohtml(tr('Admin / System Tools / i-MSCP Updates')));
+$tpl->assign('TR_PAGE_TITLE', tohtml(tr('Admin / System Tools / ServerPlane Updates')));
 
 generateNavigation($tpl);
 admin_generatePage($tpl);

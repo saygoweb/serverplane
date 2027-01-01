@@ -233,9 +233,9 @@ class VersionUpdate extends AbstractUpdate
 
             if (file_exists($file)) {
                 if (!@unlink($file)) {
-                    $this->setError(tr('Unable to delete i-MSCP info file.'));
+                    $this->setError(tr('Unable to delete ServerPlane info file.'));
                     write_log(
-                        sprintf('Unable to delete i-MSCP info file.'),
+                        sprintf('Unable to delete ServerPlane info file.'),
                         E_USER_ERROR
                     );
                     return false;
@@ -244,19 +244,19 @@ class VersionUpdate extends AbstractUpdate
 
             if (@file_put_contents($file, $info, LOCK_EX) === false) {
                 write_log(
-                    sprintf('Unable to create i-MSCP info file.'),
+                    sprintf('Unable to create ServerPlane info file.'),
                     E_USER_ERROR
                 );
             } else {
                 write_log(
-                    sprintf('New i-MSCP info file has been created.'),
+                    sprintf('New ServerPlane info file has been created.'),
                     E_USER_NOTICE
                 );
             }
         } elseif (($info = file_get_contents($file)) === false) {
-            $this->setError(tr('Unable to load i-MSCP info file.'));
+            $this->setError(tr('Unable to load ServerPlane info file.'));
             write_log(sprintf(
-                'Unable to load i-MSCP info file.'), E_USER_ERROR
+                'Unable to load ServerPlane info file.'), E_USER_ERROR
             );
             return false;
         }
@@ -292,7 +292,7 @@ class VersionUpdate extends AbstractUpdate
     public function applyUpdates()
     {
         $this->setError(
-            'i-MSCP version update can be initiated through the i-MSCP installer only.'
+            'ServerPlane version update can be initiated through the ServerPlane installer only.'
         );
         return false;
     }

@@ -136,7 +136,7 @@ function get_welcome_email($userId)
     $data = get_email_tpl_data($userId, 'add-user-auto-msg');
 
     if ($data['subject'] == '') {
-        $data['subject'] = tr('Welcome {USERNAME} to i-MSCP');
+        $data['subject'] = tr('Welcome {USERNAME} to ServerPlane');
     }
     if ($data['message'] == '') {
         $data['message'] = tr('Dear {NAME},
@@ -156,7 +156,7 @@ You can login at {BASE_SERVER_VHOST_PREFIX}{BASE_SERVER_VHOST}{BASE_SERVER_VHOST
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     }
 
     return $data;
@@ -193,7 +193,7 @@ function get_lostpassword_activation_email($userId)
     $data = get_email_tpl_data($userId, 'lostpw-msg-1');
 
     if ($data['subject'] == '') {
-        $data['subject'] = tr('Please activate your new i-MSCP password');
+        $data['subject'] = tr('Please activate your new ServerPlane password');
     }
 
     if ($data['message'] == '') {
@@ -208,7 +208,7 @@ Note: If you do not have requested the renewal of your password, you can ignore 
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     }
 
     return $data;
@@ -246,7 +246,7 @@ function get_lostpassword_password_email($userId)
     $data = get_email_tpl_data($userId, 'lostpw-msg-2');
 
     if ($data['subject'] == '') {
-        $data['subject'] = tr('Your new i-MSCP login');
+        $data['subject'] = tr('Your new ServerPlane login');
     }
 
     if ($data['message'] == '') {
@@ -261,7 +261,7 @@ You can login at {BASE_SERVER_VHOST_PREFIX}{BASE_SERVER_VHOST}{BASE_SERVER_VHOST
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     }
 
     return $data;
@@ -315,7 +315,7 @@ this domain alias.
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     }
 
     return $data;
@@ -469,7 +469,7 @@ function send_mail($data)
     );
 
     # Prepare headers
-    $headers[] = 'From: ' . encode_mime_header("i-MSCP ($host)") . " <$from>";
+    $headers[] = 'From: ' . encode_mime_header("ServerPlane ($host)") . " <$from>";
     if (isset($data['sender_email'])) {
         // Note: We cannot use the real sender email address in the FROM header
         // because the email's domain could be hosted on external server,
@@ -489,7 +489,7 @@ function send_mail($data)
     $headers[] = 'MIME-Version: 1.0';
     $headers[] = 'Content-Type: text/plain; charset=utf-8';
     $headers[] = 'Content-Transfer-Encoding: 8bit';
-    $headers[] = 'X-Mailer: i-MSCP Mailer (frontEnd)';
+    $headers[] = 'X-Mailer: ServerPlane Mailer (frontEnd)';
 
     return mail($to, $subject, $message, implode("\r\n", $headers), "-f $from");
 }

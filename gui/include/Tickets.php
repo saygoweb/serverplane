@@ -741,7 +741,7 @@ You can login at {BASE_SERVER_VHOST_PREFIX}{BASE_SERVER_VHOST}{BASE_SERVER_VHOST
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     } else {
         $message = tr('Dear {NAME},
 
@@ -758,7 +758,7 @@ You can login at {BASE_SERVER_VHOST_PREFIX}{BASE_SERVER_VHOST}{BASE_SERVER_VHOST
 Please do not reply to this email.
 
 ___________________________
-i-MSCP Mailer');
+ServerPlane Mailer');
     }
 
     $ret = send_mail([
@@ -767,7 +767,7 @@ i-MSCP Mailer');
         'lname'        => $toData['lname'],
         'username'     => $toData['admin_name'],
         'email'        => $toData['email'],
-        'subject'      => "i-MSCP - [Ticket] $ticketSubject",
+        'subject'      => "ServerPlane - [Ticket] $ticketSubject",
         'message'      => $message,
         'placeholders' => [
             '{PRIORITY}' => getTicketUrgency($urgency),

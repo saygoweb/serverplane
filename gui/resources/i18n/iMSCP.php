@@ -23,4 +23,4 @@
 // tools when updating translation files.
 
 tr('_: Localised language');
-tr('Your i-MSCP version is not compatible with this plugin. Try with a newer version.');
+tr('Your ServerPlane version is not compatible with this plugin. Try with a newer version.');

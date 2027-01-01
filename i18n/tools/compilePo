@@ -40,5 +40,10 @@ for i in `find i18n/po -name '*.po' | sed -r 's/.*\/(.*)/\1/'`; do
 	LOCALE=`echo ${i} | cut -d '.' -f 1`
 	DESTDIR="gui/i18n/locales/${LOCALE}/LC_MESSAGES"
 	mkdir -p ${DESTDIR}
-	msgfmt --strict --no-hash --use-fuzzy -o ${DESTDIR}/${LOCALE}.mo i18n/po/${i}
+	# Recent versions of msgfmt drop the POT-Creation-Date header field, without
+	# which the panel cannot build its language index. Hide it from msgfmt under
+	# a name of the same length, so that the offsets in the file stay right.
+	sed 's/^"POT-Creation-Date:/"POT-Creation-Keep:/' i18n/po/${i} \
+		| msgfmt --strict --no-hash --use-fuzzy -o ${DESTDIR}/${LOCALE}.mo -
+	LC_ALL=C sed -i 's/^POT-Creation-Keep:/POT-Creation-Date:/' ${DESTDIR}/${LOCALE}.mo
 done

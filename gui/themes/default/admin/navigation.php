@@ -131,7 +131,7 @@ return [
                 'title_class' => 'maintenancemode'
             ],
             'updates'              => [
-                'label'       => tr('i-MSCP updates'),
+                'label'       => tr('ServerPlane updates'),
                 'uri'         => '/admin/imscp_updates.php',
                 'title_class' => 'update',
                 'resource'    => 'imscp_updates',

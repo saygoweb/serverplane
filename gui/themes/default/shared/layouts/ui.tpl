@@ -96,7 +96,7 @@ $page = $this->navigation->findActive($container, 0)['page'];
 </div>
 <div class="footer">
     <?php $config = Registry::get('config'); ?>
-    i-MSCP <?= tohtml($config['Version'] ?: tr('Unknown'))?><br>
+    ServerPlane <?= tohtml($config['Version'] ?: tr('Unknown'))?><br>
     Build: <?= tohtml($config['Build'] ?: tr('Unknown')) ?>
 </div>
 </body>
