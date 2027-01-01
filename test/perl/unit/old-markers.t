@@ -76,6 +76,28 @@ for my $style ( sort keys %MARKERS ) {
     is( replaceBloc( "B\n", "E\n", 'a $1 \1 @x', "B\nE\n", 1 ), 'a $1 \1 @x' . "B\nE\n", 'a replacement is not interpolated' );
 }
 
+# With preserveTags, a replacement is followed by the first two groups that the
+# tags have between them, a string being a group of its own. Before 1.7.0 the
+# strings were in no way special; this is what it wrote then.
+{
+    my @begin = ( [ 'a string', "B1\n" ], [ 'no group', qr/B\d\n/ ], [ 'a group', qr/(B\d\n)/ ], [ 'two groups', qr/((B)\d\n)/ ] );
+    my @ending = ( [ 'a string', "E1\n" ], [ 'no group', qr/E\d\n/ ], [ 'a group', qr/(E\d\n)/ ], [ 'two groups', qr/((E)\d\n)/ ] );
+    my @expected = (
+        [ "B1\nE1\n", "B1\n", "B1\nE1\n", "B1\nE1\n" ],
+        [ "E1\n", '', "E1\n", "E1\nE" ],
+        [ "B1\nE1\n", "B1\n", "B1\nE1\n", "B1\nE1\n" ],
+        [ ( "B1\nB" ) x 4 ]
+    );
+    for my $b ( 0 .. $#begin ) {
+        for my $e ( 0 .. $#ending ) {
+            is(
+                replaceBloc( $begin[$b]->[1], $ending[$e]->[1], "new\n", "x\nB1\nold\nE1\ny\n", 1 ),
+                "x\nnew\n$expected[$b]->[$e]y\n", "tags kept: $begin[$b]->[0], $ending[$e]->[0]"
+            );
+        }
+    }
+}
+
 # Two local listeners, unmodified. contrib/Listeners/Named/10_named_rrl.pl of
 # 1.6, on the template that is shipped now:
 for my $suite ( qw/ default bullseye bookworm trixie / ) {

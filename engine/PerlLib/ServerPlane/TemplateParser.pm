@@ -118,9 +118,12 @@ sub replaceBloc( $$$$;$ )
             ref $_ eq 'Regexp' ? _tagToRegexp( $_ ) : '(' . _tagToRegexp( $_ ) . ')'
         } $beginTag, $endingTag;
         return $template =~ s{[\t ]*$begin.*?[\t ]*$ending}{
-            $repl
-                . ( ref $beginTag eq 'Regexp' ? $1 : $beginTag )
-                . ( ref $endingTag eq 'Regexp' ? $2 : $endingTag )
+            # The first two groups. The one around a string, which is the first
+            # or the last of all, stands for the string as it was given.
+            my @tags = ( $1, $2 );
+            $tags[0] = $beginTag unless ref $beginTag eq 'Regexp';
+            $tags[$#+ - 1] = $endingTag unless ref $endingTag eq 'Regexp';
+            join '', $repl, map { $_ // '' } @tags[0, 1];
         }egrs;
     }
 
