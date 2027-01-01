@@ -23,11 +23,11 @@ package Listener::Dovecot::PFS;
 
 use strict;
 use warnings;
-use iMSCP::File;
-use iMSCP::EventManager;
+use ServerPlane::File;
+use ServerPlane::EventManager;
 use Servers::po;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforePoBuildConf',
     sub
     {
@@ -37,7 +37,7 @@ iMSCP::EventManager->getInstance()->register(
 
         my $po = Servers::po->factory();
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             $po->{'config'}->{'DOVECOT_CONF_DIR'}
                 . '/imscp.d/40-dovecot-pfs.conf'
         );

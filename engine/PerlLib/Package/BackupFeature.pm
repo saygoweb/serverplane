@@ -25,8 +25,8 @@ package Package::BackupFeature;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Getopt;
+use ServerPlane::Boolean;
+use ServerPlane::Getopt;
 use Servers::cron;
 use parent 'Common::SingletonClass';
 
@@ -55,7 +55,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -84,33 +84,33 @@ sub install
 {
     my $cron = Servers::cron->factory();
 
-    if ( $::imscpConfig{'BACKUP_IMSCP'} eq 'yes' ) {
+    if ( $::serverplaneConfig{'BACKUP_IMSCP'} eq 'yes' ) {
         # Cron task for the control panel (conffiles and database)
         my $rs = $cron->addTask( {
             TASKID  => __PACKAGE__ . '::ControlPanel',
             MINUTE  => '@daily',
-            COMMAND => "/usr/bin/perl $::imscpConfig{'BACKUP_ROOT_DIR'}/imscp-backup-imscp > "
-                . "$::imscpConfig{'LOG_DIR'}/imscp-backup-imscp.log 2>&1"
+            COMMAND => "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/imscp-backup-imscp > "
+                . "$::serverplaneConfig{'LOG_DIR'}/imscp-backup-imscp.log 2>&1"
         } );
         # Cron task for deletion of outdated control panel backups
         $rs ||= $cron->addTask( {
             TASKID  => __PACKAGE__ . '::ControlPanel::Gc',
             MINUTE  => '@weekly',
-            COMMAND => "/usr/bin/find $::imscpConfig{'BACKUP_FILE_DIR'} "
+            COMMAND => "/usr/bin/find $::serverplaneConfig{'BACKUP_FILE_DIR'} "
                 . "-type f -mtime +7 -exec rm -- {} +"
         } );
         return $rs if $rs;
     }
 
-    if ( $::imscpConfig{'BACKUP_DOMAINS'} eq 'yes' ) {
+    if ( $::serverplaneConfig{'BACKUP_DOMAINS'} eq 'yes' ) {
         # Cron task for client backups
         my $rs = $cron->addTask( {
             TASKID  => __PACKAGE__ . '::Clients',
-            MINUTE  => $::imscpConfig{'BACKUP_MINUTE'},
-            HOUR    => $::imscpConfig{'BACKUP_HOUR'},
+            MINUTE  => $::serverplaneConfig{'BACKUP_MINUTE'},
+            HOUR    => $::serverplaneConfig{'BACKUP_HOUR'},
             COMMAND => "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 "
-                . "/usr/bin/perl $::imscpConfig{'BACKUP_ROOT_DIR'}/imscp-backup-all > "
-                . "$::imscpConfig{'LOG_DIR'}/imscp-backup-all.log 2>&1"
+                . "/usr/bin/perl $::serverplaneConfig{'BACKUP_ROOT_DIR'}/imscp-backup-all > "
+                . "$::serverplaneConfig{'LOG_DIR'}/imscp-backup-all.log 2>&1"
         } );
         return $rs if $rs;
     }
@@ -119,7 +119,7 @@ sub install
     $cron->addTask( {
         TASKID  => __PACKAGE__ . '::Servers::Gc',
         MINUTE  => '@weekly',
-        COMMAND => "/usr/bin/find $::imscpConfig{'CONF_DIR'}/*/backup -type f "
+        COMMAND => "/usr/bin/find $::serverplaneConfig{'CONF_DIR'}/*/backup -type f "
             . "-mtime +7 -regextype sed -regex '.*/.*[0-9]\{10\}\$' -exec rm -- {} +"
     } );
 }
@@ -154,7 +154,7 @@ sub uninstall
 
  Dialog for control panel backup
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -166,7 +166,7 @@ sub _dialogForCpBackup
     my $value = ::setupGetQuestion( 'BACKUP_IMSCP', 'yes' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ backup all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ backup all / )
         && grep ( $_ eq $value, qw/ yes no / )
     ) {
         ::setupSetQuestion( 'BACKUP_IMSCP', $value );
@@ -186,7 +186,7 @@ EOF
 
  Dialog for clent backup
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -198,7 +198,7 @@ sub _dialogForClientBackup
     my $value = ::setupGetQuestion( 'BACKUP_DOMAINS', 'yes' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ backup all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ backup all / )
         && grep ( $_ eq $value, qw/ yes no / )
     ) {
         ::setupSetQuestion( 'BACKUP_DOMAINS', $value );

@@ -12,8 +12,10 @@
 
 set -eu
 
-GIT_ROOT="${IMSCP_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${IMSCP_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
+. "$(dirname "$0")/env-names.sh"
+
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
 
 log() { printf '\033[36m==>\033[0m unlink-dev-tree: %s\n' "$*"; }

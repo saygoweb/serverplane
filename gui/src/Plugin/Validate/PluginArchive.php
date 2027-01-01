@@ -27,11 +27,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin\Validate;
+namespace ServerPlane\Plugin\Validate;
 
 use Archive_Tar;
-use iMSCP\Plugin\PluginManager;
-use iMSCP\Registry;
+use ServerPlane\Plugin\PluginManager;
+use ServerPlane\Registry;
 use ParseError;
 use Zend_Config;
 use Zend_Exception;
@@ -47,7 +47,7 @@ use ZipArchive;
  *
  * Validator that validate a plugin archive
  *
- * @package iMSCP\Plugin\Validate
+ * @package ServerPlane\Plugin\Validate
  */
 class PluginArchive extends Zend_Validate_Abstract
 {
@@ -146,8 +146,8 @@ class PluginArchive extends Zend_Validate_Abstract
     {
         if ($pm === NULL) {
             $pm = new PluginManager(
-                Registry::get('iMSCP_Application')->getContainer(),
-                Registry::get('iMSCP_Application')->getEventManager(),
+                Registry::get('ServerPlane_Application')->getContainer(),
+                Registry::get('ServerPlane_Application')->getEventManager(),
             );
         }
 

@@ -25,8 +25,8 @@ package Listener::Dovecot::Service::Login;
 
 use strict;
 use warnings;
-use iMSCP::File;
-use iMSCP::EventManager;
+use ServerPlane::File;
+use ServerPlane::EventManager;
 use Servers::po;
 
 #
@@ -61,7 +61,7 @@ my $POP3_SERVICE_COUNT = 0;
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforePoBuildConf',
     sub {
         my (undef, $tplName) = @_;
@@ -70,7 +70,7 @@ iMSCP::EventManager->getInstance()->register(
 
         my $po = Servers::po->factory();
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             $po->{'config'}->{'DOVECOT_CONF_DIR'}
                 . '/imscp.d/60-dovecot-service-login.conf'
         );

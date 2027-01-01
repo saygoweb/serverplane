@@ -23,52 +23,52 @@ package main;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Database;
-use iMSCP::DbTasksProcessor;
-use iMSCP::Debug 'error';
-use iMSCP::Dialog;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'executeNoWait';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Packages;
-use iMSCP::Plugins;
-use iMSCP::Rights 'setRights';
-use iMSCP::Servers;
-use iMSCP::Service;
-use iMSCP::Stepper qw/ step endDetail startDetail /;
-use iMSCP::SystemGroup;
-use iMSCP::SystemUser;
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Database;
+use ServerPlane::DbTasksProcessor;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dialog;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'executeNoWait';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Packages;
+use ServerPlane::Plugins;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Servers;
+use ServerPlane::Service;
+use ServerPlane::Stepper qw/ step endDetail startDetail /;
+use ServerPlane::SystemGroup;
+use ServerPlane::SystemUser;
+use ServerPlane::Umask '$UMASK';
 
 sub setupInstallFiles
 {
     local $@;
     my $rs = eval {
-        my $rs = iMSCP::EventManager->getInstance()->trigger(
+        my $rs = ServerPlane::EventManager->getInstance()->trigger(
             'beforeSetupInstallFiles', $::{'INST_PREF'}
         );
         return $rs if $rs;
 
-        if ( iMSCP::Service->getInstance()->hasService( 'imscp_daemon' ) ) {
-            iMSCP::Service->getInstance()->stop( 'imscp_daemon' );
+        if ( ServerPlane::Service->getInstance()->hasService( 'imscp_daemon' ) ) {
+            ServerPlane::Service->getInstance()->stop( 'imscp_daemon' );
         }
 
         # Process cleanup to avoid any security risks and conflicts
         for my $service ( qw/ daemon engine gui / ) {
-            iMSCP::Dir->new(
-                dirname => "$::imscpConfig{'ROOT_DIR'}/$service"
+            ServerPlane::Dir->new(
+                dirname => "$::serverplaneConfig{'ROOT_DIR'}/$service"
             )->remove();
         }
 
-        my $dir = iMSCP::Dir->new( dirname => $::{'INST_PREF'} );
+        my $dir = ServerPlane::Dir->new( dirname => $::{'INST_PREF'} );
         $dir->rcopy( '/' );
         $dir->remove();
 
-        iMSCP::EventManager->getInstance()->trigger(
+        ServerPlane::EventManager->getInstance()->trigger(
             'afterSetupInstallFiles', $::{'INST_PREF'}
         );
     };
@@ -82,7 +82,7 @@ sub setupInstallFiles
 
 sub setupBoot
 {
-    iMSCP::Bootstrapper->getInstance()->boot( {
+    ServerPlane::Bootstrapper->getInstance()->boot( {
         # Backend mode
         mode            => 'setup',
         # We do not allow writing in conffile at this time
@@ -91,22 +91,22 @@ sub setupBoot
         nodatabase      => TRUE
     } );
 
-    untie( %::imscpOldConfig ) if %::imscpOldConfig;
+    untie( %::serverplaneOldConfig ) if %::serverplaneOldConfig;
 
-    unless ( -f "$::imscpConfig{'CONF_DIR'}/imscpOld.conf" ) {
+    unless ( -f "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf" ) {
         local $UMASK = 027;
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'CONF_DIR'}/imscp.conf"
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'CONF_DIR'}/imscp.conf"
         )->copyFile(
-            "$::imscpConfig{'CONF_DIR'}/imscpOld.conf", { preserve => 'no' }
+            "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf", { preserve => 'no' }
         );
         return $rs if $rs;
     }
 
     local $@;
     eval {
-        tie %::imscpOldConfig, 'iMSCP::Config',
-            fileName => "$::imscpConfig{'CONF_DIR'}/imscpOld.conf";
+        tie %::serverplaneOldConfig, 'ServerPlane::Config',
+            fileName => "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf";
     };
     if ( $@ ) {
         error( $@ );
@@ -118,15 +118,15 @@ sub setupBoot
 
 sub setupRegisterListeners
 {
-    my $events = iMSCP::EventManager->getInstance();
+    my $events = ServerPlane::EventManager->getInstance();
 
-    for my $server ( iMSCP::Servers->getInstance()->getList() ) {
+    for my $server ( ServerPlane::Servers->getInstance()->getList() ) {
         ( my $sub = $server->can( 'registerSetupListeners' ) ) or next;
         my $rs = $sub->( $server->factory(), $events );
         return $rs if $rs;
     }
 
-    for my $package ( iMSCP::Packages->getInstance()->getList() ) {
+    for my $package ( ServerPlane::Packages->getInstance()->getList() ) {
         ( my $sub = $package->can( 'registerSetupListeners' ) ) or next;
         my $rs = $sub->( $package->getInstance(), $events );
         return $rs if $rs;
@@ -139,21 +139,21 @@ sub setupDialog
 {
     my @dialogStack;
 
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupDialog', \@dialogStack
     );
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
-    $rs ||= iMSCP::Dialog->getInstance()->execute( \@dialogStack );
-    $rs ||= iMSCP::EventManager->getInstance()->trigger(
+    $rs ||= ServerPlane::Dialog->getInstance()->execute( \@dialogStack );
+    $rs ||= ServerPlane::EventManager->getInstance()->trigger(
         'afterSetupDialog'
     );
 }
 
 sub setupTasks
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger( 'beforeSetupTasks' );
+    my $rs = ServerPlane::EventManager->getInstance()->trigger( 'beforeSetupTasks' );
     $rs ||= setupSaveQuestions();
     return $rs if $rs;
 
@@ -200,14 +200,14 @@ sub setupTasks
         $step++;
     }
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
-    $rs ||= iMSCP::EventManager->getInstance()->trigger( 'afterSetupTasks' );
+    $rs ||= ServerPlane::EventManager->getInstance()->trigger( 'afterSetupTasks' );
 }
 
 sub setupSaveQuestions
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupSaveQuestions'
     );
     return $rs if $rs;
@@ -215,7 +215,7 @@ sub setupSaveQuestions
     local $@;
     eval {
         # Re-open main configuration file in read/write mode
-        iMSCP::Bootstrapper->getInstance()->loadMainConfig( {
+        ServerPlane::Bootstrapper->getInstance()->loadMainConfig( {
             nocreate        => TRUE,
             nodeferring     => TRUE,
             config_readonly => FALSE
@@ -227,26 +227,26 @@ sub setupSaveQuestions
     }
 
     while ( my ( $key, $value ) = each( %::questions ) ) {
-        next unless exists $::imscpConfig{$key};
-        $::imscpConfig{$key} = $value;
+        next unless exists $::serverplaneConfig{$key};
+        $::serverplaneConfig{$key} = $value;
     }
 
-    iMSCP::EventManager->getInstance()->trigger( 'afterSetupSaveQuestions' );
+    ServerPlane::EventManager->getInstance()->trigger( 'afterSetupSaveQuestions' );
 }
 
 sub setupCreateMasterUser
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupCreateMasterUser'
     );
-    $rs ||= iMSCP::SystemGroup->getInstance()->addSystemGroup(
-        $::imscpConfig{'IMSCP_GROUP'}
+    $rs ||= ServerPlane::SystemGroup->getInstance()->addSystemGroup(
+        $::serverplaneConfig{'IMSCP_GROUP'}
     );
-    $rs ||= iMSCP::SystemUser->new(
-        username => $::imscpConfig{'IMSCP_USER'},
-        group    => $::imscpConfig{'IMSCP_GROUP'},
+    $rs ||= ServerPlane::SystemUser->new(
+        username => $::serverplaneConfig{'IMSCP_USER'},
+        group    => $::serverplaneConfig{'IMSCP_GROUP'},
         comment  => 'i-MSCP master user',
-        home     => $::imscpConfig{'IMSCP_HOMEDIR'}
+        home     => $::serverplaneConfig{'IMSCP_HOMEDIR'}
     )->addSystemUser();
     return $rs if $rs;
 
@@ -254,9 +254,9 @@ sub setupCreateMasterUser
     eval {
         # Ensure that correct permissions are set on i-MSCP master user homedir
         # (handle upgrade case)
-        iMSCP::Dir->new( dirname => $::imscpConfig{'IMSCP_HOMEDIR'} )->make( {
-            user           => $::imscpConfig{'IMSCP_USER'},
-            group          => $::imscpConfig{'IMSCP_GROUP'},
+        ServerPlane::Dir->new( dirname => $::serverplaneConfig{'IMSCP_HOMEDIR'} )->make( {
+            user           => $::serverplaneConfig{'IMSCP_USER'},
+            group          => $::serverplaneConfig{'IMSCP_GROUP'},
             mode           => 0755,
             fixpermissions => TRUE
         } );
@@ -278,16 +278,16 @@ sub setupCreateMasterUser
     # anywhere in between, in setupServersAndPackages for instance, left them
     # that way. The i-MSCP group exists from here on, so apply the same rule
     # as set-engine-permissions.pl does for CONF_DIR.
-    $rs = setRights( $::imscpConfig{'CONF_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'IMSCP_GROUP'},
+    $rs = setRights( $::serverplaneConfig{'CONF_DIR'}, {
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'IMSCP_GROUP'},
         dirmode   => '0750',
         filemode  => '0640',
         recursive => TRUE
     } );
     return $rs if $rs;
 
-    iMSCP::EventManager->getInstance()->trigger(
+    ServerPlane::EventManager->getInstance()->trigger(
         'afterSetupCreateMasterUser'
     );
 }
@@ -296,7 +296,7 @@ sub setupCoreServices
 {
     local $@;
     eval {
-        my $serviceMngr = iMSCP::Service->getInstance();
+        my $serviceMngr = ServerPlane::Service->getInstance();
         for my $service ( qw/ imscp_daemon imscp_traffic imscp_mountall / ) {
             $serviceMngr->enable( $service );
         }
@@ -311,7 +311,7 @@ sub setupCoreServices
 
 sub setupSetPermissions
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupSetPermissions'
     );
     return $rs if $rs;
@@ -321,8 +321,8 @@ sub setupSetPermissions
 
         my @options = (
             '--setup',
-            ( iMSCP::Getopt->debug ? '--debug' : '' ),
-            ( $script eq 'set-engine-permissions.pl' && iMSCP::Getopt->fixPermissions
+            ( ServerPlane::Getopt->debug ? '--debug' : '' ),
+            ( $script eq 'set-engine-permissions.pl' && ServerPlane::Getopt->fixPermissions
                 ? '--fix-permissions' : ''
             )
         );
@@ -330,10 +330,10 @@ sub setupSetPermissions
         my $stderr;
         $rs = executeNoWait(
             [
-                '/usr/bin/perl', "$::imscpConfig{'ENGINE_ROOT_DIR'}/setup/$script",
+                '/usr/bin/perl', "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/setup/$script",
                 @options
             ],
-            ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+            ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                 ? undef
                 : sub {
                 return unless $_[0] =~ /^(.*)\t(.*)\t(.*)/;
@@ -353,14 +353,14 @@ sub setupSetPermissions
         }
     }
 
-    $rs |= iMSCP::EventManager->getInstance()->trigger(
+    $rs |= ServerPlane::EventManager->getInstance()->trigger(
         'afterSetupSetPermissions'
     );
 }
 
 sub setupDbTasks
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupDbTasks'
     );
     return $rs if $rs;
@@ -385,7 +385,7 @@ sub setupDbTasks
             };
             my $additionalCondition;
 
-            my $db = iMSCP::Database->factory();
+            my $db = ServerPlane::Database->factory();
             my $oldDbName = $db->useDatabase( setupGetQuestion( 'DATABASE_NAME' ));
             my $dbh = $db->getRawDb();
 
@@ -435,7 +435,7 @@ sub setupDbTasks
         }
 
         startDetail();
-        iMSCP::DbTasksProcessor
+        ServerPlane::DbTasksProcessor
             ->getInstance( mode => 'setup' )
             ->processDbTasks();
         endDetail();
@@ -445,17 +445,17 @@ sub setupDbTasks
         return 1;
     }
 
-    iMSCP::EventManager->getInstance()->trigger( 'afterSetupDbTasks' );
+    ServerPlane::EventManager->getInstance()->trigger( 'afterSetupDbTasks' );
 }
 
 sub setupRegisterPluginListeners
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger(
+    my $rs = ServerPlane::EventManager->getInstance()->trigger(
         'beforeSetupRegisterPluginListeners'
     );
     return $rs if $rs;
 
-    my ( $db, $pluginNames ) = ( iMSCP::Database->factory(), undef );
+    my ( $db, $pluginNames ) = ( ServerPlane::Database->factory(), undef );
 
     local $@;
 
@@ -477,8 +477,8 @@ sub setupRegisterPluginListeners
     }
 
     if ( @{ $pluginNames } ) {
-        my $events = iMSCP::EventManager->getInstance();
-        my $plugins = iMSCP::Plugins->getInstance();
+        my $events = ServerPlane::EventManager->getInstance();
+        my $plugins = ServerPlane::Plugins->getInstance();
 
         for my $pluginName ( $plugins->getList() ) {
             next unless grep ( $_ eq $pluginName, @{ $pluginNames } );
@@ -491,20 +491,20 @@ sub setupRegisterPluginListeners
         }
     }
 
-    $rs ||= iMSCP::EventManager->getInstance()->trigger(
+    $rs ||= ServerPlane::EventManager->getInstance()->trigger(
         'afterSetupRegisterPluginListeners'
     );
 }
 
 sub setupServersAndPackages
 {
-    my $events = iMSCP::EventManager->getInstance();
+    my $events = ServerPlane::EventManager->getInstance();
 
     my $rs = $events->trigger( 'beforeSetupServersAndPackages' );
     return $rs if $rs;
 
-    my @servers = iMSCP::Servers->getInstance()->getList();
-    my @packages = iMSCP::Packages->getInstance()->getList();
+    my @servers = ServerPlane::Servers->getInstance()->getList();
+    my @packages = ServerPlane::Packages->getInstance()->getList();
     my $nSteps = @servers+@packages;
 
     for my $task ( qw/ PreInstall Install PostInstall / ) {
@@ -558,7 +558,7 @@ sub setupServersAndPackages
 sub setupRestartServices
 {
     my @services = ();
-    my $events = iMSCP::EventManager->getInstance();
+    my $events = ServerPlane::EventManager->getInstance();
 
     # This is a bit annoying but we have not choice.
     # Not doing this would prevent propagation of upstream changes (eg: static
@@ -568,7 +568,7 @@ sub setupRestartServices
         sub {
             push @{ $_[0] }, [
                 sub {
-                    iMSCP::Service->getInstance()->restart( 'imscp_mountall' );
+                    ServerPlane::Service->getInstance()->restart( 'imscp_mountall' );
                     0;
                 },
                 'ServerPlane mounts'
@@ -583,7 +583,7 @@ sub setupRestartServices
         sub {
             push @{ $_[0] }, [
                 sub {
-                    iMSCP::Service->getInstance()->restart( 'imscp_traffic' );
+                    ServerPlane::Service->getInstance()->restart( 'imscp_traffic' );
                     0;
                 },
                 'ServerPlane Traffic Logger'
@@ -597,7 +597,7 @@ sub setupRestartServices
         sub {
             push @{ $_[0] }, [
                 sub {
-                    iMSCP::Service->getInstance()->start( 'imscp_daemon' );
+                    ServerPlane::Service->getInstance()->start( 'imscp_daemon' );
                     0;
                 },
                 'ServerPlane Daemon'
@@ -632,10 +632,10 @@ sub setupRestartServices
 
 sub setupRemoveOldConfig
 {
-    untie %::imscpOldConfig;
+    untie %::serverplaneOldConfig;
 
-    iMSCP::File->new(
-        filename => "$::imscpConfig{'CONF_DIR'}/imscpOld.conf"
+    ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'CONF_DIR'}/imscpOld.conf"
     )->delFile();
 }
 
@@ -644,14 +644,14 @@ sub setupGetQuestion
     my ( $qname, $default ) = @_;
     $default //= '';
 
-    if ( iMSCP::Getopt->preseed ) {
+    if ( ServerPlane::Getopt->preseed ) {
         return length $::questions{$qname} ? $::questions{$qname} : $default;
     }
 
     length $::questions{$qname}
         ? $::questions{$qname}
-        : ( exists $::imscpConfig{$qname} && length $::imscpConfig{$qname}
-            ? $::imscpConfig{$qname} : $default
+        : ( exists $::serverplaneConfig{$qname} && length $::serverplaneConfig{$qname}
+            ? $::serverplaneConfig{$qname} : $default
     );
 }
 

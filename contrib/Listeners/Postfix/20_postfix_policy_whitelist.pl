@@ -23,7 +23,7 @@ package Listener::Postfix::Policy::Whitelist;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Servers::mta;
 
 #
@@ -37,7 +37,7 @@ my $POLICY_RECIPIENT_WHITELIST_TABLE_PATH = '/etc/postfix/policy_recipient_white
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {

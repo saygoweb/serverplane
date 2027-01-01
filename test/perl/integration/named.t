@@ -10,8 +10,8 @@ use strict;
 use warnings;
 use Net::DNS;
 use Test::More;
-use iMSCPTest::Engine qw/ boot_engine run_engine is_ok is_gone /;
-use iMSCPTest::Fixture qw/ customer subdomain schedule /;
+use ServerPlaneTest::Engine qw/ boot_engine run_engine is_ok is_gone /;
+use ServerPlaneTest::Fixture qw/ customer subdomain schedule /;
 
 boot_engine();
 require Servers::named;

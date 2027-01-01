@@ -1,11 +1,11 @@
 <script>
     $(function () {
-        $.each(imscp_i18n.core.error_field_stack, function (i, k) {
+        $.each(serverplane_i18n.core.error_field_stack, function (i, k) {
             $("#" + k).css("border-color", "#ca1d11");
         });
 
         $(".datatable").dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             stateSave: true,
             pagingType: "simple"
         });

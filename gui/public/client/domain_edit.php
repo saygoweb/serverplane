@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\TemplateEngine;
-use iMSCP\Uri\UriException;
-use iMSCP\Uri\UriRedirect;
-use iMSCP\VirtualFileSystem;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Uri\UriException;
+use ServerPlane\Uri\UriRedirect;
+use ServerPlane\VirtualFileSystem;
 
 /**
  * Get domain data
@@ -343,7 +343,7 @@ function client_editDomain()
     return true;
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

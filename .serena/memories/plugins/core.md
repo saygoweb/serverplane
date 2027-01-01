@@ -6,7 +6,7 @@ Plugins are **separate repositories**, checked out beside this one: `../imscp-ph
 
 ## Layout of a plugin checkout
 
-    <Name>.php            entry class, extends iMSCP\Plugin\AbstractPlugin
+    <Name>.php            entry class, extends ServerPlane\Plugin\AbstractPlugin
     info.php              version/author metadata shown in the panel
     config.php            default configuration
     backend/<Name>.pm     Perl backend half
@@ -17,8 +17,8 @@ Plugins are **separate repositories**, checked out beside this one: `../imscp-ph
 - **`makefile.json` `variables.name` is the installed directory name** (`SGW_PhpVersion`), which is
   not the checkout name (`imscp-php-version`). Anything wiring a checkout into an installation must
   read it from there.
-- Installed at `PLUGINS_DIR` = `/var/www/imscp/gui/plugins/<Name>`; PSR-4 `iMSCP\Plugin\` maps there.
-- `iMSCP::Plugins` globs `$PLUGINS_DIR/*/backend/*.pm` and loads a backend **only when the plugin
+- Installed at `PLUGINS_DIR` = `/var/www/imscp/gui/plugins/<Name>`; PSR-4 `ServerPlane\Plugin\` maps there.
+- `ServerPlane::Plugins` globs `$PLUGINS_DIR/*/backend/*.pm` and loads a backend **only when the plugin
   directory name equals the `.pm` basename** — `<Name>/backend/<Name>.pm` exactly.
 - The backend half is executed by the daemon through `Modules::Plugin`.
 
@@ -33,7 +33,7 @@ Plugins are **separate repositories**, checked out beside this one: `../imscp-ph
 - The panel discovers plugins from the directory. `admin/settings_plugins.php?sync=1` rescans and
   inserts rows into the `plugin` table; a newly discovered plugin starts as `uninstalled` and is then
   installed/enabled from *System tools → Plugin management*.
-- To develop against a live server, use the container: `IMSCP_PLUGINS` in `docker/.env` links sibling
+- To develop against a live server, use the container: `SERVERPLANE_PLUGINS` in `docker/.env` links sibling
   checkouts into the panel without a reinstall. See `mem:docker/core`.
 - Backend tests, where a plugin ships them: `cd test/backend && sudo perl all.t`
   (the `test` target in `makefile.json`).

@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\EventDescription;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\EventDescription;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Send JSON response
@@ -260,7 +260,7 @@ function admin_getLogs()
     admin_sendJsonResponse(400, ['message' => tr('Bad request.')]);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

@@ -25,8 +25,8 @@ package Modules::Mail;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION

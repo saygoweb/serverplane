@@ -14,7 +14,7 @@
 #     DebianAdapter::preinstall), and
 #   * install the handful of tools the installer expects to find already there.
 #
-# Drive it with docker/imscp; see docker/README.md.
+# Drive it with docker/serverplane; see docker/README.md.
 
 ARG DEBIAN_SUITE=trixie
 FROM debian:${DEBIAN_SUITE}
@@ -114,7 +114,7 @@ RUN systemctl mask -- \
     && systemctl set-default multi-user.target
 
 # The scripts that run inside the container. They are copied rather than
-# bind-mounted so that `docker/imscp install` works on a container started from
+# bind-mounted so that `docker/serverplane install` works on a container started from
 # this image alone.
 COPY scripts/ /usr/local/lib/imscp-docker/
 RUN chmod +x /usr/local/lib/imscp-docker/*.sh

@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Plugin\AbstractPlugin as AbstractPluginAlias;
-use iMSCP\Plugin\PluginManager;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Plugin\AbstractPlugin as AbstractPluginAlias;
+use ServerPlane\Plugin\PluginManager;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Get user errors
@@ -559,7 +559,7 @@ function debugger_countRequests($statusField = NULL, $tableName = NULL)
     return $nbRequests;
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

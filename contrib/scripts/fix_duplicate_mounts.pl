@@ -18,16 +18,16 @@
 use strict;
 use warnings;
 use lib '/var/www/imscp/engine/PerlLib';
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/ setDebug setVerbose /;
-use iMSCP::Mount qw/ umount /;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ setDebug setVerbose /;
+use ServerPlane::Mount qw/ umount /;
 
-exit unless iMSCP::Bootstrapper->getInstance()->lock(
+exit unless ServerPlane::Bootstrapper->getInstance()->lock(
     '/var/lock/imscp-mountall.lock', TRUE
 );
 
-iMSCP::Bootstrapper->getInstance()->boot( {
+ServerPlane::Bootstrapper->getInstance()->boot( {
     mode            => 'backend',
     nokeys          => TRUE,
     nodatabase      => TRUE,
@@ -36,7 +36,7 @@ iMSCP::Bootstrapper->getInstance()->boot( {
 
 setDebug( FALSE );
 setVerbose( TRUE );
-umount( $::imscpConfig{'USER_WEB_DIR'} );
+umount( $::serverplaneConfig{'USER_WEB_DIR'} );
 
 1;
 __END__

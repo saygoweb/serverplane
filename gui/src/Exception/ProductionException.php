@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
 use Throwable;
 
 /**
  * Class ProductionException
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class ProductionException extends Exception
 {

@@ -25,9 +25,9 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Hide disabled features
@@ -41,7 +41,7 @@ function client_hideDisabledFeatures(TemplateEngine $tpl)
     }
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

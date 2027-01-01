@@ -20,13 +20,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Update;
+namespace ServerPlane\Update;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class UpdateException
- * @package iMSCP\Update
+ * @package ServerPlane\Update
  */
 class UpdateException extends Exception
 {

@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt as Crypt;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt as Crypt;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\TemplateEngine;
 use Zend_Form as Form;
 
 /**
@@ -162,7 +162,7 @@ function generatePage(TemplateEngine $tpl, Form $form, $userId)
     $form->setDefaults($data);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

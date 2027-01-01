@@ -20,11 +20,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\I18n;
+namespace ServerPlane\I18n;
 
 /**
  * Class GettextParser
- * @package iMSCP\I18n
+ * @package ServerPlane\I18n
  */
 class GettextParser
 {

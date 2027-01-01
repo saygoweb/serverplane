@@ -26,11 +26,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
-use iMSCP\Event\Listener\EventListener;
-use iMSCP\Event\Listener\PriorityQueue;
-use iMSCP\Event\Listener\ResponseCollection;
+use ServerPlane\Event\Listener\EventListener;
+use ServerPlane\Event\Listener\PriorityQueue;
+use ServerPlane\Event\Listener\ResponseCollection;
 
 /**
  * Interface EventManagerInterface
@@ -44,7 +44,7 @@ use iMSCP\Event\Listener\ResponseCollection;
  * When a event is dispatched, the listener methods of all the listeners that
  * listens this event are executed.
  *
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 interface EventManagerInterface
 {

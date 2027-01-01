@@ -20,15 +20,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Autoloader;
+namespace ServerPlane\Autoloader;
 
-use ArrayObject;
 use Composer\Autoload\ClassLoader;
 use RuntimeException;
 
 /**
  * Class BcAutoloader - Alias legacy i-MSCP classes/interfaces to the news
- * @package iMSCP\Autoloader
+ * @package ServerPlane\Autoloader
  */
 class BcAutoloader
 {
@@ -37,104 +36,238 @@ class BcAutoloader
      */
     private static $map = [
         // library/iMSCP
-        'iMSCP_Application'                        => 'iMSCP\\Application',
-        'iMSCP_Authentication'                     => 'iMSCP\\Authentication\\AuthService',
-        'iMSCP_Database'                           => 'iMSCP\\Database\\DatabaseMySQL',
-        'iMSCP_Events'                             => 'iMSCP\\Event\\Events',
-        'iMSCP_Exception'                          => 'iMSCP\\Exception\\Exception',
-        'iMSCP_Net'                                => 'iMSCP\\Net',
-        'iMSCP_PHPini'                             => 'iMSCP\\PhpEditor',
-        'iMSCP_Registry'                           => 'iMSCP\\Registry',
-        'iMSCP_Services'                           => 'iMSCP\\Services',
-        'iMSCP_SystemInfo'                         => 'iMSCP\\SystemInfo',
-        'iMSCP_Update'                             => 'iMSCP\\Update\\AbstractUpdate',
-        'iMSCP_Validate'                           => 'iMSCP\\Validate\\CommonValidation',
-        'iMSCP_pTemplate'                          => 'iMSCP\\TemplateEngine',
+        'iMSCP_Application'                        => 'ServerPlane\\Application',
+        'iMSCP_Authentication'                     => 'ServerPlane\\Authentication\\AuthService',
+        'iMSCP_Database'                           => 'ServerPlane\\Database\\DatabaseMySQL',
+        'iMSCP_Events'                             => 'ServerPlane\\Event\\Events',
+        'iMSCP_Exception'                          => 'ServerPlane\\Exception\\Exception',
+        'iMSCP_Net'                                => 'ServerPlane\\Net',
+        'iMSCP_PHPini'                             => 'ServerPlane\\PhpEditor',
+        'iMSCP_Registry'                           => 'ServerPlane\\Registry',
+        'iMSCP_Services'                           => 'ServerPlane\\Services',
+        'iMSCP_SystemInfo'                         => 'ServerPlane\\SystemInfo',
+        'iMSCP_Update'                             => 'ServerPlane\\Update\\AbstractUpdate',
+        'iMSCP_Validate'                           => 'ServerPlane\\Validate\\CommonValidation',
+        'iMSCP_pTemplate'                          => 'ServerPlane\\TemplateEngine',
         // library/iMSCP/Authentication
-        'iMSCP_Authentication_AuthEvent'           => 'iMSCP\\Authentication\\AuthEvent',
-        'iMSCP_Authentication_Result'              => 'iMSCP\\Authentication\\AuthResult',
+        'iMSCP_Authentication_AuthEvent'           => 'ServerPlane\\Authentication\\AuthEvent',
+        'iMSCP_Authentication_Result'              => 'ServerPlane\\Authentication\\AuthResult',
         // library/iMSCP/Config
-        'iMSCP_Config_Handler_Db'                  => 'iMSCP\\Config\\DbConfig',
-        'iMSCP_Config_Handler_File'                => 'iMSCP\\Config\\FileConfig',
-        'iMSCP_Config_Handler'                     => 'iMSCP\\Config\\ArrayConfig',
+        'iMSCP_Config_Handler_Db'                  => 'ServerPlane\\Config\\DbConfig',
+        'iMSCP_Config_Handler_File'                => 'ServerPlane\\Config\\FileConfig',
+        'iMSCP_Config_Handler'                     => 'ServerPlane\\Config\\ArrayConfig',
         // library/iMSCP/Database
-        'iMSCP_Database_Events_Database'           => 'iMSCP\\Database\\DatabaseEvent',
-        'iMSCP_Database_Events_Statement'          => 'iMSCP\\Database\\DatabaseStatementEvent',
-        'iMSCP_Database_ResultSet'                 => 'iMSCP\\Database\\DatabaseResultSet',
+        'iMSCP_Database_Events_Database'           => 'ServerPlane\\Database\\DatabaseEvent',
+        'iMSCP_Database_Events_Statement'          => 'ServerPlane\\Database\\DatabaseStatementEvent',
+        'iMSCP_Database_ResultSet'                 => 'ServerPlane\\Database\\DatabaseResultSet',
         // library/iMSCP/Events
-        'iMSCP_Events_Listener_Exception'          => 'iMSCP\\Event\\Listener\\ListenerException',
-        'iMSCP_Events_Listener_PriorityQueue'      => 'iMSCP\\Event\\Listener\\PriorityQueue',
-        'iMSCP_Events_Listener_ResponseCollection' => 'iMSCP\\Event\\Listener\\ResponseCollection',
-        'iMSCP_Events_Listener_SplPriorityQueue'   => 'iMSCP\\Event\\Listener\\SplPriorityQueue',
-        'iMSCP_Events_Manager_Exception'           => 'iMSCP\\Event\\EventManagerException',
-        'iMSCP_Events_Manager_Interface'           => 'iMSCP\\Event\\EventManagerInterface',
-        'iMSCP_Events_Aggregator'                  => 'iMSCP\\Event\\EventAggregator',
-        'iMSCP_Events_Description'                 => 'iMSCP\\Event\\EventDescription',
-        'iMSCP_Events_Event'                       => 'iMSCP\\Event\\Event',
-        'iMSCP_Events_Exception'                   => 'iMSCP\\Event\\EventException',
-        'iMSCP_Events_Listener'                    => 'iMSCP\\Event\\Listener\\EventListener',
-        'iMSCP_Events_Manager'                     => 'iMSCP\\Event\\EventManager',
+        'iMSCP_Events_Listener_Exception'          => 'ServerPlane\\Event\\Listener\\ListenerException',
+        'iMSCP_Events_Listener_PriorityQueue'      => 'ServerPlane\\Event\\Listener\\PriorityQueue',
+        'iMSCP_Events_Listener_ResponseCollection' => 'ServerPlane\\Event\\Listener\\ResponseCollection',
+        'iMSCP_Events_Listener_SplPriorityQueue'   => 'ServerPlane\\Event\\Listener\\SplPriorityQueue',
+        'iMSCP_Events_Manager_Exception'           => 'ServerPlane\\Event\\EventManagerException',
+        'iMSCP_Events_Manager_Interface'           => 'ServerPlane\\Event\\EventManagerInterface',
+        'iMSCP_Events_Aggregator'                  => 'ServerPlane\\Event\\EventAggregator',
+        'iMSCP_Events_Description'                 => 'ServerPlane\\Event\\EventDescription',
+        'iMSCP_Events_Event'                       => 'ServerPlane\\Event\\Event',
+        'iMSCP_Events_Exception'                   => 'ServerPlane\\Event\\EventException',
+        'iMSCP_Events_Listener'                    => 'ServerPlane\\Event\\Listener\\EventListener',
+        'iMSCP_Events_Manager'                     => 'ServerPlane\\Event\\EventManager',
         // library/iMSCP/Exception
-        'iMSCP_Exception_Writer_Abstract'          => 'iMSCP\\Exception\\AbstractExceptionWriter',
-        'iMSCP_Exception_Writer_Browser'           => 'iMSCP\\Exception\\BrowserExceptionWriter',
-        'iMSCP_Exception_Writer_Mail'              => 'iMSCP\\Exception\\MailExceptionWriter',
-        'iMSCP_Exception_Database'                 => 'iMSCP\\Database\\DatabaseException',
-        'iMSCP_Exception_Event'                    => 'iMSCP\\Exception\\ExceptionEvent',
-        'iMSCP_Exception_Handler'                  => 'iMSCP\\Exception\\ExceptionHandler',
-        'iMSCP_Exception_Production'               => 'iMSCP\\Exception\\ProductionException',
+        'iMSCP_Exception_Writer_Abstract'          => 'ServerPlane\\Exception\\AbstractExceptionWriter',
+        'iMSCP_Exception_Writer_Browser'           => 'ServerPlane\\Exception\\BrowserExceptionWriter',
+        'iMSCP_Exception_Writer_Mail'              => 'ServerPlane\\Exception\\MailExceptionWriter',
+        'iMSCP_Exception_Database'                 => 'ServerPlane\\Database\\DatabaseException',
+        'iMSCP_Exception_Event'                    => 'ServerPlane\\Exception\\ExceptionEvent',
+        'iMSCP_Exception_Handler'                  => 'ServerPlane\\Exception\\ExceptionHandler',
+        'iMSCP_Exception_Production'               => 'ServerPlane\\Exception\\ProductionException',
         // library/iMSCP/Filter
-        'iMSCP_Filter_Compress_Gzip'               => 'iMSCP\\Filter\\GzipFilter',
+        'iMSCP_Filter_Compress_Gzip'               => 'ServerPlane\\Filter\\GzipFilter',
         // library/iMSCP/I18n
-        'iMSCP_I18n_Parser_Exception'              => 'iMSCP\\I18n\\ParserException',
-        'iMSCP_I18n_Parser_Gettext'                => 'iMSCP\\I18n\\GettextParser',
+        'iMSCP_I18n_Parser_Exception'              => 'ServerPlane\\I18n\\ParserException',
+        'iMSCP_I18n_Parser_Gettext'                => 'ServerPlane\\I18n\\GettextParser',
         // library/iMSCP/Plugin
-        'iMSCP_Plugin_Exception_ActionStopped'     => 'iMSCP\\Plugin\\PluginActionStoppedException',
-        'iMSCP_Plugin_Action'                      => 'iMSCP\\Plugin\\AbstractPlugin',
-        'iMSCP_Plugin_Bruteforce'                  => 'iMSCP\\Plugin\\BruteForce',
-        'iMSCP_Plugin_Exception'                   => 'iMSCP\\Plugin\\PluginException',
-        'iMSCP_Plugin_Manager'                     => 'iMSCP\\Plugin\\PluginManager',
+        'iMSCP_Plugin_Exception_ActionStopped'     => 'ServerPlane\\Plugin\\PluginActionStoppedException',
+        'iMSCP_Plugin_Action'                      => 'ServerPlane\\Plugin\\AbstractPlugin',
+        'iMSCP_Plugin_Bruteforce'                  => 'ServerPlane\\Plugin\\BruteForce',
+        'iMSCP_Plugin_Exception'                   => 'ServerPlane\\Plugin\\PluginException',
+        'iMSCP_Plugin_Manager'                     => 'ServerPlane\\Plugin\\PluginManager',
         // library/iMSCP/Update
-        'iMSCP_Update_Database'                    => 'iMSCP\\Update\\DatabaseUpdate',
-        'iMSCP_Update_Exception'                   => 'iMSCP\\Update\\UpdateException',
-        'iMSCP_Update_Version'                     => 'iMSCP\\Update\\VersionUpdate',
+        'iMSCP_Update_Database'                    => 'ServerPlane\\Update\\DatabaseUpdate',
+        'iMSCP_Update_Exception'                   => 'ServerPlane\\Update\\UpdateException',
+        'iMSCP_Update_Version'                     => 'ServerPlane\\Update\\VersionUpdate',
         // library/iMSCP/Uri
-        'iMSCP_Uri_Exception'                      => 'iMSCP\\Uri\\UriException',
-        'iMSCP_Uri_Redirect'                       => 'iMSCP\\Uri\\UriRedirect',
+        'iMSCP_Uri_Exception'                      => 'ServerPlane\\Uri\\UriException',
+        'iMSCP_Uri_Redirect'                       => 'ServerPlane\\Uri\\UriRedirect',
         // library/iMSCP/Utility
-        'iMSCP_Utility_OpcodeCache'                => 'iMSCP\\Utility\\OpcodeCache',
+        'iMSCP_Utility_OpcodeCache'                => 'ServerPlane\\Utility\\OpcodeCache',
         // library/iMSCP/Validate
-        'iMSCP_Validate_Uri'                       => 'iMSCP\\Validate\\Uri'
+        'iMSCP_Validate_Uri'                       => 'ServerPlane\\Validate\\Uri'
     ];
 
     /**
-     * Attach autoloaders for managing legacy i-MSCP core artifacts.
+     * Attach the autoloader that makes core classes known under their old names.
      *
-     * We attach two autoloaders:
-     *
-     * - The first autoloader is prepended to the stack of autoloaders to handle
-     *   new classes and add aliases for legacy classes. PHP expects any
-     *   interfaces implemented, classes extended, or traits used when declaring
-     *   class_alias() to exist and/or be autoloadable already at the time of
-     *   declaration. If not, it will raise a fatal error. This autoloader helps
-     *   mitigate errors in such situation.
-     *
-     * - The second autoloader is appended to the stack of autoloaders to create
-     *   aliases for legacy classes.
+     * PHP does not autoload for type hints and instanceof, so an old name must
+     * exist as soon as its class does: whenever a core class is loaded, its
+     * aliases are declared with it. It is prepended, to run before Composer's.
      *
      * @return void
      */
     public static function register(): void
     {
-        $loaded = new ArrayObject(array());
-
-        spl_autoload_register(self::createPrependAutoloader(
-            self::getClassLoader(),
-            $loaded
-        ), true, true);
+        $classLoader = self::getClassLoader();
+        $srcDir = realpath(__DIR__ . '/..') . DIRECTORY_SEPARATOR;
+        $legacy = [];
+        foreach (self::$map as $old => $new) {
+            $legacy[$new][] = $old;
+        }
 
         spl_autoload_register(
-            self::createAppendAutoloader($loaded), true, true
+            function (string $class) use ($classLoader, $srcDir, $legacy) {
+                if (isset(self::$map[$class])) {
+                    class_exists(self::$map[$class]);
+                    return;
+                }
+
+                if (strncmp($class, 'iMSCP\\', 6) === 0) {
+                    $new = 'ServerPlane\\' . substr($class, 6);
+                    if (self::isCore($classLoader, $srcDir, $new)) {
+                        class_exists($new);
+                    } elseif (strncmp($class, 'iMSCP\\Plugin\\', 13) === 0) {
+                        self::loadPluginClass($classLoader, $class, $new);
+                    }
+                    return;
+                }
+
+                if (strncmp($class, 'ServerPlane\\', 12) !== 0) {
+                    return;
+                }
+
+                if (self::isCore($classLoader, $srcDir, $class)) {
+                    $classLoader->loadClass($class);
+                    self::aliasCore($class, $legacy[$class] ?? []);
+                } elseif (strncmp($class, 'ServerPlane\\Plugin\\', 19) === 0) {
+                    self::loadPluginClass(
+                        $classLoader, $class, 'iMSCP\\' . substr($class, 12)
+                    );
+                }
+            },
+            true,
+            true
         );
+
+        // The classes that brought us here were loaded before the autoloader
+        foreach (array_merge(
+            get_declared_classes(), get_declared_interfaces(), get_declared_traits()
+        ) as $class) {
+            if (strncmp($class, 'ServerPlane\\', 12) === 0
+                && self::isCore($classLoader, $srcDir, $class)
+            ) {
+                self::aliasCore($class, $legacy[$class] ?? []);
+            }
+        }
+    }
+
+    /**
+     * Declare the old names of a loaded core class.
+     *
+     * @param string $class
+     * @param string[] $legacy iMSCP_* names of the class
+     * @return void
+     */
+    private static function aliasCore(string $class, array $legacy): void
+    {
+        $legacy[] = 'iMSCP\\' . substr($class, 12);
+        foreach ($legacy as $old) {
+            self::alias($class, $old);
+        }
+    }
+
+    /**
+     * Load a class of a plugin, once, under both of its names.
+     *
+     * A plugin declares its classes in one of the two namespaces, and Composer
+     * maps both to the same files: left to it, asking for the other name would
+     * include the file again.
+     *
+     * @param ClassLoader $classLoader
+     * @param string $class Requested class
+     * @param string $twin Its name in the other namespace
+     * @return void
+     */
+    private static function loadPluginClass(
+        ClassLoader $classLoader, string $class, string $twin
+    ): void
+    {
+        if (!self::isDeclared($twin)) {
+            $file = $classLoader->findFile($class);
+            if ($file === false) {
+                return; // A later autoloader may know it
+            }
+
+            if (!in_array(realpath($file), get_included_files(), true)) {
+                $classLoader->loadClass($class);
+            }
+
+            if (!self::isDeclared($class) && !self::isDeclared($twin)) {
+                // The file declares something else, such as iMSCP_Plugin_*:
+                // keep Composer, which comes next, from including it again
+                $classLoader->addClassMap([$class => false]);
+            }
+        }
+
+        // Both names now: PHP does not ask for the other one later, when it is
+        // in a type hint or instanceof
+        if (self::isDeclared($twin)) {
+            self::alias($twin, $class);
+        } elseif (self::isDeclared($class)) {
+            self::alias($class, $twin);
+        }
+    }
+
+    /**
+     * Give a loaded class another name, unless that name is taken.
+     *
+     * @param string $class
+     * @param string $alias
+     * @return void
+     */
+    private static function alias(string $class, string $alias): void
+    {
+        if (!self::isDeclared($alias)) {
+            class_alias($class, $alias);
+        }
+    }
+
+    /**
+     * Is there a class, interface or trait of this name already?
+     *
+     * @param string $name
+     * @return bool
+     */
+    private static function isDeclared(string $name): bool
+    {
+        return class_exists($name, false) || interface_exists($name, false)
+            || trait_exists($name, false);
+    }
+
+    /**
+     * Is the given class one of the panel's own?
+     *
+     * @param ClassLoader $classLoader
+     * @param string $srcDir
+     * @param string $class
+     * @return bool
+     */
+    private static function isCore(
+        ClassLoader $classLoader, string $srcDir, string $class
+    ): bool
+    {
+        $file = $classLoader->findFile($class);
+
+        return $file !== false
+            && strncmp((string)realpath($file), $srcDir, strlen($srcDir)) === 0;
     }
 
     /**
@@ -150,59 +283,5 @@ class BcAutoloader
         }
 
         throw new RuntimeException("Couldn't get composer autoloader.");
-    }
-
-    /**
-     * Create autoloader to handles new classes and add aliases for legacy
-     * classes.
-     *
-     * @param ClassLoader $classLoader
-     * @param ArrayObject $loaded
-     * @return callable
-     */
-    private static function createPrependAutoloader(
-        ClassLoader $classLoader, ArrayObject $loaded
-    ): callable
-    {
-        return function ($class) use ($classLoader, $loaded) {
-            if (isset($loaded[$class])) {
-                return;
-            }
-
-            if (false === ($legacy = array_search($class, static::$map))) {
-                return;
-            }
-
-            if ($classLoader->loadClass($class)) {
-                class_alias($class, $legacy);
-            }
-        };
-    }
-
-    /**
-     * Create autoloader to create aliases for legacy classes.
-     *
-     * @param ArrayObject $loaded
-     * @return callable
-     */
-    private static function createAppendAutoloader(
-        ArrayObject $loaded
-    ): callable
-    {
-        return function ($class) use ($loaded) {
-            if (!isset(self::$map[$class])) {
-                return;
-            }
-
-            $alias = self::$map[$class];
-            $loaded[$alias] = true;
-
-            if (class_exists($alias)
-                || interface_exists($alias)
-                || trait_exists($alias)
-            ) {
-                class_alias($alias, $class);
-            }
-        };
     }
 }

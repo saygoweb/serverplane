@@ -26,16 +26,16 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
 use DirectoryIterator;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Json\LazyDecoder;
-use iMSCP\Plugin\Filter\PluginArchive as PluginArchiveFilter;
-use iMSCP\Plugin\Validate\PluginArchive as PluginArchiveValidator;
-use iMSCP\Registry;
-use iMSCP\Utility\OpcodeCache;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Json\LazyDecoder;
+use ServerPlane\Plugin\Filter\PluginArchive as PluginArchiveFilter;
+use ServerPlane\Plugin\Validate\PluginArchive as PluginArchiveValidator;
+use ServerPlane\Registry;
+use ServerPlane\Utility\OpcodeCache;
 use PDO;
 use Psr\Container\ContainerInterface;
 use ReflectionMethod;
@@ -45,7 +45,7 @@ use Zend_File_Transfer_Adapter_Abstract;
 
 /**
  * Class PluginManager
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class PluginManager
 {
@@ -317,7 +317,11 @@ class PluginManager
                 return $this->plugins[$pluginName];
             }
 
-            $pluginClass = "iMSCP\\Plugin\\$pluginName\\$pluginName";
+            $pluginClass = "ServerPlane\\Plugin\\$pluginName\\$pluginName";
+
+            if (!class_exists($pluginClass, true)) {
+                $pluginClass = "iMSCP\\Plugin\\$pluginName\\$pluginName"; // old name
+            }
 
             if (!class_exists($pluginClass, true)) {
                 $pluginClass = "iMSCP_Plugin_$pluginName";

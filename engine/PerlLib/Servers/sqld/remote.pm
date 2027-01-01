@@ -26,9 +26,9 @@ package Servers::sqld::remote;
 use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::sqld::remote::installer Servers::sqld::remote::uninstaller /;
-use iMSCP::Boolean;
-use iMSCP::Database;
-use iMSCP::Rights 'setRights';
+use ServerPlane::Boolean;
+use ServerPlane::Database;
+use ServerPlane::Rights 'setRights';
 use version;
 use parent 'Servers::sqld::mysql';
 
@@ -117,13 +117,13 @@ sub setEnginePermissions
 
     my $rs = $self->{'events'}->trigger( 'beforeSqldSetEnginePermissions' );
     $rs ||= setRights( "$self->{'config'}->{'SQLD_CONF_DIR'}/my.cnf", {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     } );
     $rs ||= setRights( "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf", {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0640'
     } );
     $rs ||= $self->{'events'}->trigger( 'afterSqldSetEnginePermissions' );
@@ -149,7 +149,7 @@ sub createUser
     defined $password or die( '$password parameter is not defined' );
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->do(
             'CREATE USER ?@? IDENTIFIED BY ?'
                 . ( $self->getType() ne 'mariadb'

@@ -24,11 +24,11 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\I18n\GettextParser;
-use iMSCP\Registry;
-use iMSCP\Utility\OpcodeCache;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\I18n\GettextParser;
+use ServerPlane\Registry;
+use ServerPlane\Utility\OpcodeCache;
 
 /**
  * Translates the given string
@@ -427,7 +427,7 @@ function l10n_addTranslations(
  *
  * EventAggregator::getInstance()->registerListener(
  *   'onGetJsTranslations',
- *   function(\iMSCP\Event\Event $e) {
+ *   function(\ServerPlane\Event\Event $e) {
  *     $e->getParam('translations')->my_namespace = array(
  *        'first_tr_string_identifier' => tr('my first translation string'),
  *        'second_tr_string_identifier' => tr('my second translation string')
@@ -436,8 +436,8 @@ function l10n_addTranslations(
  *
  * Then, in your JS script, you can access your translation strings as follow:
  *
- * imscp_i18n.my_namespace.first_translation_string_identifier
- * imscp_i18n.my_namespace.second_translation_string_identifier
+ * serverplane_i18n.my_namespace.first_translation_string_identifier
+ * serverplane_i18n.my_namespace.second_translation_string_identifier
  * ...
  *
  * @return string JS object as string

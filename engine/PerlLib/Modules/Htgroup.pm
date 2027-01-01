@@ -25,8 +25,8 @@ package Modules::Htgroup;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError warning /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError warning /;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
@@ -166,8 +166,8 @@ sub _getData
     my ( $self, $action ) = @_;
 
     $self->{'_data'} = do {
-        my $groupName = my $userName = $::imscpConfig{'SYSTEM_USER_PREFIX'} .
-            ( $::imscpConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
+        my $groupName = my $userName = $::serverplaneConfig{'SYSTEM_USER_PREFIX'} .
+            ( $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}+$self->{'domain_admin_id'} );
 
         {
             ACTION                => $action,
@@ -175,7 +175,7 @@ sub _getData
             DOMAIN_ADMIN_ID       => $self->{'domain_admin_id'},
             USER                  => $userName,
             GROUP                 => $groupName,
-            WEB_DIR               => "$::imscpConfig{'USER_WEB_DIR'}/$self->{'domain_name'}",
+            WEB_DIR               => "$::serverplaneConfig{'USER_WEB_DIR'}/$self->{'domain_name'}",
             HTGROUP_NAME          => $self->{'ugroup'},
             HTGROUP_USERS         => $self->{'users'},
             HTGROUP_DMN           => $self->{'domain_name'},

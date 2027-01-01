@@ -1,6 +1,6 @@
 <?php
 
-namespace iMSCP\Composer;
+namespace ServerPlane\Composer;
 
 use Composer\Composer;
 use Composer\Installer\BinaryInstaller;
@@ -18,8 +18,10 @@ class Installer extends LibraryInstaller
      * @var array
      */
     private $supportedTypes = [
-        'imscp'     => 'ImscpInstaller',
-        'roundcube' => 'RoundcubeInstaller'
+        'serverplane' => 'ServerPlaneInstaller',
+        // The Roundcube and RainLoop packages
+        'imscp'       => 'ServerPlaneInstaller',
+        'roundcube'   => 'RoundcubeInstaller'
     ];
 
     /**
@@ -102,9 +104,9 @@ class Installer extends LibraryInstaller
             );
         }
 
-        $class = 'iMSCP\\Composer\\' . $this->supportedTypes[$installerType];
+        $class = 'ServerPlane\\Composer\\' . $this->supportedTypes[$installerType];
 
-        /** @var \iMSCP\Composer\AbstractInstaller $installer */
+        /** @var \ServerPlane\Composer\AbstractInstaller $installer */
         $installer = new $class($package, $this->composer, $this->getIO());
 
         return $installer->getInstallPath($package, $installerType);
@@ -203,7 +205,7 @@ class Installer extends LibraryInstaller
         $pattern = false;
 
         if (! empty($this->supportedTypes[$installerType])) {
-            $installerClass = 'iMSCP\\Composer\\' . $this->supportedTypes[$installerType];
+            $installerClass = 'ServerPlane\\Composer\\' . $this->supportedTypes[$installerType];
             /** @var AbstractInstaller $installer */
             $installer = new $installerClass(null, $this->composer, $this->getIO());
             $locations = array_keys($installer->getLocations());

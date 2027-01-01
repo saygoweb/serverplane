@@ -26,18 +26,18 @@ package Servers::po::dovecot::installer;
 use strict;
 use warnings;
 use File::Basename 'fileparse';
-use iMSCP::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Boolean;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Service;
-use iMSCP::TemplateParser 'process';
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Boolean;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Service;
+use ServerPlane::TemplateParser 'process';
+use ServerPlane::Umask '$UMASK';
 use Servers::mta::postfix;
 use Servers::po::dovecot;
 use Servers::sqld;
@@ -56,7 +56,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -90,7 +90,7 @@ sub preinstall
 
     local $@;
     $rs = eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
 
         # Disable dovecot.socket unit if any
         # Dovecot as configured by i-MSCP doesn't rely on systemd activation
@@ -153,7 +153,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'DOVECOT_SNAME'}
     ); };
     if ( $@ ) {
@@ -293,7 +293,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'po'} = Servers::po::dovecot->getInstance();
     $self->{'mta'} = Servers::mta::postfix->getInstance();
     $self->{'cfgDir'} = $self->{'po'}->{'cfgDir'};
@@ -317,11 +317,11 @@ sub _makeDirs
 
     local $@;
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d"
         )->make( {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_GROUP'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_GROUP'},
             mode  => 0755
         } );
     };
@@ -376,7 +376,7 @@ sub _bkpConfFile
     return $rs if $rs;
 
     if ( -f "$self->{'config'}->{'DOVECOT_CONF_DIR'}/$cfgFile" ) {
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/$cfgFile"
         );
 
@@ -409,7 +409,7 @@ sub _setupSqlUser
     my ( $self ) = @_;
 
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my %config = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `name`, `value`
@@ -467,7 +467,7 @@ sub _setupSqlUser
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             ::setupGetQuestion( 'DATABASE_USER_HOST' )
         ) {
             next unless length $host;
@@ -530,7 +530,7 @@ sub _buildConf
         DATABASE_USER                            => $dbUser,
         DATABASE_PASSWORD                        => $dbPass,
         HOSTNAME                                 => ::setupGetQuestion( 'SERVER_HOSTNAME' ),
-        IMSCP_GROUP                              => $::imscpConfig{'IMSCP_GROUP'},
+        IMSCP_GROUP                              => $::serverplaneConfig{'IMSCP_GROUP'},
         MTA_VIRTUAL_MAIL_DIR                     => $self->{'mta'}->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'},
         MTA_MAILBOX_UID_NAME                     => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
         MTA_MAILBOX_GID_NAME                     => $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
@@ -557,14 +557,14 @@ sub _buildConf
         DOVECOT_POP3_PROCESS_MIN_AVAIL           => $self->{'config'}->{'DOVECOT_POP3_PROCESS_MIN_AVAIL'},
         DOVECOT_POP3_PROCESS_SERVICE_COUNT       => $self->{'config'}->{'DOVECOT_POP3_PROCESS_SERVICE_COUNT'},
         DOVECOT_MAX_USERIP_CONNECTIONS           => $self->{'config'}->{'DOVECOT_MAX_USERIP_CONNECTIONS'},
-        ENGINE_ROOT_DIR                          => $::imscpConfig{'ENGINE_ROOT_DIR'},
+        ENGINE_ROOT_DIR                          => $::serverplaneConfig{'ENGINE_ROOT_DIR'},
         POSTFIX_USER                             => $self->{'mta'}->{'config'}->{'POSTFIX_USER'},
         POSTFIX_GROUP                            => $self->{'mta'}->{'config'}->{'POSTFIX_GROUP'}
     };
 
     # Transitional code (should be removed in later version)
     if ( -f "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-dict-sql.conf" ) {
-        iMSCP::File->new(
+        ServerPlane::File->new(
             filename => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-dict-sql.conf"
         )->delFile();
     }
@@ -572,24 +572,24 @@ sub _buildConf
     my %cfgFiles = (
         'dovecot.conf'             => [
             "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot.conf",
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0640
         ],
         'dovecot-sql.conf'         => [
             "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-sql.conf",
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0640
         ],
         'dovecot-managesieve.conf' => [
             "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d/dovecot-managesieve.conf",
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0640
         ],
         'quota-warning'            => [
-            "$::imscpConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
+            "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/quota/imscp-dovecot-quota.sh",
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_UID_NAME'},
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             0750
@@ -608,7 +608,7 @@ sub _buildConf
 
             unless ( defined $cfgTpl ) {
                 return 1 unless defined(
-                    $cfgTpl = iMSCP::File->new(
+                    $cfgTpl = ServerPlane::File->new(
                         filename => "$self->{'cfgDir'}/$conffile"
                     )->get()
                 );
@@ -625,14 +625,14 @@ sub _buildConf
                         # a path rather than the '<file' read syntax.
                         $cfgTpl .= <<"EOF";
 ssl_min_protocol = TLSv1.2
-ssl_server_cert_file = $::imscpConfig{'CONF_DIR'}/imscp_services.pem
-ssl_server_key_file = $::imscpConfig{'CONF_DIR'}/imscp_services.pem
+ssl_server_cert_file = $::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_server_key_file = $::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
 EOF
                     } elsif ( version->parse($self->{'config'}->{'DOVECOT_VERSION'}) >= version->parse('2.3.0')) {
                         $cfgTpl .= <<"EOF";
 ssl_min_protocol = TLSv1.2
-ssl_cert = <$::imscpConfig{'CONF_DIR'}/imscp_services.pem
-ssl_key = <$::imscpConfig{'CONF_DIR'}/imscp_services.pem
+ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_key = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
 EOF
                     } else {
                         # The deprecated ssl_protocols directive needs to know
@@ -651,8 +651,8 @@ EOF
 
                         $cfgTpl .= <<"EOF";
 ssl_protocols = @{[ version->parse( $1 ) >= version->parse( '1.1' ) ? '!SSLv3 !TLSv1 !TLSv1.1' : '!SSLv2 !SSLv3 !TLSv1 !TLSv1.1' ]}
-ssl_cert = <$::imscpConfig{'CONF_DIR'}/imscp_services.pem
-ssl_key = <$::imscpConfig{'CONF_DIR'}/imscp_services.pem
+ssl_cert = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
+ssl_key = <$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem
 EOF
                     }
                 }
@@ -671,7 +671,7 @@ EOF
             return $rs if $rs;
 
             my $filename = fileparse( $cfgFiles{$conffile}->[0] );
-            my $file = iMSCP::File->new(
+            my $file = ServerPlane::File->new(
                 filename => "$self->{'wrkDir'}/$filename"
             );
             $file->set( $cfgTpl );
@@ -701,14 +701,14 @@ sub _migrateFromCourier
 {
     my ( $self ) = @_;
 
-    return 0 unless $::imscpOldConfig{'PO_SERVER'} eq 'courier';
+    return 0 unless $::serverplaneOldConfig{'PO_SERVER'} eq 'courier';
 
     my $rs = $self->{'events'}->trigger( 'beforePoMigrateFromCourier' );
     return $rs if $rs;
 
     $rs = execute(
         [
-            'perl', "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlVendor/courier-dovecot-migrate.pl",
+            'perl', "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlVendor/courier-dovecot-migrate.pl",
             '--to-dovecot', '--quiet', '--convert', '--overwrite',
             '--recursive', $self->{'mta'}->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}
         ],
@@ -721,8 +721,8 @@ sub _migrateFromCourier
 
     unless ( $rs ) {
         $self->{'po'}->{'forceMailboxesQuotaRecalc'} = TRUE;
-        $::imscpOldConfig{'PO_SERVER'} = 'dovecot';
-        $::imscpOldConfig{'PO_PACKAGE'} = 'Servers::po::dovecot';
+        $::serverplaneOldConfig{'PO_SERVER'} = 'dovecot';
+        $::serverplaneOldConfig{'PO_PACKAGE'} = 'Servers::po::dovecot';
     }
 
     $rs ||= $self->{'events'}->trigger( 'afterPoMigrateFromCourier' );
@@ -746,7 +746,7 @@ sub _oldEngineCompatibility
     return $rs if $rs;
 
     if ( -f "$self->{'cfgDir'}/dovecot.old.data" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'cfgDir'}/dovecot.old.data"
         )->delFile();
         return $rs if $rs;

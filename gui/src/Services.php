@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
 use countable;
 use iterator;
@@ -68,7 +68,7 @@ class Services implements iterator, countable
     public function __construct(bool $refresh = false)
     {
         $this->refresh = $refresh;
-        $this->cache = Registry::get('iMSCP_Application')->getCache();
+        $this->cache = Registry::get('ServerPlane_Application')->getCache();
         $values = Registry::get('dbConfig')->toArray();
 
         // Gets list of services port names

@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Add admin user
@@ -105,7 +105,7 @@ function addAdminUser(Zend_Form $form)
     redirectTo('users.php');
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

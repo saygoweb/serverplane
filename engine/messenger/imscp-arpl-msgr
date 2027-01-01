@@ -20,13 +20,13 @@
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
 use Encode qw/ decode encode /;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
 use Mail::Address;
 use MIME::Parser;
 use MIME::Entity;
 
-iMSCP::Bootstrapper->getInstance()->boot( {
+ServerPlane::Bootstrapper->getInstance()->boot( {
     mode            => 'backend',
     nolock          => TRUE,
     norequirements  => TRUE,
@@ -34,7 +34,7 @@ iMSCP::Bootstrapper->getInstance()->boot( {
 } );
 
 eval {
-    my $dbh = iMSCP::Database->factory()->getRawDb();
+    my $dbh = ServerPlane::Database->factory()->getRawDb();
     $dbh->do(
         "
             DELETE FROM `autoreplies_log`

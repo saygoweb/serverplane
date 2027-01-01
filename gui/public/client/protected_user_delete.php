@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

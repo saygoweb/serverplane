@@ -23,8 +23,8 @@ package Listener::Postfix::Tuning;
 
 use strict;
 use warnings;
-use iMSCP::Debug;
-use iMSCP::EventManager;
+use ServerPlane::Debug;
+use ServerPlane::EventManager;
 use Servers::mta;
 
 #
@@ -53,7 +53,7 @@ my @MASTER_CF_PARAMETERS = (
 ## Please, don't edit anything below this line.
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {
@@ -75,7 +75,7 @@ iMSCP::EventManager->getInstance()->register(
     -99
 );
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildMasterCfFile',
     sub
     {

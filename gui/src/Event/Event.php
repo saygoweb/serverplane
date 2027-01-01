@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
 use ArrayAccess;
 
@@ -38,7 +38,7 @@ use ArrayAccess;
  * Encapsulates the parameters passed, and provides some behavior for
  * interacting with the events manager.
  *
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 class Event implements EventDescription
 {

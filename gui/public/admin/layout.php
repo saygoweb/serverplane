@@ -25,9 +25,9 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
 
 /**
  * Generate layout color form.
@@ -58,7 +58,7 @@ function admin_generateLayoutColorForm(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

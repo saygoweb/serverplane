@@ -27,9 +27,9 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Config;
+namespace ServerPlane\Config;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class FileConfig
@@ -109,7 +109,7 @@ use iMSCP\Exception\Exception;
  * @property int THEME_ASSETS_VERSION unique string used for assets cache busting
  * @property string PANEL_SSL_ENABLED Whether or not SSL is enabled for the panel
  * @property int EMAIL_QUOTA_SYNC_MODE
- * @package iMSCP\Config
+ * @package ServerPlane\Config
  */
 class FileConfig extends ArrayConfig
 {

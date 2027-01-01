@@ -26,17 +26,17 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Validate;
+namespace ServerPlane\Validate;
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Registry;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Registry;
 use Zend_Validate_Abstract;
 use Zend_Validate_Exception;
 use Zend_Validate_Hostname;
 
 /**
  * Class CommonValidation
- * @package iMSCP\Validate
+ * @package ServerPlane\Validate
  */
 class CommonValidation
 {

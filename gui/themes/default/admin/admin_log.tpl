@@ -30,7 +30,7 @@
         };
 
         $dataTable = $(".datatable").dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             displayLength: parseInt({ROWS_PER_PAGE}),
             processing: true,
             serverSide: true,

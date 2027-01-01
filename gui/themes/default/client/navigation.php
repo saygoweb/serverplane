@@ -18,21 +18,21 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-use iMSCP\Assertion\ClientCanAddSqlDatabasesAssertion;
-use iMSCP\Assertion\ClientHasApsFeatureAssertion;
-use iMSCP\Assertion\ClientHasBackupFeatureAssertion;
-use iMSCP\Assertion\ClientHasCustomDnsFeatureAssertion;
-use iMSCP\Assertion\ClientHasCustomErrorPagesFeatureAssertion;
-use iMSCP\Assertion\ClientHasDomainAliasesFeatureAssertion;
-use iMSCP\Assertion\ClientHasExternalMailFeatureAssertion;
-use iMSCP\Assertion\ClientHasFtpFeatureAssertion;
-use iMSCP\Assertion\ClientHasMailFeatureAssertion;
-use iMSCP\Assertion\ClientHasMailOrExternalMailFeatureAssertion;
-use iMSCP\Assertion\ClientHasPhpEditorFeatureAssertion;
-use iMSCP\Assertion\ClientHasProtectedAreasFeatureAssertion;
-use iMSCP\Assertion\ClientHasSqlFeatureAssertion;
-use iMSCP\Assertion\ClientHasSubdomainsFeatureAssertion;
-use iMSCP\Assertion\ClientHasSupportFeatureAssertion;
+use ServerPlane\Assertion\ClientCanAddSqlDatabasesAssertion;
+use ServerPlane\Assertion\ClientHasApsFeatureAssertion;
+use ServerPlane\Assertion\ClientHasBackupFeatureAssertion;
+use ServerPlane\Assertion\ClientHasCustomDnsFeatureAssertion;
+use ServerPlane\Assertion\ClientHasCustomErrorPagesFeatureAssertion;
+use ServerPlane\Assertion\ClientHasDomainAliasesFeatureAssertion;
+use ServerPlane\Assertion\ClientHasExternalMailFeatureAssertion;
+use ServerPlane\Assertion\ClientHasFtpFeatureAssertion;
+use ServerPlane\Assertion\ClientHasMailFeatureAssertion;
+use ServerPlane\Assertion\ClientHasMailOrExternalMailFeatureAssertion;
+use ServerPlane\Assertion\ClientHasPhpEditorFeatureAssertion;
+use ServerPlane\Assertion\ClientHasProtectedAreasFeatureAssertion;
+use ServerPlane\Assertion\ClientHasSqlFeatureAssertion;
+use ServerPlane\Assertion\ClientHasSubdomainsFeatureAssertion;
+use ServerPlane\Assertion\ClientHasSupportFeatureAssertion;
 
 return [
     'general'    => [

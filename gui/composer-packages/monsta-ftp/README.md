@@ -1,4 +1,4 @@
-# imscp/monsta-ftp (in-tree)
+# serverplane/monsta-ftp (in-tree)
 
 The i-MSCP glue for the MonstaFTP Web-based FTP client, carried in-tree and
 wired into `gui/composer.json` as a `path` repository.
@@ -8,7 +8,7 @@ wired into `gui/composer.json` as a `path` repository.
 It was published as `imscp/monsta-ftp` from the i-mscp-3rd-party/monsta-ftp
 repository, which is gone. Packagist still lists its releases (1.0.0 to 1.0.2),
 so Composer resolves them and then fails to download them (HTTP 404), and the
-whole install stops in `iMSCP::Composer`.
+whole install stops in `ServerPlane::Composer`.
 
 Those releases bundled MonstaFTP 2.9.1. MonstaFTP 2.x is proprietary: its
 licence does not allow redistributing it on its own, and i-MSCP patched out

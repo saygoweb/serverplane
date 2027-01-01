@@ -27,13 +27,13 @@ use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::ftpd::proftpd::installer Servers::ftpd::proftpd::uninstaller /;
 use File::Temp;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::Config;
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::Config;
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
 use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
@@ -48,7 +48,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::events \%events
+ Param ServerPlane::events \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -134,7 +134,7 @@ sub uninstall
     );
     return $rs if $rs;
 
-    if ( iMSCP::Service->getInstance()->hasService(
+    if ( ServerPlane::Service->getInstance()->hasService(
         $self->{'config'}->{'FTPD_SNAME'}
     ) ) {
         $self->{'restart'} = TRUE;
@@ -158,8 +158,8 @@ sub setEnginePermissions
     my ( $self ) = @_;
 
     setRights( $self->{'config'}->{'FTPD_CONF_FILE'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0640'
     } );
 }
@@ -182,7 +182,7 @@ sub addUser
     my $rs = $self->{'events'}->trigger( 'beforeFtpdAddUser', $data );
     return $rs if $rs;
 
-    my $dbh = iMSCP::Database->factory()->getRawDb();
+    my $dbh = ServerPlane::Database->factory()->getRawDb();
 
     local $@;
     eval {
@@ -286,7 +286,7 @@ sub start
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->start(
+    eval { ServerPlane::Service->getInstance()->start(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -313,7 +313,7 @@ sub stop
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->stop(
+    eval { ServerPlane::Service->getInstance()->stop(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -340,7 +340,7 @@ sub restart
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart(
+    eval { ServerPlane::Service->getInstance()->restart(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -367,7 +367,7 @@ sub reload
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->reload(
+    eval { ServerPlane::Service->getInstance()->reload(
         $self->{'config'}->{'FTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -405,7 +405,7 @@ sub getTraffic
 
     # Create snapshot of traffic data source file
     my $snapshotFH = File::Temp->new();
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => $logFile
     )->copyFile(
         $snapshotFH->filename(), { preserve => 'no' }
@@ -448,13 +448,13 @@ sub _init
     my ( $self ) = @_;
 
     @{ $self }{qw/ start restart reload /} = ( FALSE, FALSE, FALSE );
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/proftpd";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/proftpd";
     $self->{'bkpDir'} = "$self->{'cfgDir'}/backup";
     $self->{'wrkDir'} = "$self->{'cfgDir'}/working";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/proftpd.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/proftpd.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -474,9 +474,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/proftpd.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/proftpd.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/proftpd.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -491,10 +491,10 @@ sub _mergeConfig
         untie( %newConfig );
         untie( %oldConfig );
 
-        iMSCP::File->new( filename => "$self->{'cfgDir'}/proftpd.data" )->delFile();
+        ServerPlane::File->new( filename => "$self->{'cfgDir'}/proftpd.data" )->delFile();
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/proftpd.data.dist"
     )->moveFile(
         "$self->{'cfgDir'}/proftpd.data"

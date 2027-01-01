@@ -27,14 +27,14 @@ use strict;
 use warnings;
 use File::Spec;
 use File::Temp;
-use iMSCP::Crypt qw/ decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Cwd '$CWD';
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ execute escapeShell /;
-use iMSCP::File;
-use iMSCP::TemplateParser qw/ getBloc replaceBloc process /;
+use ServerPlane::Crypt qw/ decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Cwd '$CWD';
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ execute escapeShell /;
+use ServerPlane::File;
+use ServerPlane::TemplateParser qw/ getBloc replaceBloc process /;
 use Scalar::Defer 'lazy';
 use Servers::sqld;
 use parent 'Common::Object';
@@ -76,7 +76,7 @@ sub install
 {
     my ( $self ) = @_;
 
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     my $rs ||= $self->_buildConfigFiles();
     $rs ||= $self->_buildHttpdConfigFile();
@@ -94,10 +94,10 @@ sub install
 
 sub postinstall
 {
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     if ( -l "$CWD/public/tools/phpmyadmin" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$CWD/public/tools/phpmyadmin"
         )->delFile();
         return $rs if $rs;
@@ -129,17 +129,17 @@ sub uninstall
 {
     my ( $self ) = @_;
 
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     if ( -l "$CWD/public/tools/phpmyadmin" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$CWD/public/tools/phpmyadmin"
         )->delFile();
         return $rs if $rs;
     }
 
     if ( -f '/etc/nginx/imscp_pma.conf' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/nginx/imscp_pma.conf'
         )->delFile();
         return $rs if $rs;
@@ -148,7 +148,7 @@ sub uninstall
     local $@;
     eval {
         $self->{'dbh'}->do(
-            "DROP DATABASE IF EXISTS `@{ [ $::imscpConfig{'DATABASE_NAME'} . '_pma' ] }`"
+            "DROP DATABASE IF EXISTS `@{ [ $::serverplaneConfig{'DATABASE_NAME'} . '_pma' ] }`"
         );
 
         my ( $controlUser ) = @{ $self->{'dbh'}->selectcol_arrayref(
@@ -161,8 +161,8 @@ sub uninstall
             );
 
             for my $host (
-                $::imscpOldConfig{'DATABASE_USER_HOST'},
-                $::imscpConfig{'DATABASE_USER_HOST'}
+                $::serverplaneOldConfig{'DATABASE_USER_HOST'},
+                $::serverplaneConfig{'DATABASE_USER_HOST'}
             ) {
                 next unless length $host;
                 Servers::sqld->factory()->dropUser( $controlUser, $host );
@@ -237,8 +237,8 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'dbh'} = lazy { iMSCP::Database->factory()->getRawDb(); };
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'dbh'} = lazy { ServerPlane::Database->factory()->getRawDb(); };
     $self;
 }
 
@@ -264,17 +264,17 @@ sub _buildConfigFiles
 
         ( $config{'PMA_BLOWFISH_SECRET'} = decryptRijndaelCBC(
             $::imscpDBKey, $::imscpDBiv, $config{'PMA_BLOWFISH_SECRET'} // ''
-        ) || randomStr( 32, iMSCP::Crypt::ALPHA64 ) );
+        ) || randomStr( 32, ServerPlane::Crypt::ALPHA64 ) );
 
         ( $config{'PMA_CONTROL_USER'} = decryptRijndaelCBC(
             $::imscpDBKey, $::imscpDBiv, $config{'PMA_CONTROL_USER'} // ''
-        ) || 'pma_' . randomStr( 12, iMSCP::Crypt::ALPHA64 ) );
+        ) || 'pma_' . randomStr( 12, ServerPlane::Crypt::ALPHA64 ) );
 
         ( $config{'PMA_CONTROL_USER_PASSWD'} = decryptRijndaelCBC(
             $::imscpDBKey,
             $::imscpDBiv,
             $config{'PMA_CONTROL_USER_PASSWD'} // ''
-        ) || randomStr( 16, iMSCP::Crypt::ALPHA64 ) );
+        ) || randomStr( 16, ServerPlane::Crypt::ALPHA64 ) );
 
         (
             $self->{'_pma_control_user'},
@@ -326,15 +326,15 @@ sub _buildConfigFiles
         return $rs if $rs;
 
         unless ( defined $cfgTpl ) {
-            $cfgTpl = iMSCP::File->new(
-                filename => "$CWD/vendor/imscp/phpmyadmin/src/config.inc.php"
+            $cfgTpl = ServerPlane::File->new(
+                filename => "$CWD/vendor/serverplane/phpmyadmin/src/config.inc.php"
             )->get();
             return 1 unless defined $cfgTpl;
         }
 
         $cfgTpl = process( $data, $cfgTpl );
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$CWD/vendor/phpmyadmin/phpmyadmin/config.inc.php"
         );
         $file->set( $cfgTpl );
@@ -343,7 +343,7 @@ sub _buildConfigFiles
 
         # Vendor configuration file
 
-        $file = iMSCP::File->new(
+        $file = ServerPlane::File->new(
             filename => "$CWD/vendor/phpmyadmin/phpmyadmin/libraries/vendor_config.php"
         );
         return 1 unless defined( my $fileC = $file->getAsRef());
@@ -383,12 +383,12 @@ sub _buildConfigFiles
 
 sub _buildHttpdConfigFile
 {
-    my $rs = iMSCP::File->new(
-        filename => "$CWD/vendor/imscp/phpmyadmin/src/nginx.conf"
+    my $rs = ServerPlane::File->new(
+        filename => "$CWD/vendor/serverplane/phpmyadmin/src/nginx.conf"
     )->copyFile( '/etc/nginx/imscp_pma.conf' );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new( filename => '/etc/nginx/imscp_pma.conf' );
+    my $file = ServerPlane::File->new( filename => '/etc/nginx/imscp_pma.conf' );
     return 1 unless defined( my $fileC = $file->getAsRef());
 
     ${ $fileC } = process( { GUI_ROOT_DIR => $CWD }, ${ $fileC } );
@@ -419,7 +419,7 @@ sub _setupDatabase
 
     my $schemaFile = File::Temp->new();
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$CWD/vendor/phpmyadmin/phpmyadmin/sql/create_tables.sql"
     );
     return 1 unless defined( my $fileC = $file->getAsRef());
@@ -458,7 +458,7 @@ sub _setupSqlUser
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             $databaseUserHost
         ) {
             next unless length $host;

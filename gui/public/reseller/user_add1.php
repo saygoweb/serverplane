@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\TemplateEngine;
-use iMSCP\Uri\UriException;
-use iMSCP\Uri\UriRedirect;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Uri\UriException;
+use ServerPlane\Uri\UriRedirect;
 
 /**
  * Check input data
@@ -276,7 +276,7 @@ function reseller_generatePage(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

@@ -25,9 +25,9 @@ package Modules::ServerIP;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getLastError getMessageByType warning /;
-use iMSCP::Networking;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getLastError getMessageByType warning /;
+use ServerPlane::Networking;
 use parent 'Modules::Abstract';
 
 =head1 DESCRIPTION
@@ -110,7 +110,7 @@ sub add
         my $ret = $self->{'events'}->trigger( 'beforeAddIpAddr', $self->{'_data'} );
 
         unless ( $ret || $self->{'_data'}->{'ip_card'} eq 'any' || $self->{'_data'}->{'ip_address'} eq '0.0.0.0' ) {
-            iMSCP::Networking->getInstance()->addIpAddress( $self->{'_data'} );
+            ServerPlane::Networking->getInstance()->addIpAddress( $self->{'_data'} );
         }
 
         $ret ||= $self->SUPER::add();
@@ -141,7 +141,7 @@ sub delete
         my $ret = $self->{'events'}->trigger( 'beforeRemoveIpAddr', $self->{'_data'} );
 
         unless ( $ret || $self->{'_data'}->{'ip_card'} eq 'any' || $self->{'_data'}->{'ip_address'} eq '0.0.0.0' ) {
-            iMSCP::Networking->getInstance()->removeIpAddress( $self->{'_data'} );
+            ServerPlane::Networking->getInstance()->removeIpAddress( $self->{'_data'} );
         }
 
         $ret ||= $self->SUPER::delete();

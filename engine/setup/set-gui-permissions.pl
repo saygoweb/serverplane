@@ -32,13 +32,13 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug;
-use iMSCP::EventManager;
-use iMSCP::Getopt;
-use iMSCP::Servers;
-use iMSCP::Packages;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug;
+use ServerPlane::EventManager;
+use ServerPlane::Getopt;
+use ServerPlane::Servers;
+use ServerPlane::Packages;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH /} = (
@@ -51,7 +51,7 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 newDebug( 'imscp-set-gui-permissions.log' );
 
 $::execmode = 'backend';
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
 Set ServerPlane gui permissions.
 
@@ -60,13 +60,13 @@ OPTIONS
  -d,    --debug         Enable debug mode.
  -v,    --verbose       Enable verbose mode},
     'setup|s'   => sub { $::execmode = 'setup'; },
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
-setVerbose( iMSCP::Getopt->verbose );
+setVerbose( ServerPlane::Getopt->verbose );
 
-my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
 exit unless $bootstrapper->lock( '/var/lock/imscp-set-engine-permissions.lock', 'nowait' );
 
 $bootstrapper->boot( {
@@ -80,17 +80,17 @@ $bootstrapper->boot( {
 my $rs = 0;
 my @items = ();
 
-for my $server( iMSCP::Servers->getInstance()->getList() ) {
+for my $server( ServerPlane::Servers->getInstance()->getList() ) {
     ( my $sub = $server->can( 'setGuiPermissions' ) ) or next;
     push @items, [ $server, sub { $sub->( $server->factory()); } ];
 }
 
-for my $package( iMSCP::Packages->getInstance()->getList() ) {
+for my $package( ServerPlane::Packages->getInstance()->getList() ) {
     ( my $sub = $package->can( 'setGuiPermissions' ) ) or next;
     push @items, [ $package, sub { $sub->( $package->getInstance()); } ];
 }
 
-iMSCP::EventManager->getInstance()->trigger( 'beforeSetGuiPermissions' );
+ServerPlane::EventManager->getInstance()->trigger( 'beforeSetGuiPermissions' );
 
 my $totalItems = scalar @items;
 my $count = 1;
@@ -101,7 +101,7 @@ for( @items ) {
     $count++;
 }
 
-iMSCP::EventManager->getInstance()->trigger( 'afterSetGuiPermissions' );
+ServerPlane::EventManager->getInstance()->trigger( 'afterSetGuiPermissions' );
 
 exit $rs;
 

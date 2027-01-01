@@ -24,8 +24,8 @@ package Listener::System::Mount::Userwebdir;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::Mount qw/ mount umount addMountEntry /;
+use ServerPlane::EventManager;
+use ServerPlane::Mount qw/ mount umount addMountEntry /;
 
 #
 ## Configuration parameters
@@ -38,19 +38,19 @@ my $USER_WEB_DIR = '/home/virtual';
 ## Please don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterSetupInstallFiles',
     sub
     {
-        my $rs = umount( $::imscpConfig{'USER_WEB_DIR'} );
+        my $rs = umount( $::serverplaneConfig{'USER_WEB_DIR'} );
         $rs ||= mount( {
             fs_spec    => $USER_WEB_DIR,
-            fs_file    => $::imscpConfig{'USER_WEB_DIR'},
+            fs_file    => $::serverplaneConfig{'USER_WEB_DIR'},
             fs_vfstype => 'none',
             fs_mntops  => 'rbind,rslave'
         } );
         $rs ||= addMountEntry(
-            "$USER_WEB_DIR $::imscpConfig{'USER_WEB_DIR'} none rbind,rslave"
+            "$USER_WEB_DIR $::serverplaneConfig{'USER_WEB_DIR'} none rbind,rslave"
         );
     }
 );

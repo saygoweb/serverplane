@@ -25,12 +25,12 @@ package Servers::po::dovecot::uninstaller;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Crypt 'decryptRijndaelCBC';
-use iMSCP::Database;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::File;
+use ServerPlane::Boolean;
+use ServerPlane::Crypt 'decryptRijndaelCBC';
+use ServerPlane::Database;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::File;
 use Servers::mta;
 use Servers::po::dovecot;
 use Servers::sqld;
@@ -109,7 +109,7 @@ sub _uninstall
 
     local $@;
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my ( $dovecotSqlUser ) = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `value`
@@ -124,8 +124,8 @@ sub _uninstall
             );
 
             for my $host (
-                $::imscpOldConfig{'DATABASE_USER_HOST'},
-                $::imscpConfig{'DATABASE_USER_HOST'}
+                $::serverplaneOldConfig{'DATABASE_USER_HOST'},
+                $::serverplaneConfig{'DATABASE_USER_HOST'}
             ) {
                 next unless length $host;
                 Servers::sqld->factory()->dropUser( $dovecotSqlUser, $host );
@@ -140,7 +140,7 @@ sub _uninstall
 
         for my $file ( qw/ dovecot.conf dovecot-sql.conf / ) {
             next unless -f "$self->{'bkpDir'}/$file.system";
-            my $rs = iMSCP::File->new(
+            my $rs = ServerPlane::File->new(
                 filename => "$self->{'bkpDir'}/$file.system"
             )->copyFile(
                 "$self->{'config'}->{'DOVECOT_CONF_DIR'}/$file", { preserve => 'no' }
@@ -149,17 +149,17 @@ sub _uninstall
         }
 
         if ( -f "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-sql.conf" ) {
-            my $file = iMSCP::File->new(
+            my $file = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/dovecot-sql.conf"
             );
             my $rs = $file->owner(
-                $::imscpConfig{'ROOT_USER'},
+                $::serverplaneConfig{'ROOT_USER'},
                 $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'}
             );
             $rs ||= $file->mode( 0644 );
         }
 
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'DOVECOT_CONF_DIR'}/imscp.d"
         )->remove();
 

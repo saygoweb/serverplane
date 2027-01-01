@@ -15,7 +15,7 @@ use File::Find qw/ find /;
 use File::Path qw/ make_path /;
 use File::Temp qw/ tempdir /;
 use FindBin;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Test::More;
 
 my $root = "$FindBin::Bin/../../..";
@@ -208,16 +208,16 @@ sub upgrade
     no warnings 'once';
     local $FindBin::Bin = $root;
     local $::{'INST_PREF'} = $inst;
-    local %::imscpConfig = (
+    local %::serverplaneConfig = (
         CONF_DIR => $server, map { $_ => "$server/none" } qw/ GUI_ROOT_DIR PLUGINS_DIR ENGINE_ROOT_DIR /
     );
-    iMSCP::Dir->new( dirname => $current )->rcopy( "$inst$server/skel", { preserve => 'no' } );
+    ServerPlane::Dir->new( dirname => $current )->rcopy( "$inst$server/skel", { preserve => 'no' } );
     unlink "$inst$server/skel/install.xml" or die $!;
 
     is autoinstaller::Functions::_savePersistentData(), 0, '_savePersistentData() succeeds';
     my $before = files( $server );
-    iMSCP::Dir->new( dirname => "$inst$server" )->rcopy( $server, { preserve => 'no' } );
-    is( iMSCP::EventManager->getInstance()->trigger( 'afterSetupInstallFiles', $inst ), 0, 'files installed' );
+    ServerPlane::Dir->new( dirname => "$inst$server" )->rcopy( $server, { preserve => 'no' } );
+    is( ServerPlane::EventManager->getInstance()->trigger( 'afterSetupInstallFiles', $inst ), 0, 'files installed' );
     ( $before, files( $server ));
 }
 

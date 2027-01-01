@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Generates page
@@ -53,7 +53,7 @@ function generatePage($tpl)
     ]);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

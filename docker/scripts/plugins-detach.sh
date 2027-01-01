@@ -13,13 +13,13 @@
 # and :648). On a normal server the first copy carries no plugins, because
 # plugins are not part of the repository. Here they are, because gui/ IS the
 # repository, so the second copy meets symlinks the first one wrote, and
-# iMSCP::File::copyFile cannot write a symlink over one that exists:
+# ServerPlane::File::copyFile cannot write a symlink over one that exists:
 #
 #   Couldn't copy the '.../gui/plugins/SGW_X' symlink to
 #   '/tmp/imscp/.../gui/plugins/SGW_X': File exists
 #
 # The database rows have to go because Servers::sqld::mysql::installer's
-# _setupDatabase() boots the panel application, and iMSCP\Application::
+# _setupDatabase() boots the panel application, and ServerPlane\Application::
 # loadPlugins() loads every plugin registered in the `plugin` table. A plugin
 # registered in the database whose directory the installer has just moved
 # aside fails the install outright:
@@ -30,10 +30,12 @@
 # why this script does both.
 set -eu
 
-GIT_ROOT="${IMSCP_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${IMSCP_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
+. "$(dirname "$0")/env-names.sh"
+
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
-STATE_FILE="${IMSCP_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
+STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
 
 log() { printf '\033[36m==>\033[0m plugins-detach: %s\n' "$*"; }
 

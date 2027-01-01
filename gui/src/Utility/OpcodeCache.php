@@ -20,11 +20,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Utility;
+namespace ServerPlane\Utility;
 
 /**
  * Class OpcodeCache
- * @package iMSCP\Utility
+ * @package ServerPlane\Utility
  */
 class OpcodeCache
 {

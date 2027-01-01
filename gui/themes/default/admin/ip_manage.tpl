@@ -20,7 +20,7 @@
             });
         }
 
-        $.each(imscp_i18n.core.err_fields_stack, function () {
+        $.each(serverplane_i18n.core.err_fields_stack, function () {
             $("#" + this).css("border-color", "#ca1d11");
         });
 
@@ -29,7 +29,7 @@
         var $ipCard = $("#ip_card");
         
         $('.datatable').dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             stateSave: true,
             pagingType: "simple",
             columnDefs: [{ sortable: false, searchable: false, targets: [3, 4] }]
@@ -46,7 +46,7 @@
                     return;
 
                 $el.addClass("tips");
-                $el.before($("<span>", { "class": "icon i_help", "title": imscp_i18n.core.edit_tooltip }).tooltip({
+                $el.before($("<span>", { "class": "icon i_help", "title": serverplane_i18n.core.edit_tooltip }).tooltip({
                     tooltipClass: "ui-tooltip-notice", track: true
                 }), "&nbsp;").on("click", function () {
                     var $elDeepCopy = $el.clone(true);
@@ -100,7 +100,7 @@
         }).trigger("change", true);
 
         $(".i_delete").on("click", function () {
-            return jQuery.imscp.confirmOnclick(this, sprintf(imscp_i18n.core.confirm_deletion_msg, $(this).data("ip")));
+            return jQuery.serverplane.confirmOnclick(this, sprintf(serverplane_i18n.core.confirm_deletion_msg, $(this).data("ip")));
         });
     });
 </script>

@@ -1,6 +1,6 @@
 <?php
 
-use iMSCP\Event\Event;
+use ServerPlane\Event\Event;
 use PHPUnit\Framework\TestCase;
 
 // Lives in gui/include/Intl.php, which needs the translator
@@ -24,11 +24,11 @@ final class LayoutBrandTest extends TestCase
     {
         // The real registry needs Zend, which these tests do not load. The stub
         // is the one VersionUpdateTest declares, whichever test runs first.
-        class_exists('iMSCP\\Registry', false) || eval(
-            'namespace iMSCP; class Registry { public static $config;'
+        class_exists('ServerPlane\\Registry', false) || eval(
+            'namespace ServerPlane; class Registry { public static $config;'
             . ' public static function get($index) { return self::$config; } }'
         );
-        \iMSCP\Registry::$config = [
+        \ServerPlane\Registry::$config = [
             'DEBUG'                => 0,
             'THEME_ASSETS_VERSION' => 1,
             'USER_INITIAL_THEME'   => 'default',

@@ -24,10 +24,10 @@ package Listener::Postfix::Submission::TLS;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Servers::mta;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildMasterCfFile',
     sub
     {
@@ -47,7 +47,7 @@ EOF
     }
 );
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {

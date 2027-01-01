@@ -28,7 +28,8 @@ use warnings;
 sub env
 {
     my ( $name, $default ) = @_;
-    my $value = $ENV{$name};
+    ( my $old = $name ) =~ s/^SERVERPLANE_/IMSCP_/; # old name
+    my $value = $ENV{$name} // $ENV{$old};
     return $default unless defined $value && length $value;
     $value;
 }
@@ -40,8 +41,8 @@ sub env
 
     # Services listen on every interface: the container IP is Docker's to choose.
     BASE_SERVER_IP                      => '0.0.0.0',
-    ADMIN_PASSWORD                      => env( 'IMSCP_ADMIN_PASSWORD', 'imscp1234' ),
-    DEFAULT_ADMIN_ADDRESS               => env( 'IMSCP_ADMIN_EMAIL', 'admin@example.com' ),
+    ADMIN_PASSWORD                      => env( 'SERVERPLANE_ADMIN_PASSWORD', 'imscp1234' ),
+    DEFAULT_ADMIN_ADDRESS               => env( 'SERVERPLANE_ADMIN_EMAIL', 'admin@example.com' ),
 
     # A fresh MariaDB installed by the installer itself, with unix_socket
     # authentication for root, so no root credentials are needed here.
@@ -53,7 +54,7 @@ sub env
     ###
 
     # Set from the container's hostname/domainname (docker-compose.yml).
-    SERVER_HOSTNAME                     => env( 'IMSCP_HOSTNAME', 'imscp.docker.local' ),
+    SERVER_HOSTNAME                     => env( 'SERVERPLANE_HOSTNAME', 'imscp.docker.local' ),
 
     # Left blank on purpose, which makes the installer look the WAN IP up
     # (ipinfo.io, then api.ipify.org).
@@ -61,14 +62,14 @@ sub env
     # There is no value that would work better. With BASE_SERVER_IP at
     # 0.0.0.0, dialogForBaseServerPublicIP() will only skip its dialog for an
     # address that is genuinely public, and under --noprompt a dialog it cannot
-    # skip is a hard error ("iMSCP::Dialog::execute: Invalid configuration").
+    # skip is a hard error ("ServerPlane::Dialog::execute: Invalid configuration").
     # Blank is the one input that reaches the lookup and settles it.
     #
-    # Set IMSCP_PUBLIC_IP in docker/.env if this machine has no route to those
+    # Set SERVERPLANE_PUBLIC_IP in docker/.env if this machine has no route to those
     # services; any public-range address will do, since nothing here is
     # reachable from a WAN anyway.
-    BASE_SERVER_PUBLIC_IP               => env( 'IMSCP_PUBLIC_IP', '' ),
-    TIMEZONE                            => env( 'IMSCP_TIMEZONE', 'UTC' ),
+    BASE_SERVER_PUBLIC_IP               => env( 'SERVERPLANE_PUBLIC_IP', '' ),
+    TIMEZONE                            => env( 'SERVERPLANE_TIMEZONE', 'UTC' ),
 
     ###
     ### Backup
@@ -86,7 +87,7 @@ sub env
     DATABASE_HOST                       => 'localhost',
     DATABASE_PORT                       => '3306',
     DATABASE_USER                       => 'imscp_user',
-    DATABASE_PASSWORD                   => env( 'IMSCP_DATABASE_PASSWORD', 'imscp1234' ),
+    DATABASE_PASSWORD                   => env( 'SERVERPLANE_DATABASE_PASSWORD', 'imscp1234' ),
     DATABASE_USER_HOST                  => 'localhost',
     DATABASE_NAME                       => 'imscp',
     MYSQL_PREFIX                        => 'none',
@@ -97,9 +98,9 @@ sub env
 
     FRONTEND_SERVER                     => 'nginx',
     # Blank means panel.<SERVER_HOSTNAME>.
-    BASE_SERVER_VHOST                   => env( 'IMSCP_PANEL_VHOST', '' ),
-    BASE_SERVER_VHOST_HTTP_PORT         => env( 'IMSCP_PANEL_HTTP_PORT', '8880' ),
-    BASE_SERVER_VHOST_HTTPS_PORT        => env( 'IMSCP_PANEL_HTTPS_PORT', '8443' ),
+    BASE_SERVER_VHOST                   => env( 'SERVERPLANE_PANEL_VHOST', '' ),
+    BASE_SERVER_VHOST_HTTP_PORT         => env( 'SERVERPLANE_PANEL_HTTP_PORT', '8880' ),
+    BASE_SERVER_VHOST_HTTPS_PORT        => env( 'SERVERPLANE_PANEL_HTTPS_PORT', '8443' ),
     BASE_SERVER_VHOST_PREFIX            => 'http://',
     PANEL_SSL_ENABLED                   => 'no',
     PANEL_SSL_SELFSIGNED_CERTIFICATE    => 'no',
@@ -110,7 +111,7 @@ sub env
     # Alternative URLs are subdomains of the panel domain; without a wildcard
     # DNS entry pointing at the container they only produce dead links.
     CLIENT_WEBSITES_ALT_URLS            => 'no',
-    ADMIN_LOGIN_NAME                    => env( 'IMSCP_ADMIN_LOGIN', 'admin' ),
+    ADMIN_LOGIN_NAME                    => env( 'SERVERPLANE_ADMIN_LOGIN', 'admin' ),
 
     ###
     ### DNS
@@ -144,14 +145,14 @@ sub env
     # has to be reachable on the same number the server advertises. The range
     # has to sit inside 32768-60999 — proftpd's installer validates that, and
     # under --noprompt a rejected value is a hard error rather than a prompt.
-    FTPD_PASSIVE_PORT_RANGE             => env( 'IMSCP_FTPD_PASSIVE_PORTS', '32768-32777' ) =~ s/-/ /r,
+    FTPD_PASSIVE_PORT_RANGE             => env( 'SERVERPLANE_FTPD_PASSIVE_PORTS', '32768-32777' ) =~ s/-/ /r,
 
     ###
     ### Mail
     ###
 
     MTA_SERVER                          => 'postfix',
-    PO_SERVER                           => env( 'IMSCP_PO_SERVER', 'dovecot' ),
+    PO_SERVER                           => env( 'SERVERPLANE_PO_SERVER', 'dovecot' ),
 
     ###
     ### SSL for FTP, IMAP/POP and SMTP
@@ -168,11 +169,11 @@ sub env
     ### Optional packages
     ###
 
-    WEB_STATISTIC_PACKAGES              => env( 'IMSCP_WEB_STATISTIC_PACKAGES', 'No' ),
-    WEB_FTP_CLIENT_PACKAGES             => env( 'IMSCP_WEB_FTP_CLIENT_PACKAGES', 'No' ),
-    SQL_ADMIN_TOOL_PACKAGES             => env( 'IMSCP_SQL_ADMIN_TOOL_PACKAGES', 'PhpMyAdmin' ),
-    WEB_MAIL_CLIENT_PACKAGES            => env( 'IMSCP_WEB_MAIL_CLIENT_PACKAGES', 'No' ),
-    ANTI_ROOTKIT_PACKAGES               => env( 'IMSCP_ANTI_ROOTKIT_PACKAGES', 'No' )
+    WEB_STATISTIC_PACKAGES              => env( 'SERVERPLANE_WEB_STATISTIC_PACKAGES', 'No' ),
+    WEB_FTP_CLIENT_PACKAGES             => env( 'SERVERPLANE_WEB_FTP_CLIENT_PACKAGES', 'No' ),
+    SQL_ADMIN_TOOL_PACKAGES             => env( 'SERVERPLANE_SQL_ADMIN_TOOL_PACKAGES', 'PhpMyAdmin' ),
+    WEB_MAIL_CLIENT_PACKAGES            => env( 'SERVERPLANE_WEB_MAIL_CLIENT_PACKAGES', 'No' ),
+    ANTI_ROOTKIT_PACKAGES               => env( 'SERVERPLANE_ANTI_ROOTKIT_PACKAGES', 'No' )
 );
 
 1;

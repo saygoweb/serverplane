@@ -25,8 +25,8 @@ CACHE_MODE=$(stat -c '%a' "$GUI/data/cache" 2>/dev/null || echo 750)
 # not need anybody's password. Removed again at the end.
 cat > "$GUI/public/_sweep_login.php" <<'PHP'
 <?php
-require_once 'imscp-lib.php';
-use iMSCP\Authentication\AuthService;
+require_once 'serverplane-lib.php';
+use ServerPlane\Authentication\AuthService;
 $type = isset($_GET['as']) ? $_GET['as'] : 'admin';
 $i = exec_query(
     'SELECT admin_id, admin_name, admin_pass, admin_type, email, created_by
@@ -75,7 +75,7 @@ trap 'exit 129' HUP
 rm -rf "$GUI/data/cache"; mkdir -p "$GUI/data/cache"; chmod 777 "$GUI/data/cache"
 
 $PHP -d error_reporting=E_ALL -d display_errors=1 \
-     -d include_path=".:$GUI/library:/usr/share/php" \
+     -d include_path=".:$GUI/include:/usr/share/php" \
      -S 127.0.0.1:$PORT -t "$GUI/public" /tmp/sweep-router.php > "$LOG" 2>&1 &
 SRV=$!
 sleep 3

@@ -25,15 +25,15 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Crypt;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Retrieve form data
@@ -812,7 +812,7 @@ function generatePage(TemplateEngine $tpl, Zend_Form $form)
     generateFeaturesForm($tpl);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

@@ -22,11 +22,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
 /**
  * Class EventManagerException
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 class EventManagerException extends EventException
 {

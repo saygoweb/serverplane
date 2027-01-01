@@ -26,14 +26,14 @@ package Servers::po::courier::uninstaller;
 use strict;
 use warnings;
 use File::Spec;
-use iMSCP::Boolean;
-use iMSCP::Crypt 'decryptRijndaelCBC';
-use iMSCP::Database;
-use iMSCP::Debug 'error';
-use iMSCP::File;
-use iMSCP::Mount qw/ removeMountEntry umount /;
-use iMSCP::SystemUser;
-use iMSCP::TemplateParser qw/ getBloc replaceBloc process /;
+use ServerPlane::Boolean;
+use ServerPlane::Crypt 'decryptRijndaelCBC';
+use ServerPlane::Database;
+use ServerPlane::Debug 'error';
+use ServerPlane::File;
+use ServerPlane::Mount qw/ removeMountEntry umount /;
+use ServerPlane::SystemUser;
+use ServerPlane::TemplateParser qw/ getBloc replaceBloc process /;
 use Servers::mta;
 use Servers::po::courier;
 use Servers::sqld;
@@ -111,7 +111,7 @@ sub _uninstall
 
     local $@;
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my ( $courierAuthdaemonSqlUser ) = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `value`
@@ -126,8 +126,8 @@ sub _uninstall
             );
 
             for my $host (
-                $::imscpOldConfig{'DATABASE_USER_HOST'},
-                $::imscpConfig{'DATABASE_USER_HOST'}
+                $::serverplaneOldConfig{'DATABASE_USER_HOST'},
+                $::serverplaneConfig{'DATABASE_USER_HOST'}
             ) {
                 next unless length $host;
                 Servers::sqld->factory()->dropUser(
@@ -148,10 +148,10 @@ sub _uninstall
         $rs ||= umount( $fsFile );
         return $rs if $rs;
 
-        iMSCP::Dir->new( dirname => $fsFile )->remove();
+        ServerPlane::Dir->new( dirname => $fsFile )->remove();
 
         # Remove the `postfix' user from the `mail' group
-        $rs = iMSCP::SystemUser->new()->removeFromGroup(
+        $rs = ServerPlane::SystemUser->new()->removeFromGroup(
             $self->{'mta'}->{'config'}->{'MTA_MAILBOX_GID_NAME'},
             $self->{'mta'}->{'config'}->{'POSTFIX_USER'}
         );
@@ -160,7 +160,7 @@ sub _uninstall
         # Remove i-MSCP configuration stanza from the courier-imap daemon
         # configuration file
         if ( -f "$self->{'config'}->{'COURIER_CONF_DIR'}/imapd" ) {
-            my $file = iMSCP::File->new(
+            my $file = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'COURIER_CONF_DIR'}/imapd"
             );
             return 1 unless defined( my $fileContent = $file->get());
@@ -176,7 +176,7 @@ sub _uninstall
 
             $rs = $file->save();
             $rs ||= $file->owner(
-                $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+                $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
             );
             $rs ||= $file->mode( 0644 );
             return $rs if $rs;
@@ -184,7 +184,7 @@ sub _uninstall
 
         # Remove the configuration file for SASL
         if ( -f "$self->{'config'}->{'SASL_CONF_DIR'}/smtpd.conf" ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'SASL_CONF_DIR'}/smtpd.conf"
             )->delFile();
             return $rs if $rs;
@@ -192,7 +192,7 @@ sub _uninstall
 
         # Remove the systemd-tmpfiles file
         if ( -f '/etc/tmpfiles.d/courier-authdaemon.conf' ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => '/etc/tmpfiles.d/courier-authdaemon.conf'
             )->delFile();
             return $rs if $rs;
@@ -200,7 +200,7 @@ sub _uninstall
 
         # Remove the quota warning script
         if ( -f $self->{'config'}->{'QUOTA_WARN_MSG_PATH'} ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => $self->{'config'}->{'QUOTA_WARN_MSG_PATH'}
             )->delFile();
             return $rs if $rs;

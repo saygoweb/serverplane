@@ -24,7 +24,7 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 
 /**
  * Whether or not the system has a least the given number of registered

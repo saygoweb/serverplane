@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\FileConfig;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
-use iMSCP\Validate\CommonValidation;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Validate\CommonValidation;
 use Zend_Validate_Hostname as ValidateHostname;
 
 /**
@@ -372,7 +372,7 @@ function generatePage(TemplateEngine $tpl, $sqldId)
     $tpl->assign('SQLD_ID', $sqldId);
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

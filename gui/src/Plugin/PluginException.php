@@ -20,13 +20,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
-use iMSCP\Exception\Exception;
+use ServerPlane\Exception\Exception;
 
 /**
  * Class PluginException
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 class PluginException extends Exception
 {

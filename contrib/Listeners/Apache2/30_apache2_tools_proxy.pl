@@ -28,10 +28,10 @@ package Listener::Apache2::Tools::Proxy;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser qw/ getBloc process replaceBloc /;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser qw/ getBloc process replaceBloc /;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeHttpdBuildConf',
     sub
     {
@@ -57,7 +57,7 @@ iMSCP::EventManager->getInstance()->register(
             return 0;
         }
 
-        my $cfgProxy = ( $::imscpConfig{'PANEL_SSL_ENABLED'} eq 'yes' ) ? "    SSLProxyEngine On\n" : '';
+        my $cfgProxy = ( $::serverplaneConfig{'PANEL_SSL_ENABLED'} eq 'yes' ) ? "    SSLProxyEngine On\n" : '';
         $cfgProxy .= <<'EOF';
     ProxyPass /ftp/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/ftp/ retry=1 acquire=3000 timeout=600 Keepalive=On
     ProxyPassReverse /ftp/ {HTTP_URI_SCHEME}{HTTP_HOST}:{HTTP_PORT}/ftp/
@@ -77,11 +77,11 @@ EOF
                 )
                 . process(
                 {
-                    HTTP_URI_SCHEME => ( $::imscpConfig{'PANEL_SSL_ENABLED'} eq 'yes' ) ? 'https://' : 'http://',
-                    HTTP_HOST       => $::imscpConfig{'BASE_SERVER_VHOST'},
-                    HTTP_PORT       => ( $::imscpConfig{'PANEL_SSL_ENABLED'} eq 'yes' )
-                        ? $::imscpConfig{'BASE_SERVER_VHOST_HTTPS_PORT'}
-                        : $::imscpConfig{'BASE_SERVER_VHOST_HTTP_PORT'}
+                    HTTP_URI_SCHEME => ( $::serverplaneConfig{'PANEL_SSL_ENABLED'} eq 'yes' ) ? 'https://' : 'http://',
+                    HTTP_HOST       => $::serverplaneConfig{'BASE_SERVER_VHOST'},
+                    HTTP_PORT       => ( $::serverplaneConfig{'PANEL_SSL_ENABLED'} eq 'yes' )
+                        ? $::serverplaneConfig{'BASE_SERVER_VHOST_HTTPS_PORT'}
+                        : $::serverplaneConfig{'BASE_SERVER_VHOST_HTTP_PORT'}
                 },
                 $cfgProxy
             )

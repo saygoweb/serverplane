@@ -25,18 +25,18 @@ package Servers::mta::postfix::installer;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::Execute 'execute';
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Net;
-use iMSCP::Service;
-use iMSCP::SystemGroup;
-use iMSCP::SystemUser;
-use iMSCP::TemplateParser 'process';
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::Execute 'execute';
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Net;
+use ServerPlane::Service;
+use ServerPlane::SystemGroup;
+use ServerPlane::SystemUser;
+use ServerPlane::TemplateParser 'process';
 use Servers::mta::postfix;
 use version;
 use parent 'Common::SingletonClass';
@@ -98,7 +98,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'MTA_SNAME'}
     ); };
     if ( $@ ) {
@@ -150,9 +150,9 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'mta'} = Servers::mta::postfix->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/postfix";
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/postfix";
     $self->{'config'} = $self->{'mta'}->{'config'};
     $self;
 }
@@ -169,12 +169,12 @@ sub _createUserAndGroup
 {
     my ( $self ) = @_;
 
-    my $rs = iMSCP::SystemGroup->getInstance()->addSystemGroup(
+    my $rs = ServerPlane::SystemGroup->getInstance()->addSystemGroup(
         $self->{'config'}->{'MTA_MAILBOX_GID_NAME'}, TRUE
     );
     return $rs if $rs;
 
-    my $systemUser = iMSCP::SystemUser->new(
+    my $systemUser = ServerPlane::SystemUser->new(
         username => $self->{'config'}->{'MTA_MAILBOX_UID_NAME'},
         group    => $self->{'config'}->{'MTA_MAILBOX_GID_NAME'},
         comment  => 'vmail user',
@@ -182,7 +182,7 @@ sub _createUserAndGroup
         system   => TRUE
     );
     $rs = $systemUser->addSystemUser();
-    $rs ||= $systemUser->addToGroup( $::imscpConfig{'IMSCP_GROUP'} );
+    $rs ||= $systemUser->addToGroup( $::serverplaneConfig{'IMSCP_GROUP'} );
 }
 
 =item _makeDirs( )
@@ -201,8 +201,8 @@ sub _makeDirs
         [
             # eg. /etc/postfix/imscp
             $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'},
-            $::imscpConfig{'ROOT_USER'},
-            $::imscpConfig{'ROOT_GROUP'},
+            $::serverplaneConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_GROUP'},
             0750
         ],
         [
@@ -220,14 +220,14 @@ sub _makeDirs
     local $@;
     eval {
         # Make sure to start with clean directory
-        iMSCP::Dir->new( dirname => $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'} )->remove();
+        ServerPlane::Dir->new( dirname => $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'} )->remove();
 
         for my $dir ( @directories ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user           => $dir->[1],
                 group          => $dir->[2],
                 mode           => $dir->[3],
-                fixpermissions => iMSCP::Getopt->fixPermissions
+                fixpermissions => ServerPlane::Getopt->fixPermissions
             } );
         }
     };
@@ -339,7 +339,7 @@ sub _buildAliasesDb
     return $rs if $rs;
 
     unless ( defined $cfgTpl ) {
-        $cfgTpl = iMSCP::File->new(
+        $cfgTpl = ServerPlane::File->new(
             filename => $self->{'config'}->{'MTA_LOCAL_ALIAS_HASH'}
         )->get();
         $cfgTpl = '' unless defined $cfgTpl;
@@ -359,7 +359,7 @@ sub _buildAliasesDb
     );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'MTA_LOCAL_ALIAS_HASH'}
     );
     $file->set( $cfgTpl );
@@ -388,8 +388,8 @@ sub _buildMasterCfFile
 
     my $data = {
         MTA_MAILBOX_UID_NAME => $self->{'config'}->{'MTA_MAILBOX_UID_NAME'},
-        IMSCP_GROUP          => $::imscpConfig{'IMSCP_GROUP'},
-        ARPL_PATH            => $::imscpConfig{'ROOT_DIR'} . "/engine/messenger/imscp-arpl-msgr"
+        IMSCP_GROUP          => $::serverplaneConfig{'IMSCP_GROUP'},
+        ARPL_PATH            => $::serverplaneConfig{'ROOT_DIR'} . "/engine/messenger/imscp-arpl-msgr"
     };
 
     my $rs = $self->{'events'}->trigger(
@@ -399,7 +399,7 @@ sub _buildMasterCfFile
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/master.cf"
             )->get()
         );
@@ -417,7 +417,7 @@ sub _buildMasterCfFile
     );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'POSTFIX_MASTER_CONF_FILE'}
     );
     $file->set( $cfgTpl );
@@ -437,7 +437,7 @@ sub _buildMainCfFile
     my ( $self ) = @_;
 
     my $baseServerIp = ::setupGetQuestion( 'BASE_SERVER_IP' );
-    my $baseServerIpType = iMSCP::Net->getInstance->getAddrVersion(
+    my $baseServerIpType = ServerPlane::Net->getInstance->getAddrVersion(
         $baseServerIp
     );
     my $gid = getgrnam( $self->{'config'}->{'MTA_MAILBOX_GID_NAME'} );
@@ -450,7 +450,7 @@ sub _buildMainCfFile
         MTA_SMTP_BIND_ADDRESS6   => $baseServerIpType eq 'ipv6' ? $baseServerIp : '',
         MTA_HOSTNAME             => $hostname,
         MTA_LOCAL_DOMAIN         => "$hostname.local",
-        MTA_VERSION              => $::imscpConfig{'Version'},
+        MTA_VERSION              => $::serverplaneConfig{'Version'},
         MTA_TRANSPORT_HASH       => $self->{'config'}->{'MTA_TRANSPORT_HASH'},
         MTA_LOCAL_MAIL_DIR       => $self->{'config'}->{'MTA_LOCAL_MAIL_DIR'},
         MTA_LOCAL_ALIAS_HASH     => $self->{'config'}->{'MTA_LOCAL_ALIAS_HASH'},
@@ -471,7 +471,7 @@ sub _buildMainCfFile
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/main.cf"
             )->get()
         );
@@ -489,7 +489,7 @@ sub _buildMainCfFile
     );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'POSTFIX_CONF_FILE'}
     );
     $file->set( $cfgTpl );
@@ -525,11 +525,11 @@ sub _buildMainCfFile
             },
             smtpd_tls_cert_file              => {
                 action => 'replace',
-                values => [ "$::imscpConfig{'CONF_DIR'}/imscp_services.pem" ]
+                values => [ "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ]
             },
             smtpd_tls_key_file               => {
                 action => 'replace',
-                values => [ "$::imscpConfig{'CONF_DIR'}/imscp_services.pem" ]
+                values => [ "$::serverplaneConfig{'CONF_DIR'}/imscp_services.pem" ]
             },
             smtpd_tls_auth_only              => {
                 action => 'replace',
@@ -611,7 +611,7 @@ sub _oldEngineCompatibility
 
     return 0 unless -f "$self->{'cfgDir'}/postfix.old.data";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/postfix.old.data"
     )->delFile();
 }

@@ -27,7 +27,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Database;
+namespace ServerPlane\Database;
 
 use PDO;
 use PDOStatement;
@@ -38,7 +38,7 @@ use PDOStatement;
  * @property mixed EOF
  * @property mixed fields
  *
- * @package iMSCP\Database
+ * @package ServerPlane\Database
  */
 class DatabaseResultSet
 {

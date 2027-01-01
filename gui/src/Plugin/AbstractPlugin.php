@@ -27,13 +27,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Plugin;
+namespace ServerPlane\Plugin;
 
 use DirectoryIterator;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventManagerInterface;
-use iMSCP\ServiceProviderInterface;
-use iMSCP\Utility\OpcodeCache;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventManagerInterface;
+use ServerPlane\ServiceProviderInterface;
+use ServerPlane\Utility\OpcodeCache;
 use PDO;
 use Throwable;
 
@@ -42,7 +42,7 @@ use Throwable;
  *
  * New base class for i-MSCP plugins.
  *
- * @package iMSCP\Plugin
+ * @package ServerPlane\Plugin
  */
 abstract class AbstractPlugin
 {
@@ -474,7 +474,7 @@ abstract class AbstractPlugin
      * @return string|null Either a string representing an action script path
      *                     or null if not route match the URL
      * @deprecated since v1.5.3 (build 2019*) - backward compatibility ensured
-     *             through duck-typing in the iMSCP\Plugin\PluginRoutesInjector
+     *             through duck-typing in the ServerPlane\Plugin\PluginRoutesInjector
      */
     /*
     public function route( $urlComponents)
@@ -489,7 +489,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when the
      * plugin is being installed.
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pluginManager
      * @return void
@@ -504,7 +504,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when the
      * plugin is being uninstalled.
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pluginManager
      * @return void
@@ -519,7 +519,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when the
      * plugin is being deleted.
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pluginManager
      * @return void
@@ -534,7 +534,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when
      * the plugin is being updated.
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pluginManager
      * @param string $fromVersion Version from which plugin update is initiated
@@ -553,7 +553,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when the
      * plugin is being enabled (activated).
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pm
      * @return void
@@ -568,7 +568,7 @@ abstract class AbstractPlugin
      * This method is automatically called by the plugin manager when the
      * plugin is being disabled (deactivated).
      *
-     * On failure, this method *MUST* throw an iMSCP\Plugin\PluginException
+     * On failure, this method *MUST* throw an ServerPlane\Plugin\PluginException
      *
      * @param PluginManager $pm
      * @return void
@@ -686,7 +686,7 @@ abstract class AbstractPlugin
      *
      * <code>
      * public function update (
-     *  iMSCP\Plugin\PluginManager $pm, $fromVersion, $toVersion
+     *  ServerPlane\Plugin\PluginManager $pm, $fromVersion, $toVersion
      * )
      * {
      *      try {
@@ -695,7 +695,7 @@ abstract class AbstractPlugin
      *              $this->migrateDb('down');
      *          }
      *      } catch(Exception $e) {
-     *          throw new iMSCP\Plugin\PluginException(
+     *          throw new ServerPlane\Plugin\PluginException(
      *              $e->getMessage(), $e->getCode(), $e
      *          );
      *      }

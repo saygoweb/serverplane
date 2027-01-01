@@ -25,8 +25,8 @@ package Listener::ProFTPd::ServerIdent;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser;
 
 #
 ## Configuration parameters
@@ -39,7 +39,7 @@ my $SERVER_IDENT_MESSAGE = 'ServerPlane FTP server.';
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeFtpdBuildConf',
     sub
     {

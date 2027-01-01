@@ -50,7 +50,7 @@ sub factory
     return $instance if defined $instance;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'SQL_PACKAGE' ) : $::imscpConfig{'SQL_PACKAGE'};
+        ? ::setupGetQuestion( 'SQL_PACKAGE' ) : $::serverplaneConfig{'SQL_PACKAGE'};
 
     eval "require $package";
     die( $@ ) if $@;
@@ -84,7 +84,7 @@ sub can
     my ( undef, $method ) = @_;
 
     my $package = main->can( '::setupGetQuestion' )
-        ? ::setupGetQuestion( 'SQL_PACKAGE' ) : $::imscpConfig{'SQL_PACKAGE'};
+        ? ::setupGetQuestion( 'SQL_PACKAGE' ) : $::serverplaneConfig{'SQL_PACKAGE'};
     eval "require $package";
     die( $@ ) if $@;
     $package->can( $method );

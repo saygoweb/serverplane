@@ -18,14 +18,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-use iMSCP\Assertion\AdminCanMoveCustomersAssertion;
-use iMSCP\Assertion\AdminCanMoveResellersAssertion;
-use iMSCP\Assertion\AdminCanViewAntiAntiRootkitsAssertion;
-use iMSCP\Assertion\AdminCanViewImscpUpdatesAssertion;
-use iMSCP\Assertion\AdminCanViewIpUsageStatisticsAssertion;
-use iMSCP\Assertion\AdminCanViewResellerStatisticsAssertion;
-use iMSCP\Assertion\AdminHasCircularFeatureAssertion;
-use iMSCP\Assertion\AdminHasSupportFeatureAssertion;
+use ServerPlane\Assertion\AdminCanMoveCustomersAssertion;
+use ServerPlane\Assertion\AdminCanMoveResellersAssertion;
+use ServerPlane\Assertion\AdminCanViewAntiAntiRootkitsAssertion;
+use ServerPlane\Assertion\AdminCanViewImscpUpdatesAssertion;
+use ServerPlane\Assertion\AdminCanViewIpUsageStatisticsAssertion;
+use ServerPlane\Assertion\AdminCanViewResellerStatisticsAssertion;
+use ServerPlane\Assertion\AdminHasCircularFeatureAssertion;
+use ServerPlane\Assertion\AdminHasSupportFeatureAssertion;
 
 return [
     'general'      => [

@@ -25,11 +25,11 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
-use iMSCP\Update\VersionUpdate;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Update\VersionUpdate;
 
 /**
  * Generate page
@@ -84,7 +84,7 @@ function admin_generatePage(TemplateEngine $tpl)
     $tpl->assign('UPDATE_INFO', '');
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

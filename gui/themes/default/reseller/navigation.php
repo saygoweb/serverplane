@@ -18,11 +18,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-use iMSCP\Assertion\ResellerCanViewCustomerStatisticsAssertion;
-use iMSCP\Assertion\ResellerHasApsFeatureAssertion;
-use iMSCP\Assertion\ResellerHasCircularFeatureAssertion;
-use iMSCP\Assertion\ResellerHasDomainAliasesFeatureAssertion;
-use iMSCP\Assertion\ResellerHasSupportFeatureAssertion;
+use ServerPlane\Assertion\ResellerCanViewCustomerStatisticsAssertion;
+use ServerPlane\Assertion\ResellerHasApsFeatureAssertion;
+use ServerPlane\Assertion\ResellerHasCircularFeatureAssertion;
+use ServerPlane\Assertion\ResellerHasDomainAliasesFeatureAssertion;
+use ServerPlane\Assertion\ResellerHasSupportFeatureAssertion;
 
 return [
     'general'       => [

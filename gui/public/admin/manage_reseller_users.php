@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\PhpEditor;
-use iMSCP\PhpEditor as PhpEditorAlias;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\PhpEditor;
+use ServerPlane\PhpEditor as PhpEditorAlias;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Move the given customer from the given reseller to the given reseller
@@ -156,7 +156,7 @@ function moveCustomer($customerId, $fromResellerId, $toResellerId)
         update_reseller_c_props($toResellerId);
         update_reseller_c_props($fromResellerId);
 
-        Registry::get('iMSCP_Application')->getEventsManager()->dispatch(Events::onMoveCustomer, [
+        Registry::get('ServerPlane_Application')->getEventsManager()->dispatch(Events::onMoveCustomer, [
             'customerId'     => $customerId,
             'fromResellerId' => $fromResellerId,
             'toResellerId'   => $toResellerId
@@ -259,7 +259,7 @@ function generatePage(TemplateEngine $tpl)
     }
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

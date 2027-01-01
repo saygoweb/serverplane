@@ -1,4 +1,4 @@
-# imscp/phpmyadmin (in-tree)
+# serverplane/phpmyadmin (in-tree)
 
 The i-MSCP glue for the PhpMyAdmin SQL administration tool, carried in-tree
 and wired into `gui/composer.json` as a `path` repository.
@@ -8,7 +8,7 @@ and wired into `gui/composer.json` as a `path` repository.
 It was published as `imscp/phpmyadmin` from the i-MSCP/phpmyadmin repository,
 which is gone. Packagist still lists its releases, so Composer resolves them and
 then fails to download them (HTTP 404 on the dist, authentication failure on
-the clone), and the whole install stops in `iMSCP::Composer`.
+the clone), and the whole install stops in `ServerPlane::Composer`.
 
 The package itself never contained PhpMyAdmin. It is three files, used by
 `Package::SqlAdminTools::PhpMyAdmin`:

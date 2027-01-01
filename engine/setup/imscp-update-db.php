@@ -22,13 +22,13 @@
 
 define('IMSCP_SETUP', true);
 
-use iMSCP\Registry;
-use iMSCP\Update\DatabaseUpdate;
-use iMSCP\Update\UpdateException;
+use ServerPlane\Registry;
+use ServerPlane\Update\DatabaseUpdate;
+use ServerPlane\Update\UpdateException;
 
 try {
     chdir(dirname(__FILE__));
-    require_once '../../gui/include/imscp-lib.php';
+    require_once '../../gui/include/serverplane-lib.php';
 
     // Update database schema
 

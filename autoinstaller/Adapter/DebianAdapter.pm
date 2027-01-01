@@ -21,7 +21,7 @@ package autoinstaller::Adapter::DebianAdapter;
 
 use strict;
 use warnings;
-use autouse 'iMSCP::Stepper' => qw/ startDetail endDetail step /;
+use autouse 'ServerPlane::Stepper' => qw/ startDetail endDetail step /;
 use autoinstaller::Functions qw/
     showWelcomeDialog showGitVersionWarnDialog distributionCheckDialog
     prepareDistFiles writeMasterConfigFile
@@ -30,19 +30,19 @@ use Class::Autouse qw/ :nostat File::HomeDir /;
 use File::Basename 'dirname';
 use File::Temp;
 use FindBin;
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Cwd '$CWD';
-use iMSCP::Debug qw/ debug error output /;
-use iMSCP::Dialog;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ execute executeNoWait /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::LsbRelease;
-use iMSCP::ProgramFinder;
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Cwd '$CWD';
+use ServerPlane::Debug qw/ debug error output /;
+use ServerPlane::Dialog;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ execute executeNoWait /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::LsbRelease;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Service;
 use version;
 use parent 'autoinstaller::Adapter::AbstractAdapter';
 
@@ -64,23 +64,23 @@ sub preinstall
 {
     my ( $self ) = @_;
 
-    unless ( length $::imscpConfig{'FRONTEND_SERVER'}
-        && length $::imscpConfig{'FTPD_SERVER'}
-        && length $::imscpConfig{'HTTPD_SERVER'}
-        && length $::imscpConfig{'NAMED_SERVER'}
-        && length $::imscpConfig{'MTA_SERVER'}
-        && length $::imscpConfig{'PHP_SERVER'}
-        && length $::imscpConfig{'PO_SERVER'}
-        && length $::imscpConfig{'SQL_SERVER'}
+    unless ( length $::serverplaneConfig{'FRONTEND_SERVER'}
+        && length $::serverplaneConfig{'FTPD_SERVER'}
+        && length $::serverplaneConfig{'HTTPD_SERVER'}
+        && length $::serverplaneConfig{'NAMED_SERVER'}
+        && length $::serverplaneConfig{'MTA_SERVER'}
+        && length $::serverplaneConfig{'PHP_SERVER'}
+        && length $::serverplaneConfig{'PO_SERVER'}
+        && length $::serverplaneConfig{'SQL_SERVER'}
     ) {
-        iMSCP::Getopt->skipDistPackages( FALSE );
-        iMSCP::Getopt->skipComposerUpdate( FALSE );
-        iMSCP::Getopt->fixPermissions( TRUE );
-        iMSCP::Getopt->noprompt( FALSE ) unless iMSCP::Getopt->preseed;
+        ServerPlane::Getopt->skipDistPackages( FALSE );
+        ServerPlane::Getopt->skipComposerUpdate( FALSE );
+        ServerPlane::Getopt->fixPermissions( TRUE );
+        ServerPlane::Getopt->noprompt( FALSE ) unless ServerPlane::Getopt->preseed;
     }
 
-    unless ( iMSCP::Getopt->skipDistPackages ) {
-        unless ( iMSCP::ProgramFinder::find( 'debconf-apt-progress' ) ) {
+    unless ( ServerPlane::Getopt->skipDistPackages ) {
+        unless ( ServerPlane::ProgramFinder::find( 'debconf-apt-progress' ) ) {
             print STDOUT output(
                 'Satisfying prerequisites... Please wait.', 'info'
             );
@@ -102,17 +102,17 @@ sub preinstall
         return $rs if $rs;
 
         if ( length $stdout && $stdout =~ /^(\d+)\s+upgraded/m && $1 > 0 ) {
-            if ( !iMSCP::Getopt->noprompt
-                && iMSCP::ProgramFinder::find( 'dialog' )
+            if ( !ServerPlane::Getopt->noprompt
+                && ServerPlane::ProgramFinder::find( 'dialog' )
             ) {
-                iMSCP::Dialog->getInstance()->error( <<"EOF" );
+                ServerPlane::Dialog->getInstance()->error( <<"EOF" );
 \\Zb\\Z1The distribution is not up-to-date\\Zn
 
 There are distribution packages available for update.
 
 Please update your distribution before running the ServerPlane installer.
 EOF
-            } elsif ( iMSCP::Getopt->verbose ) {
+            } elsif ( ServerPlane::Getopt->verbose ) {
                 print STDERR output( 'Your distribution is not up-to date. You need to update it first.', 'error' );
             }
 
@@ -125,7 +125,7 @@ EOF
 
         $rs = execute(
             [
-                ( !iMSCP::Getopt->noprompt && iMSCP::ProgramFinder::find(
+                ( !ServerPlane::Getopt->noprompt && ServerPlane::ProgramFinder::find(
                     'debconf-apt-progress'
                 ) ? ( 'debconf-apt-progress', '--logstderr', '--' ) : () ),
                 'apt-get',
@@ -137,7 +137,7 @@ EOF
                 '--no-install-recommends',
                 'install', @{ delete $self->{'preRequiredPackages'} }
             ],
-            ( iMSCP::Getopt->noprompt && !iMSCP::Getopt->verbose
+            ( ServerPlane::Getopt->noprompt && !ServerPlane::Getopt->verbose
                 ? \$stdout : undef
             ),
             \$stderr
@@ -146,7 +146,7 @@ EOF
         return $rs if $rs;
     };
 
-    my $dialog = iMSCP::Dialog->getInstance();
+    my $dialog = ServerPlane::Dialog->getInstance();
 
     my $rs = $dialog->execute( [
         \&showWelcomeDialog,
@@ -158,7 +158,7 @@ EOF
 
     my @steps = ();
 
-    if ( iMSCP::Getopt->skipDistPackages ) {
+    if ( ServerPlane::Getopt->skipDistPackages ) {
         delete $self->{'_packagesFileData'};
     } else {
         push @steps, (
@@ -201,7 +201,7 @@ EOF
         $step++;
     }
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
     0;
 }
@@ -220,12 +220,12 @@ sub install
 
     # Not really the right place to do that job but we have not really choice
     # because this must be done before installation of new files
-    my $service = iMSCP::Service->getInstance();
+    my $service = ServerPlane::Service->getInstance();
     if ( $service->hasService( 'imscp_network' ) ) {
         $service->remove( 'imscp_network' );
     }
 
-    my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+    my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
     my @runningJobs = ();
 
     for my $job ( qw/
@@ -237,7 +237,7 @@ sub install
     }
 
     if ( @runningJobs ) {
-        iMSCP::Dialog->getInstance()->error( <<"EOF" );
+        ServerPlane::Dialog->getInstance()->error( <<"EOF" );
 There are jobs currently running on your system that can not be locked by the installer.
 
 You must wait until the end of these jobs.
@@ -265,7 +265,7 @@ EOF
         $step++;
     }
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
     0;
 }
@@ -281,7 +281,7 @@ sub postinstall
     my ( $self ) = @_;
 
     # Delete distribution files directory
-    eval { iMSCP::Dir->new( dirname => $::{'INST_PREF'} )->remove(); };
+    eval { ServerPlane::Dir->new( dirname => $::{'INST_PREF'} )->remove(); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -312,7 +312,7 @@ sub _init
         eventManager repositorySections preRequiredPackages
         need_pbuilder_update
     /} = (
-        iMSCP::EventManager->getInstance(),
+        ServerPlane::EventManager->getInstance(),
         [ 'main', 'contrib', 'non-free' ],
         [
             'apt-transport-https', 'binutils', 'ca-certificates',
@@ -326,7 +326,7 @@ sub _init
     );
 
     delete $ENV{'DEBCONF_FORCE_DIALOG'};
-    $ENV{'DEBIAN_FRONTEND'} = 'noninteractive' if iMSCP::Getopt->noprompt;
+    $ENV{'DEBIAN_FRONTEND'} = 'noninteractive' if ServerPlane::Getopt->noprompt;
     @{ENV}{qw/ DEBFULLNAME DEBEMAIL /} = (
         'ServerPlane Installer', 'noreply@serverplane.invalid'
     );
@@ -399,7 +399,7 @@ EOF
                     my $stdout;
                     $rs = execute(
                         $self->{'_dist'}->{'packagesPreInstallTasks'}->{$package},
-                        ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                        ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                             ? undef : \$stdout
                         ),
                         \my $stderr
@@ -436,13 +436,13 @@ EOF
     debug( $stderr ) if $stderr;
 
     {
-        iMSCP::Dialog->getInstance()->endGauge();
+        ServerPlane::Dialog->getInstance()->endGauge();
 
         local $ENV{'UCF_FORCE_CONFFNEW'} = TRUE;
         local $ENV{'UCF_FORCE_CONFFMISS'} = TRUE;
 
         my @cmd = (
-            ( !iMSCP::Getopt->noprompt
+            ( !ServerPlane::Getopt->noprompt
                 ? ( 'debconf-apt-progress', '--logstderr', '--' ) : ()
             ),
             '/usr/bin/apt-get',
@@ -467,7 +467,7 @@ EOF
             next unless @{ $packages };
             $rs = execute(
                 [ @cmd, @{ $packages } ],
-                ( iMSCP::Getopt->noprompt && !iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && !ServerPlane::Getopt->verbose
                     ? \$stdout : undef
                 ),
                 \$stderr
@@ -492,7 +492,7 @@ EOF
                 sub {
                     $rs = execute(
                         $self->{'_dist'}->{'packagesPostInstallTasks'}->{$package},
-                        ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                        ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                             ? undef : \$stdout
                         ),
                         \$stderr
@@ -568,11 +568,11 @@ sub _uninstallPackages
             );
             debug( $stderr ) if $stderr;
 
-            iMSCP::Dialog->getInstance()->endGauge();
+            ServerPlane::Dialog->getInstance()->endGauge();
 
             $rs = execute(
                 [
-                    ( !iMSCP::Getopt->noprompt
+                    ( !ServerPlane::Getopt->noprompt
                         ? ( 'debconf-apt-progress', '--logstderr', '--' ) : ()
                     ),
                     '/usr/bin/apt-get',
@@ -583,7 +583,7 @@ sub _uninstallPackages
                     'remove',
                     @{ $packagesToUninstall }
                 ],
-                ( iMSCP::Getopt->noprompt && !iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && !ServerPlane::Getopt->verbose
                     ? \$stdout : undef
                 ),
                 \$stderr
@@ -594,7 +594,7 @@ sub _uninstallPackages
             # Purge packages that were indirectly removed
             $rs = execute(
                 "/usr/bin/apt-get -y purge \$(dpkg -l | grep ^rc | awk '{print \$2}')",
-                ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                     ? undef : \$stdout
                 ),
                 \$stderr
@@ -619,7 +619,7 @@ sub _uninstallPackages
 
 sub _setupGetAddrInfoPrecedence
 {
-    my $file = iMSCP::File->new( filename => '/etc/gai.conf' );
+    my $file = ServerPlane::File->new( filename => '/etc/gai.conf' );
     my $fileC = '';
 
     if ( -f '/etc/gai.conf' ) {
@@ -657,7 +657,7 @@ sub _updateAptSourceList
     my @deb822 = glob '/etc/apt/sources.list.d/*.sources';
     return $self->_updateAptSourceListDeb822( \@deb822 ) if @deb822;
 
-    my $file = iMSCP::File->new( filename => '/etc/apt/sources.list' );
+    my $file = ServerPlane::File->new( filename => '/etc/apt/sources.list' );
     my $fileC = $file->get();
 
     for my $section ( @{ $self->{'repositorySections'} } ) {
@@ -792,7 +792,7 @@ sub _updateAptSourceListDeb822
     my %found = map { $_ => FALSE } @{ $self->{'repositorySections'} };
 
     for my $filename ( @{ $files } ) {
-        my $file = iMSCP::File->new( filename => $filename );
+        my $file = ServerPlane::File->new( filename => $filename );
         my $fileC = $file->get();
         next unless defined $fileC && length $fileC;
 
@@ -874,7 +874,7 @@ sub _processAptRepositories
     return 0 unless @{ $self->{'_dist'}->{'aptRepositoriesToRemove'} }
         || @{ $self->{'_dist'}->{'aptRepositoriesToAdd'} };
 
-    my $file = iMSCP::File->new( filename => '/etc/apt/sources.list' );
+    my $file = ServerPlane::File->new( filename => '/etc/apt/sources.list' );
     my $rs = $file->copyFile( '/etc/apt/sources.list.bkp' );
     return $rs if $rs;
 
@@ -895,7 +895,7 @@ sub _processAptRepositories
     # the sources.list entry through the signed-by option, which is the
     # documented replacement. Distributions that still ship apt-key keep the
     # previous behaviour.
-    my $hasAptKey = iMSCP::ProgramFinder::find( 'apt-key' );
+    my $hasAptKey = ServerPlane::ProgramFinder::find( 'apt-key' );
 
     # Add APT repositories
     for my $repository ( @{ $self->{'_dist'}->{'aptRepositoriesToAdd'} } ) {
@@ -908,9 +908,9 @@ sub _processAptRepositories
             $repositoryHost //= 'repository';
             $repositoryHost =~ s/[^A-Za-z0-9._-]/_/g;
             $keyringFile = "/etc/apt/keyrings/imscp-$repositoryHost.gpg";
-            iMSCP::Dir->new( dirname => '/etc/apt/keyrings' )->make( {
-                user  => $::imscpConfig{'ROOT_USER'},
-                group => $::imscpConfig{'ROOT_GROUP'},
+            ServerPlane::Dir->new( dirname => '/etc/apt/keyrings' )->make( {
+                user  => $::serverplaneConfig{'ROOT_USER'},
+                group => $::serverplaneConfig{'ROOT_GROUP'},
                 mode  => 0755
             } );
         }
@@ -1037,7 +1037,7 @@ Pin-Priority: $pref->{'pinning_pin_priority'}
 EOF
     }
 
-    my $file = iMSCP::File->new( filename => '/etc/apt/preferences.d/imscp' );
+    my $file = ServerPlane::File->new( filename => '/etc/apt/preferences.d/imscp' );
 
     if ( length $fileC ) {
         $fileC =~ s/^\n//;
@@ -1061,18 +1061,18 @@ EOF
 
 sub _updatePackagesIndex
 {
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
 
     my $stdout;
     my $rs = execute(
         [
-            ( iMSCP::Getopt->noprompt
+            ( ServerPlane::Getopt->noprompt
                 ? () : ( 'debconf-apt-progress', '--logstderr', '--' )
             ),
             '/usr/bin/apt-get',
             'update'
         ],
-        ( iMSCP::Getopt->noprompt && !iMSCP::Getopt->verbose
+        ( ServerPlane::Getopt->noprompt && !ServerPlane::Getopt->verbose
             ? \$stdout : undef
         ),
         \my $stderr
@@ -1089,7 +1089,7 @@ sub _updatePackagesIndex
  option has been passed-in. Not doing this would lead to unset values in the
  %::questions hash.
 
- Param iMSCP::Dialog $dialog
+ Param ServerPlane::Dialog $dialog
  Return List of dialog subroutines, die on failure
 
 =cut
@@ -1108,7 +1108,7 @@ sub _getPackagesDialog
     require XML::Simple;
     $self->{'_packagesFileData'} = XML::Simple->new( NoEscape => TRUE )->XMLin(
         $packagesFilePath //= "$FindBin::Bin/autoinstaller/Packages/"
-            . "$::imscpConfig{'DISTRO_ID'}-$::imscpConfig{'DISTRO_CODENAME'}.xml",
+            . "$::serverplaneConfig{'DISTRO_ID'}-$::serverplaneConfig{'DISTRO_CODENAME'}.xml",
         ForceArray     => [ 'package', 'package_delayed', 'package_conflict' ],
         NormaliseSpace => 2
     );
@@ -1126,7 +1126,7 @@ sub _getPackagesDialog
             # Covers preseeding case
             ? $::questions{ uc( $section ) . '_SERVER' }
             # Covers update case
-            : $::imscpConfig{ uc( $section ) . '_SERVER' };
+            : $::serverplaneConfig{ uc( $section ) . '_SERVER' };
 
         # Reset alternative if the current one is not available
         $sAlt = '' if length $sAlt && !grep ( $sAlt eq $_, keys %{ $data } );
@@ -1148,16 +1148,16 @@ sub _getPackagesDialog
 
         # Whether or not user must be asked for alternative
         my $needDialog = !length $sAlt || grep (
-            $_ eq iMSCP::Getopt->reconfigure, $section, 'servers', 'all'
+            $_ eq ServerPlane::Getopt->reconfigure, $section, 'servers', 'all'
         );
 
         if ( $section eq 'sql' ) {
             $::questions{'KEEP_LOCAL_SQL_SERVER'} //=
-                $::imscpConfig{'KEEP_LOCAL_SQL_SERVER'};
+                $::serverplaneConfig{'KEEP_LOCAL_SQL_SERVER'};
 
             if( $sAlt ne 'remote_server'
                 || !length $::questions{'KEEP_LOCAL_SQL_SERVER'}
-                || !iMSCP::Getopt->preseed
+                || !ServerPlane::Getopt->preseed
             ) {
                 $::questions{'KEEP_LOCAL_SQL_SERVER'} = 'yes';
             }
@@ -1180,7 +1180,7 @@ sub _getPackagesDialog
                 # We don't show setup dialog, unless the user asked for
                 # reconfiguration
                 $needDialog = grep (
-                    $_ eq iMSCP::Getopt->reconfigure, 'all', 'servers', $section
+                    $_ eq ServerPlane::Getopt->reconfigure, 'all', 'servers', $section
                 );
             }
         }
@@ -1217,7 +1217,7 @@ EOF
             if ( $section eq 'sql' ) {
                 push @dialogStack, sub {
                     if ( $::questions{'SQL_SERVER'} ne 'remote_server'
-                        || !iMSCP::ProgramFinder::find( 'mysqld' )
+                        || !ServerPlane::ProgramFinder::find( 'mysqld' )
                     ) {
                         $::questions{'KEEP_LOCAL_SQL_SERVER'} = 'yes';
                         return 20;
@@ -1248,7 +1248,7 @@ EOF
 
         my $ret = $_[0]->boolean( <<"EOF" );
 The following @{ [
-    grep( $_ eq iMSCP::Getopt->reconfigure, qw/ none servers all / )
+    grep( $_ eq ServerPlane::Getopt->reconfigure, qw/ none servers all / )
         ? 'alternatives were selected'
         : 'alternative has been selected'
 ] }:
@@ -1259,7 +1259,7 @@ The following @{ [
         (
             $_ eq 'sql'
             && $::questions{ uc( $_ ) . '_SERVER' } eq 'remote_server'
-            && iMSCP::ProgramFinder::find('mysqld')
+            && ServerPlane::ProgramFinder::find('mysqld')
                 ? ( ' (the local SQL server ' . (
                     $::questions{'KEEP_LOCAL_SQL_SERVER'} eq 'yes'
                         ? 'will not be uninstalled)' : 'will be uninstalled)'
@@ -1268,7 +1268,7 @@ The following @{ [
         )
     } grep {
         exists $::questions{ uc( $_ ) . '_SERVER' }
-        && grep( $_ eq iMSCP::Getopt->reconfigure, 'none', 'servers', 'all', $_ )
+        && grep( $_ eq ServerPlane::Getopt->reconfigure, 'none', 'servers', 'all', $_ )
     } keys %{ $self->{'_packagesFileData'} }
 ] }
 
@@ -1311,7 +1311,7 @@ sub _processPackagesFile
         if ( $section eq 'sql'
             && $::questions{'SQL_SERVER'} eq 'remote_server'
             && $::questions{'KEEP_LOCAL_SQL_SERVER'} eq 'yes'
-            && iMSCP::ProgramFinder::find( 'mysqld' )
+            && ServerPlane::ProgramFinder::find( 'mysqld' )
         ) {
             next;
         }
@@ -1515,7 +1515,7 @@ sub _processPackagesFile
         );
     }
 
-    iMSCP::Dialog->getInstance()->endGauge();
+    ServerPlane::Dialog->getInstance()->endGauge();
     0;
 }
 
@@ -1645,20 +1645,20 @@ EOF
     if ( my ( $sqlServerVendor, $sqlServerVersion )
         = $::questions{'SQL_SERVER'} =~ /^(mysql|mariadb|percona)_(\d+\.\d+)/
     ) {
-        if ( $::imscpConfig{'DATABASE_PASSWORD'} ne ''
-            && -d $::imscpConfig{'DATABASE_DIR'}
+        if ( $::serverplaneConfig{'DATABASE_PASSWORD'} ne ''
+            && -d $::serverplaneConfig{'DATABASE_DIR'}
         ) {
             # Only show critical questions
             $ENV{'DEBIAN_PRIORITY'} = 'critical';
 
             # Allow switching to other vendor (e.g: MariaDB 10.0 to MySQL >= 5.6)
-            # unlink glob "$::imscpConfig{'DATABASE_DIR'}/debian-*.flag";
+            # unlink glob "$::serverplaneConfig{'DATABASE_DIR'}/debian-*.flag";
 
             # Don't show SQL root password dialog from package maintainer script
             # when switching to another vendor or a newest version
             # <DATABASE_DIR>/debian-5.0.flag is the file checked by maintainer script
-            my $rs = iMSCP::File->new(
-                filename => "$::imscpConfig{'DATABASE_DIR'}/debian-5.0.flag"
+            my $rs = ServerPlane::File->new(
+                filename => "$::serverplaneConfig{'DATABASE_DIR'}/debian-5.0.flag"
             )->save();
             return $rs if $rs;
         }
@@ -1689,7 +1689,7 @@ $qOwner $qNamePrefix/remove-data-dir boolean false
 $qOwner $qNamePrefix/postrm_remove_databases boolean false
 EOF
         # Preset root SQL password using value from preseed file if required
-        if ( iMSCP::Getopt->preseed && length $::questions{'SQL_ROOT_PASSWORD'} ) {
+        if ( ServerPlane::Getopt->preseed && length $::questions{'SQL_ROOT_PASSWORD'} ) {
             $fileC .= <<"EOF";
 $qOwner $qNamePrefix/root_password password $::questions{'SQL_ROOT_PASSWORD'}
 $qOwner $qNamePrefix/root-pass password $::questions{'SQL_ROOT_PASSWORD'}
@@ -1779,7 +1779,7 @@ sub _rebuildAndInstallPackage
         return 1;
     }
 
-    $patchesDir = "$FindBin::Bin/configs/$::imscpConfig{'DISTRO_ID'}/$patchesDir";
+    $patchesDir = "$FindBin::Bin/configs/$::serverplaneConfig{'DISTRO_ID'}/$patchesDir";
     unless ( -d $patchesDir ) {
         error( sprintf( '%s is not a valid patches directory', $patchesDir ));
         return 1;
@@ -1804,7 +1804,7 @@ sub _rebuildAndInstallPackage
     local $CWD = $srcDownloadDir;
 
     # Avoid pbuilder warning due to missing $HOME/.pbuilderrc file
-    my $rs = iMSCP::File->new(
+    my $rs = ServerPlane::File->new(
         filename => File::HomeDir->my_home . '/.pbuilderrc'
     )->save();
     return $rs if $rs;
@@ -1823,14 +1823,14 @@ sub _rebuildAndInstallPackage
                         ( '--update', '--autocleanaptcache' )
                         : '--create'
                     ),
-                    '--distribution', ::imscpConfig { 'DISTRO_CODENAME' },
-                    '--configfile', "$FindBin::Bin/configs/$::imscpConfig{'DISTRO_ID'}"
+                    '--distribution', ::serverplaneConfig { 'DISTRO_CODENAME' },
+                    '--configfile', "$FindBin::Bin/configs/$::serverplaneConfig{'DISTRO_ID'}"
                         . '/pbuilder/pbuilderrc',
                     '--override-config'
                 ];
                 $rs = executeNoWait(
                     $cmd,
-                    ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                    ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                         ? undef
                         : sub {
                         chomp( $_[0] );
@@ -1858,11 +1858,11 @@ EOF
             my $stderr = '';
             $rs = executeNoWait(
                 [ '/usr/bin/apt-get', '-y', 'source', $pkgSrc ],
-                ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                     ? undef : sub {
                     chomp( $_[0] );
                     step( undef, <<"EOF", 5, 2 );
-Downloading $pkgSrc $::imscpConfig{'DISTRO_ID'} source package
+Downloading $pkgSrc $::serverplaneConfig{'DISTRO_ID'} source package
 
 - @{ [ $_[0] =~ s/^\s*//r ] }
 
@@ -1877,7 +1877,7 @@ EOF
         sprintf(
             'Downloading %s %s source package',
             $pkgSrc,
-            $::imscpConfig{'DISTRO_ID'}
+            $::serverplaneConfig{'DISTRO_ID'}
         ),
         5,
         2
@@ -1889,18 +1889,18 @@ EOF
 
         $rs ||= step(
             sub {
-                my $serieFile = iMSCP::File->new(
+                my $serieFile = ServerPlane::File->new(
                     filename => 'debian/patches/'
                         . ( $patchFormat eq 'quilt' ? 'series' : '00list'
                     ));
                 return 1 unless defined( my $serieFileC = $serieFile->get() );
 
-                for my $patch ( sort { $a cmp $b } iMSCP::Dir->new(
+                for my $patch ( sort { $a cmp $b } ServerPlane::Dir->new(
                     dirname => $patchesDir )->getFiles()
                 ) {
                     next if grep ($_ eq $patch, @{ $patchesToDiscard });
                     $serieFileC .= "$patch\n";
-                    $rs = iMSCP::File->new(
+                    $rs = ServerPlane::File->new(
                         filename => "$patchesDir/$patch"
                     )->copyFile(
                         "debian/patches/$patch", { preserve => 'no' }
@@ -1920,7 +1920,7 @@ EOF
                         '~i-mscp-',
                         'Patched by ServerPlane installer for compatibility.'
                     ],
-                    ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                    ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                         ? undef : \my $stdout
                     ),
                     \$stderr
@@ -1932,7 +1932,7 @@ EOF
             sprintf(
                 'Patching %s %s source package...',
                 $pkgSrc,
-                $::imscpConfig{'DISTRO_ID'}
+                $::serverplaneConfig{'DISTRO_ID'}
             ),
             5,
             3
@@ -1945,14 +1945,14 @@ EOF
                         '/usr/bin/pdebuild',
                         '--use-pdebuild-internal',
                         '--configfile', "$FindBin::Bin/configs/"
-                        . "$::imscpConfig{'DISTRO_ID'}/pbuilder/pbuilderrc"
+                        . "$::serverplaneConfig{'DISTRO_ID'}/pbuilder/pbuilderrc"
                     ],
-                    ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                    ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                         ? undef : sub {
                         return unless $_[0] =~ /^i:\s*(.*)/i;
                         chomp( $_[0] );
                         step( undef, <<"EOF", 5, 4 );
-Building new $pkg $::imscpConfig{'DISTRO_ID'} package
+Building new $pkg $::serverplaneConfig{'DISTRO_ID'} package
 
 @{ [ ucfirst( $1 ) ] }
 
@@ -1967,7 +1967,7 @@ EOF
             sprintf(
                 'Building local %s %s package',
                 $pkg,
-                $::imscpConfig{'DISTRO_ID'}
+                $::serverplaneConfig{'DISTRO_ID'}
             ),
             5,
             4
@@ -1988,11 +1988,11 @@ EOF
             $rs = executeNoWait(
                 '/usr/bin/dpkg --force-confnew -i '
                     . "/var/cache/pbuilder/result/${pkg}_*.deb",
-                ( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose
+                ( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose
                     ? undef : sub {
                     chomp( $_[0] );
                     step( undef, <<"EOF", 5, 5 );
-Installing local $pkg $::imscpConfig{'DISTRO_ID'} package
+Installing local $pkg $::serverplaneConfig{'DISTRO_ID'} package
 
 $_[0]
 EOF
@@ -2016,7 +2016,7 @@ EOF
         sprintf(
             'Installing local %s %s package',
             $pkg,
-            $::imscpConfig{'DISTRO_ID'}
+            $::serverplaneConfig{'DISTRO_ID'}
         ),
         5,
         5

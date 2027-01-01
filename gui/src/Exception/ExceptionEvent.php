@@ -26,16 +26,16 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
 use Exception;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventException;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventException;
 use Throwable;
 
 /**
  * Class ExceptionEvent
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class ExceptionEvent extends Event
 {

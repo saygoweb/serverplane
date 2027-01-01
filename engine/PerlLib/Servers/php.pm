@@ -25,9 +25,9 @@ package Servers::php;
 
 use strict;
 use warnings;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::Service;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::Service;
 use Servers::httpd;
 use parent 'Common::SingletonClass';
 
@@ -80,10 +80,10 @@ sub preinstall
     my ( $self ) = @_;
 
     eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
 
         for my $version (
-            iMSCP::Dir->new( dirname => '/etc/php' )->getDirs()
+            ServerPlane::Dir->new( dirname => '/etc/php' )->getDirs()
         ) {
             next if $version !~ /^[0-9.]+$/
                 || $self->{'phpConfig'}->{'PHP_VERSION'} eq $version;

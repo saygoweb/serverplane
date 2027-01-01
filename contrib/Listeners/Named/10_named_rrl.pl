@@ -27,8 +27,8 @@ package Listener::Named::Rrl;
 use strict;
 use warnings;
 use File::Basename 'basename';
-use iMSCP::EventManager;
-use iMSCP::TemplateParser 'replaceBloc';
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser 'replaceBloc';
 use Servers::named;
 
 #
@@ -42,7 +42,7 @@ my $MAX_RESPONSES_PER_SECONDS = 10;
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterNamedBuildConf',
     sub
     {

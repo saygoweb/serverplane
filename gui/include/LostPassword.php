@@ -24,9 +24,9 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Crypt;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
+use ServerPlane\Crypt;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
 
 /**
  * Create captcha image

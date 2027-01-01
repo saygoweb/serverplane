@@ -24,10 +24,10 @@ package Listener::Apache2::Security::Headers;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::TemplateParser qw/ getBloc process replaceBloc /;
+use ServerPlane::EventManager;
+use ServerPlane::TemplateParser qw/ getBloc process replaceBloc /;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeHttpdBuildConf',
     sub
     {

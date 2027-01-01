@@ -24,9 +24,9 @@ package Listener::Dovecot::Namespace;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforePoBuildConf',
     sub
     {

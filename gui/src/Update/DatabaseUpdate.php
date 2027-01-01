@@ -26,22 +26,22 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Update;
+namespace ServerPlane\Update;
 
-use iMSCP\Config\DbConfig;
-use iMSCP\Config\FileConfig;
-use iMSCP\Crypt;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\Uri\UriRedirect;
+use ServerPlane\Config\DbConfig;
+use ServerPlane\Config\FileConfig;
+use ServerPlane\Crypt;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\Uri\UriRedirect;
 use PDO;
 use phpseclib\Crypt\RSA;
 use Throwable;
 
 /**
  * Class DatabaseUpdate
- * @package iMSCP\Update
+ * @package ServerPlane\Update
  */
 class DatabaseUpdate extends AbstractUpdate
 {

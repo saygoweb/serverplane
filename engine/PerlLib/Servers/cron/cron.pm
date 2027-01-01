@@ -25,14 +25,14 @@ package Servers::cron::cron;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug;
-use iMSCP::Config;
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
-use iMSCP::TemplateParser qw/ replaceBloc process /;
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Debug;
+use ServerPlane::Config;
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::TemplateParser qw/ replaceBloc process /;
+use ServerPlane::Service;
 use parent 'Common::SingletonClass';
 
 =head1 DESCRIPTION
@@ -54,7 +54,7 @@ use parent 'Common::SingletonClass';
 sub preinstall
 {
     local $@;
-    eval { iMSCP::Service->getInstance()->stop( 'cron' ); };
+    eval { ServerPlane::Service->getInstance()->stop( 'cron' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -82,7 +82,7 @@ sub install
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/imscp"
             )->get()
         );
@@ -90,22 +90,22 @@ sub install
 
     $cfgTpl = process(
         {
-            QUOTA_ROOT_DIR => $::imscpConfig{'QUOTA_ROOT_DIR'},
-            LOG_DIR        => $::imscpConfig{'LOG_DIR'},
-            TRAFF_ROOT_DIR => $::imscpConfig{'TRAFF_ROOT_DIR'},
-            TOOLS_ROOT_DIR => $::imscpConfig{'TOOLS_ROOT_DIR'}
+            QUOTA_ROOT_DIR => $::serverplaneConfig{'QUOTA_ROOT_DIR'},
+            LOG_DIR        => $::serverplaneConfig{'LOG_DIR'},
+            TRAFF_ROOT_DIR => $::serverplaneConfig{'TRAFF_ROOT_DIR'},
+            TOOLS_ROOT_DIR => $::serverplaneConfig{'TOOLS_ROOT_DIR'}
         },
         $cfgTpl
     );
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'CRON_D_DIR'}/imscp"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
-        $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
 }
@@ -124,7 +124,7 @@ sub postinstall
 
     local $@;
     my $rs = eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         $service->enable( $self->{'config'}->{'CRON_SNAME'} );
         $self->{'events'}->register(
             'beforeSetupRestartServices',
@@ -166,7 +166,7 @@ sub uninstall
 
     return 0 unless -f "$self->{'config'}->{'CRON_D_DIR'}/imscp";
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'config'}->{'CRON_D_DIR'}/imscp"
     )->delFile();
 }
@@ -186,8 +186,8 @@ sub setEnginePermissions
     return 0 unless -f "$self->{'config'}->{'CRON_D_DIR'}/imscp";
 
     setRights( "$self->{'config'}->{'CRON_D_DIR'}/imscp", {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0640'
     } );
 }
@@ -227,7 +227,7 @@ sub addTask
     $data->{'DAY'} //= '*';
     $data->{'MONTH'} //= '*';
     $data->{'DWEEK'} //= '*';
-    $data->{'USER'} //= $::imscpConfig{'ROOT_USER'};
+    $data->{'USER'} //= $::serverplaneConfig{'ROOT_USER'};
 
     local $@;
     eval { $self->_validateCronTask( $data ); };
@@ -236,7 +236,7 @@ sub addTask
         return 1;
     }
 
-    my $file = iMSCP::File->new( filename => $filepath );
+    my $file = ServerPlane::File->new( filename => $filepath );
     my $fileC;
 
     if ( -f $filepath ) {
@@ -300,7 +300,7 @@ sub deleteTask
     $filepath ||= "$self->{'config'}->{'CRON_D_DIR'}/imscp";
     return 0 unless -f $filepath;
 
-    my $file = iMSCP::File->new( filename => $filepath );
+    my $file = ServerPlane::File->new( filename => $filepath );
     return 1 unless defined( my $fileC = $file->get());
 
     my $rs = $self->{'events'}->trigger( 'beforeCronDelTask', \$fileC, $data );
@@ -338,11 +338,11 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/cron";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/cron";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/cron.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/cron.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -362,8 +362,8 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/cron.data" ) {
-        tie my %newConfig, 'iMSCP::Config', fileName => "$self->{'cfgDir'}/cron.data.dist";
-        tie my %oldConfig, 'iMSCP::Config', fileName => "$self->{'cfgDir'}/cron.data", readonly => TRUE;
+        tie my %newConfig, 'ServerPlane::Config', fileName => "$self->{'cfgDir'}/cron.data.dist";
+        tie my %oldConfig, 'ServerPlane::Config', fileName => "$self->{'cfgDir'}/cron.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
 
@@ -378,7 +378,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new( filename => "$self->{'cfgDir'}/cron.data.dist" )->moveFile(
+    ServerPlane::File->new( filename => "$self->{'cfgDir'}/cron.data.dist" )->moveFile(
         "$self->{'cfgDir'}/cron.data"
     ) == 0 or die( getMessageByType(
         'error', { amount => 1, remove => TRUE }

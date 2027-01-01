@@ -25,11 +25,11 @@ package Package::WebmailClients::Roundcube::Roundcube;
 
 use strict;
 use warnings;
-use Class::Autouse qw/ :nostat iMSCP::Composer /;
-use iMSCP::Boolean;
-use iMSCP::Debug 'error';
-use iMSCP::File;
-use iMSCP::Getopt;
+use Class::Autouse qw/ :nostat ServerPlane::Composer /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug 'error';
+use ServerPlane::File;
+use ServerPlane::Getopt;
 use JSON;
 use parent 'Common::SingletonClass';
 use subs qw/
@@ -81,7 +81,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -92,10 +92,10 @@ sub registerSetupListeners
 
     $events->registerOne( 'beforeSetupPreInstallServers', sub {
         eval {
-            my $composer = iMSCP::Composer->new(
-                user          => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                    . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-                composer_home => "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
+            my $composer = ServerPlane::Composer->new(
+                user          => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                    . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+                composer_home => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
                 composer_json => 'composer.json'
             );
 
@@ -135,18 +135,18 @@ sub preinstall
 {
     my ( $self ) = @_;
 
-    unless ( -f "$::imscpConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src/Handler.pm" ) {
+    unless ( -f "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src/Handler.pm" ) {
         error( sprintf(
             "Couldn't find the Roundcube package handler in the %s directory",
-            "$::imscpConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src"
+            "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src"
         ));
         return 1;
     }
 
-    my $rs = iMSCP::File->new(
-        filename => "$::imscpConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src/Handler.pm"
+    my $rs = ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/imscp/roundcube/src/Handler.pm"
     )->copyFile(
-        "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm"
+        "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm"
     );
     return $rs if $rs;
 
@@ -176,7 +176,7 @@ sub uninstall
 {
     my ( $self ) = @_;
 
-    return 0 unless -f "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm";
+    return 0 unless -f "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm";
 
     local $@;
     my $handler = eval { $self->_getHandler(); };
@@ -194,10 +194,10 @@ sub uninstall
     # directory will be removed by the FrontEnd package.
     if ( !defined $::execmode || $::execmode ne 'uninstaller' ) {
         eval {
-            iMSCP::Composer->new(
-                user          => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                    . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-                composer_home => "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
+            ServerPlane::Composer->new(
+                user          => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                    . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+                composer_home => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
                 composer_json => 'composer.json'
             )
                 ->remove( 'imscp/roundcube' )
@@ -209,8 +209,8 @@ sub uninstall
         }
     }
 
-    iMSCP::File->new(
-        filename => "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm"
+    ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm"
     )->delFile();
 }
 
@@ -260,7 +260,7 @@ sub _getHandler
     my ( $self ) = @_;
 
     $self->{'_handler'} //= do {
-        require "$::imscpConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm";
+        require "$::serverplaneConfig{'ENGINE_ROOT_DIR'}/PerlLib/Package/WebmailClients/Roundcube/Handler.pm";
         Package::WebmailClients::Roundcube::Handler->new();
     };
 }

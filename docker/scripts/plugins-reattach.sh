@@ -1,6 +1,6 @@
 #!/bin/sh
 # Put back the plugin rows plugins-detach.sh took out. The symlinks are
-# link-dev-tree.sh's job, and `imscp install` runs that first, so by the time
+# link-dev-tree.sh's job, and `serverplane install` runs that first, so by the time
 # this runs every plugin the rows name has its directory again.
 #
 # This runs whether or not the installer succeeded. A failed install is a bad
@@ -8,8 +8,10 @@
 # configuration was: the rows describe the operator's panel, not the install.
 set -eu
 
+. "$(dirname "$0")/env-names.sh"
+
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
-STATE_FILE="${IMSCP_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
+STATE_FILE="${SERVERPLANE_PLUGIN_STATE:-/var/tmp/imscp-docker-plugins.sql}"
 
 log() { printf '\033[36m==>\033[0m plugins-reattach: %s\n' "$*"; }
 

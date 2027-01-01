@@ -18,14 +18,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace iMSCP\Json;
+namespace ServerPlane\Json;
 
 use ArrayAccess;
 use Countable;
 
 /**
  * Class LazyDecoder
- * @package iMSCP\Json
+ * @package ServerPlane\Json
  */
 class LazyDecoder implements ArrayAccess, Countable
 {

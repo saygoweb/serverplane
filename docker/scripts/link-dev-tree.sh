@@ -2,7 +2,7 @@
 # Point the installed i-MSCP tree at the bind-mounted git checkout.
 #
 # Runs inside the container, after the installer has finished. Idempotent, so
-# `docker/imscp link` can be repeated at will.
+# `docker/serverplane link` can be repeated at will.
 #
 #   /var/www/imscp/engine            -> /var/www/imscp-git/engine
 #   /var/www/imscp/gui               -> /var/www/imscp-git/gui
@@ -13,7 +13,7 @@
 # ------------------------------------------------------------
 # Linking only the source entries — src/, include/, themes/ — and leaving the
 # generated ones (vendor/, library/, data/) in the installation looks tidier and
-# does not work. gui/include/imscp-lib.php reaches its autoloader with
+# does not work. gui/include/serverplane-lib.php reaches its autoloader with
 #
 #   include __DIR__ . '/../vendor/autoload.php';
 #
@@ -22,7 +22,7 @@
 # Composer autoloader at /var/www/imscp-git/gui/vendor — inside the checkout,
 # which would not have one — and dies with
 #
-#   Fatal error: Uncaught Error: Class 'iMSCP\Application' not found
+#   Fatal error: Uncaught Error: Class 'ServerPlane\Application' not found
 #
 # Source and generated content have to sit in the same tree, because the code
 # reaches from one to the other by relative path. So the whole of gui/ becomes
@@ -34,17 +34,19 @@
 #
 # OWNERSHIP
 # ---------
-# Nothing chowns through a link: iMSCP::Rights::setRights walks with File::Find
+# Nothing chowns through a link: ServerPlane::Rights::setRights walks with File::Find
 # (no `follow`) and uses lchown, so a recursive permission fix retags the link
 # and stops there. That also means the panel's own permissions never reach
 # gui/data/, which the panel must be able to write to — hence the chmod at the
-# end. `docker/imscp perms` hands the checkout back if anything does get
+# end. `docker/serverplane perms` hands the checkout back if anything does get
 # through.
 
 set -eu
 
-GIT_ROOT="${IMSCP_GIT_ROOT:-/var/www/imscp-git}"
-PLUGIN_MOUNT_ROOT="${IMSCP_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
+. "$(dirname "$0")/env-names.sh"
+
+GIT_ROOT="${SERVERPLANE_GIT_ROOT:-/var/www/imscp-git}"
+PLUGIN_MOUNT_ROOT="${SERVERPLANE_PLUGIN_MOUNT_ROOT:-/var/www/imscp-plugins}"
 IMSCP_CONF="${IMSCP_CONF:-/etc/imscp/imscp.conf}"
 
 # What the installer and Composer produce inside gui/ that the checkout has no
@@ -130,7 +132,7 @@ _link_gui() {
 }
 
 # Plugins arrive as "<checkout directory>:<plugin name>" arguments, resolved on
-# the host by docker/imscp — the checkout is called imscp-php-version, but the
+# the host by docker/serverplane — the checkout is called imscp-php-version, but the
 # panel wants the name the plugin gives itself in makefile.json, SGW_PhpVersion.
 #
 # These links land inside the checkout, since gui/ now is the checkout;
@@ -157,7 +159,7 @@ _link_plugins() {
     done
 
     # Drop links to plugins that have been taken off the list, so that removing
-    # one from IMSCP_PLUGINS actually removes it from the panel.
+    # one from SERVERPLANE_PLUGINS actually removes it from the panel.
     for dest in "$PLUGINS_DIR"/*; do
         [ -L "$dest" ] || continue
         case "$(readlink "$dest")" in
@@ -202,7 +204,7 @@ _patch_open_basedir() {
 # So hand the migrated paths back to the host user and open the modes to what
 # each one actually needs: the panel only ever reads vendor/ and library/, and
 # writes sessions, caches, logs and uploads under data/. HOST_UID/HOST_GID come
-# from docker/imscp, which knows who invoked it.
+# from docker/serverplane, which knows who invoked it.
 _hand_generated_to_host() {
     if [ -z "${HOST_UID:-}" ] || [ -z "${HOST_GID:-}" ]; then
         warn "HOST_UID/HOST_GID not set; leaving generated files as the panel wrote them"

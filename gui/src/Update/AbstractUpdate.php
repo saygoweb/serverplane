@@ -26,11 +26,11 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Update;
+namespace ServerPlane\Update;
 
 /**
  * Class AbstractUpdate
- * @package iMSCP\Update
+ * @package ServerPlane\Update
  */
 abstract class AbstractUpdate
 {

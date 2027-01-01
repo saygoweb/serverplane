@@ -12,10 +12,10 @@
  *
  * use strict;
  * use warnings;
- * use iMSCP::EventManager;
- * use iMSCP::File;
+ * use ServerPlane::EventManager;
+ * use ServerPlane::File;
  *
- * iMSCP::EventManager->getInstance()->register('onLoadTemplate', sub {
+ * ServerPlane::EventManager->getInstance()->register('onLoadTemplate', sub {
  *   my ($target, $cfgTplName, $cfgTplContent) = @_;
  *
  *   # We do not want act if the target isn't MonstaFTP, or if the
@@ -24,7 +24,7 @@
  *
  *   # Load custom MonstaFTP configuration file into the $cfgTplContent
  *   # variable.
- *   return 1 unless defined( ${ $cfgTplContent } = iMSCP::File->new(
+ *   return 1 unless defined( ${ $cfgTplContent } = ServerPlane::File->new(
  *     filename => 'path/to/your/monstaftp/conf/file'
  *   )->get() );
  *

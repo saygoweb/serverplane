@@ -32,12 +32,12 @@ use warnings;
 use File::Basename;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/ debug error getMessageByType newDebug setVerbose /;
-use iMSCP::DiskUsage;
-use iMSCP::Execute qw/ execute /;
-use iMSCP::Getopt;
-use iMSCP::Mail;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ debug error getMessageByType newDebug setVerbose /;
+use ServerPlane::DiskUsage;
+use ServerPlane::Execute qw/ execute /;
+use ServerPlane::Getopt;
+use ServerPlane::Mail;
 use Servers::mta;
 use POSIX 'locale_h';
 
@@ -67,7 +67,7 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 sub quotaFiles
 {
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my $rows = $dbh->selectall_hashref(
             "SELECT domain_id, domain_name FROM domain WHERE domain_status NOT IN ('disabled', 'todelete')", 'domain_id'
         );
@@ -78,7 +78,7 @@ sub quotaFiles
         while ( my ($dmnId, $dmnData) = each( %{$rows} ) ) {
             my $totalDiskUsage = my $webDiskUsage = my $mailDiskUsage = 0;
             my @items = (
-                { webdir => "$::imscpConfig{'USER_WEB_DIR'}/$dmnData->{'domain_name'}" },
+                { webdir => "$::serverplaneConfig{'USER_WEB_DIR'}/$dmnData->{'domain_name'}" },
                 {
                     maildir => "$virtualMailDir/$dmnData->{'domain_name'}",
                     domain  => $dmnData->{'domain_name'}
@@ -157,13 +157,13 @@ sub quotaFiles
 
                 unless ( -d $dir ) {
                     # No mail directory yet: none of this domain's mailboxes holds anything
-                    my $map = iMSCP::DiskUsage::mapMailboxUsage( $domain, {}, $mailAddrs );
+                    my $map = ServerPlane::DiskUsage::mapMailboxUsage( $domain, {}, $mailAddrs );
                     @mailboxUsage{keys %{$map}} = values %{$map};
                     next;
                 }
 
                 my $rs = execute( [ 'du', '-B1', '--max-depth=1', $dir ], \ my $stdout, \ my $stderr );
-                my ( $total, $byAcc, $complete ) = iMSCP::DiskUsage::parseDuMaxDepth1( $stdout, $dir );
+                my ( $total, $byAcc, $complete ) = ServerPlane::DiskUsage::parseDuMaxDepth1( $stdout, $dir );
 
                 # du exits non-zero when files vanish mid-scan, yet its output can still be complete
                 if ( $complete ) {
@@ -178,7 +178,7 @@ sub quotaFiles
 
                 $mailDiskUsage += $total;
 
-                my $map = iMSCP::DiskUsage::mapMailboxUsage( $domain, $byAcc, $mailAddrs );
+                my $map = ServerPlane::DiskUsage::mapMailboxUsage( $domain, $byAcc, $mailAddrs );
                 @mailboxUsage{keys %{$map}} = values %{$map};
             }
 
@@ -228,7 +228,7 @@ sub quotaFiles
 sub quotaSql
 {
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my $rows = $dbh->selectall_hashref(
             "
                 SELECT domain_id, domain_name, domain_disk_usage
@@ -287,20 +287,20 @@ sub quotaSql
 
 newDebug( 'imscp-dsk-quota.log' );
 
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
 Script which computes customer's quota.
 
 OPTIONS:
  -d,    --debug         Enable debug mode.
  -v,    --verbose       Enable verbose mode.},
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
-setVerbose( iMSCP::Getopt->verbose );
+setVerbose( ServerPlane::Getopt->verbose );
 
-my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
 exit unless $bootstrapper->lock( '/var/lock/imscp-dsk-quota.lock', 'nowait' );
 
 $bootstrapper->boot(
@@ -315,7 +315,7 @@ quotaFiles();
 quotaSql();
 
 my @errors = getMessageByType( 'error' );
-iMSCP::Mail->new()->errmsg( "@errors" ) if @errors;
+ServerPlane::Mail->new()->errmsg( "@errors" ) if @errors;
 
 =back
 

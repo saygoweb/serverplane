@@ -23,7 +23,7 @@ package Listener::Postfix::Sender::Canonical;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 use Servers::mta;
 
 #
@@ -36,7 +36,7 @@ my $SENDER_CANONICAL_MAP_PATH = '/etc/postfix/sender_canonical';
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterMtaBuildConf',
     sub
     {

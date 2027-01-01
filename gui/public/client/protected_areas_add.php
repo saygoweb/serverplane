@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Event;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
-use iMSCP\VirtualFileSystem;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
+use ServerPlane\VirtualFileSystem;
 
 /**
  * Is allowed directory?
@@ -301,7 +301,7 @@ function generatePage($tpl)
     }
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

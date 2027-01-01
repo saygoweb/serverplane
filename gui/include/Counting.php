@@ -24,7 +24,7 @@
  * PhpDocMissingThrowsInspection
  */
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 
 // Global counting functions
 

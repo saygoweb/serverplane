@@ -25,14 +25,14 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\ArrayConfig;
-use iMSCP\Event\Event;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\Registry;
-use iMSCP\Services;
-use iMSCP\TemplateEngine;
+use ServerPlane\Config\ArrayConfig;
+use ServerPlane\Event\Event;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\Registry;
+use ServerPlane\Services;
+use ServerPlane\TemplateEngine;
 
 /**
  * Validates a service port and sets an appropriate message on error
@@ -125,7 +125,7 @@ function deleteService($serviceName)
         $identifier = Services::class
             . '_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $serviceName);
         /** @var Zend_Cache_Core $cache */
-        $cache = Registry::get('iMSCP_Application')->getCache();
+        $cache = Registry::get('ServerPlane_Application')->getCache();
         $cache->remove($identifier);
 
         write_log(
@@ -223,7 +223,7 @@ function addOrUpdateServices($mode = 'add')
                         . '_'
                         . preg_replace('/[^a-zA-Z0-9_]/', '_', $dbServiceName);
                     /** @var Zend_Cache_Core $cache */
-                    $cache = Registry::get('iMSCP_Application')->getCache();
+                    $cache = Registry::get('ServerPlane_Application')->getCache();
                     $cache->remove($identifier);
                 }
             }
@@ -356,7 +356,7 @@ function generatePage(TemplateEngine $tpl)
     );
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

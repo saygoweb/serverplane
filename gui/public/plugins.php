@@ -25,16 +25,16 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Application;
-use iMSCP\Plugin\PluginRoutesInjector;
-use iMSCP\Registry;
+use ServerPlane\Application;
+use ServerPlane\Plugin\PluginRoutesInjector;
+use ServerPlane\Registry;
 use Slim\App as SlimApplication;
 
-require_once __DIR__ . '/../library/imscp-lib.php';
+require_once __DIR__ . '/../include/serverplane-lib.php';
 
 (function (): SlimApplication {
     /** @var Application $app */
-    $app = Registry::get('iMSCP_Application');
+    $app = Registry::get('ServerPlane_Application');
     $slim = $app->getSlimApplication();
     (new PluginRoutesInjector())(
         $slim, $app->getEventsManager(), $app->getPluginManager()

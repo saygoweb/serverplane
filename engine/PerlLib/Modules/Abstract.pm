@@ -25,10 +25,10 @@ package Modules::Abstract;
 
 use strict;
 use warnings;
-use iMSCP::Database;
-use iMSCP::EventManager;
-use iMSCP::Packages;
-use iMSCP::Servers;
+use ServerPlane::Database;
+use ServerPlane::EventManager;
+use ServerPlane::Packages;
+use ServerPlane::Servers;
 use parent 'Common::Object';
 
 =head1 DESCRIPTION
@@ -144,8 +144,8 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'_dbh'} = iMSCP::Database->factory()->getRawDb();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'_dbh'} = ServerPlane::Database->factory()->getRawDb();
     $self->{'_data'} = {};
     $self;
 }
@@ -165,7 +165,7 @@ sub _execAction
     my ( $self, $action, $pkgType ) = @_;
 
     if ( $pkgType eq 'server' ) {
-        for my $server ( iMSCP::Servers->getInstance()->getList() ) {
+        for my $server ( ServerPlane::Servers->getInstance()->getList() ) {
             ( my $sub = $server->can( $action ) ) or next;
             my $rs = $sub->( $server->factory(), $self->_getData( $action ));
             return $rs if $rs;
@@ -174,7 +174,7 @@ sub _execAction
         return 0;
     }
 
-    for my $package ( iMSCP::Packages->getInstance()->getList() ) {
+    for my $package ( ServerPlane::Packages->getInstance()->getList() ) {
         ( my $sub = $package->can( $action ) ) or next;
         my $rs = $sub->( $package->getInstance(), $self->_getData( $action ));
         return $rs if $rs;

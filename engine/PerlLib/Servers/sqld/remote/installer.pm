@@ -25,14 +25,14 @@ package Servers::sqld::remote::installer;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Crypt 'decryptRijndaelCBC';
-use iMSCP::Database;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::File;
-use iMSCP::TemplateParser 'process';
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Crypt 'decryptRijndaelCBC';
+use ServerPlane::Database;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::File;
+use ServerPlane::TemplateParser 'process';
+use ServerPlane::Umask '$UMASK';
 use Servers::sqld::remote;
 use version;
 use parent 'Servers::sqld::mysql::installer';
@@ -82,11 +82,11 @@ sub _buildConf
     local $@;
     eval {
         # Make sure that the conf.d directory exists
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d"
         )->make( {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_GROUP'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_GROUP'},
             mode  => 0755
         } );
     };
@@ -108,14 +108,14 @@ sub _buildConf
             $cfgTpl .= "!includedir $self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/\n";
         }
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/my.cnf"
         );
         $file->set( $cfgTpl );
 
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
         );
         $rs ||= $file->mode( 0644 );
         return $rs if $rs;
@@ -128,7 +128,7 @@ sub _buildConf
 
     unless ( defined $cfgTpl ) {
         return 1 unless defined(
-            $cfgTpl = iMSCP::File->new(
+            $cfgTpl = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/imscp.cnf"
             )->get()
         );
@@ -150,16 +150,16 @@ sub _buildConf
 
     local $UMASK = 027; # imscp.cnf file must not be created world-readable
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf"
     );
     $file->set( $cfgTpl );
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'},
+        $::serverplaneConfig{'ROOT_USER'},
         # The 'mysql' group is only created by the mysql-server package
         defined getpwnam( $self->{'config'}->{'SQLD_GROUP'} )
-            ? $self->{'config'}->{'SQLD_GROUP'} : $::imscpConfig{'ROOT_GROUP'}
+            ? $self->{'config'}->{'SQLD_GROUP'} : $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0640 );
     $rs ||= $self->{'events'}->trigger( 'afterSqldBuildConf' );
@@ -179,7 +179,7 @@ sub _updateServerConfig
 {
     my ( $self ) = @_;
 
-    if ( ( $::imscpConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
+    if ( ( $::serverplaneConfig{'SQL_PACKAGE'} ne 'Servers::sqld::mariadb'
         || version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
         < version->parse( '10.0' ) )
         || version->parse( "$self->{'config'}->{'SQLD_VERSION'}" )
@@ -189,7 +189,7 @@ sub _updateServerConfig
     }
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
 
         # Disable unwanted plugins (bc reasons)
         for my $plugin ( qw/

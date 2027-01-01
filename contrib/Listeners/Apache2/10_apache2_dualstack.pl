@@ -23,7 +23,7 @@ package Listener::Apache2::DualStack;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
 #
 ## Configuration variables
@@ -47,7 +47,7 @@ my %PER_DMN_IPS = (
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'onAddHttpdVhostIps',
     sub
     {

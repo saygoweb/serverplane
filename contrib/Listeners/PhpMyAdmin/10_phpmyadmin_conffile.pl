@@ -23,8 +23,8 @@ package Listener::PhpMyAdmin::Conffile;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
-use iMSCP::File;
+use ServerPlane::EventManager;
+use ServerPlane::File;
 
 #
 ## Configuration variables
@@ -37,7 +37,7 @@ my $CONFIG_TPL_FILE_PATH = '/root/imscp.config.inc.php';
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'onLoadTemplate',
     sub
     {
@@ -47,7 +47,7 @@ iMSCP::EventManager->getInstance()->register(
             && $tplName eq 'imscp.config.inc.php'
             && -f $CONFIG_TPL_FILE_PATH;
 
-        ${ $tplContent } = iMSCP::File->new(
+        ${ $tplContent } = ServerPlane::File->new(
             filename => $CONFIG_TPL_FILE_PATH
         )->get();
         0;

@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event\Listener;
+namespace ServerPlane\Event\Listener;
 
 use SplStack;
 
 /**
  * Class ResponseCollection
- * @package iMSCP\Event\Listener
+ * @package ServerPlane\Event\Listener
  */
 class ResponseCollection extends SplStack
 {

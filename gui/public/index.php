@@ -25,13 +25,13 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Authentication\AuthService;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Authentication\AuthService;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 EventAggregator::getInstance()->dispatch(Events::onLoginScriptStart);
 

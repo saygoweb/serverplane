@@ -26,14 +26,14 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event\Listener;
+namespace ServerPlane\Event\Listener;
 
 use Countable;
 use IteratorAggregate;
 
 /**
  * Class PriorityQueue
- * @package iMSCP\Event\Listener
+ * @package ServerPlane\Event\Listener
  */
 class PriorityQueue implements Countable, IteratorAggregate
 {

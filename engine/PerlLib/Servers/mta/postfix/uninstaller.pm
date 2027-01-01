@@ -26,12 +26,12 @@ package Servers::mta::postfix::uninstaller;
 use strict;
 use warnings;
 use File::Basename 'basename';
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::SystemUser;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::SystemUser;
 use Servers::mta::postfix;
 use parent 'Common::SingletonClass';
 
@@ -101,7 +101,7 @@ sub _restoreConffiles
         '/usr/share/postfix/master.cf.dist'
     ) {
         next unless -f $file;
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => $file
         )->copyFile(
             '/etc/postfix/' . basename( $file ),
@@ -139,7 +139,7 @@ sub _buildAliasesFile
 
 sub _removeUser
 {
-    iMSCP::SystemUser->new(
+    ServerPlane::SystemUser->new(
         force => TRUE
     )->delSystemUser(
         $_[0]->{'config'}->{'MTA_MAILBOX_UID_NAME'}
@@ -164,7 +164,7 @@ sub _removeFiles
             $self->{'config'}->{'MTA_VIRTUAL_CONF_DIR'},
             $self->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'}
         ) {
-            iMSCP::Dir->new( dirname => $dir )->remove();
+            ServerPlane::Dir->new( dirname => $dir )->remove();
         }
     };
     if ( $@ ) {
@@ -174,7 +174,7 @@ sub _removeFiles
 
     return 0 unless -f $self->{'config'}->{'MAIL_LOG_CONVERT_PATH'};
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => $self->{'config'}->{'MAIL_LOG_CONVERT_PATH'}
     )->delFile();
 }

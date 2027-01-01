@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
-use iMSCP\VirtualFileSystem;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
+use ServerPlane\VirtualFileSystem;
 
 /**
  * Write error page
@@ -77,7 +77,7 @@ function generatePage(TemplateEngine $tpl, $eid)
     $tpl->assign('ERROR', ($errorPageContent !== false) ? tohtml($errorPageContent) : '');
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

@@ -25,9 +25,9 @@ package Package::AltUrlsFeature;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::EventManager;
-use iMSCP::Getopt;
+use ServerPlane::Boolean;
+use ServerPlane::EventManager;
+use ServerPlane::Getopt;
 use Servers::httpd;
 use Servers::named;
 use Scalar::Defer 'lazy';
@@ -58,7 +58,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -196,10 +196,10 @@ sub _addServerAlias
     my ( $self, undef, $tplName, $data ) = @_;
 
     return 0 unless $tplName eq 'domain.tpl'
-        && $::imscpConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
+        && $::serverplaneConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
 
     my $serverData = $self->{'httpd'}->getData();
-    my $alias = "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::imscpConfig{'BASE_SERVER_VHOST'}";
+    my $alias = "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::serverplaneConfig{'BASE_SERVER_VHOST'}";
 
     $self->{'httpd'}->setData( {
         SERVER_ALIASES => length $serverData->{'SERVER_ALIASES'}
@@ -228,7 +228,7 @@ sub _init
 
     $self->{'named'} = lazy { Servers::named->factory(); };
     $self->{'httpd'} = lazy { Servers::httpd->factory(); };
-    iMSCP::EventManager->getInstance()->register(
+    ServerPlane::EventManager->getInstance()->register(
         'beforeHttpdBuildConfFile', sub { $self->_addServerAlias( @_ ); }
     );
     $self;
@@ -238,7 +238,7 @@ sub _init
 
  Setup dialog
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -250,7 +250,7 @@ sub _dialogForAltUrlsFeature
     my $value = ::setupGetQuestion( 'CLIENT_WEBSITES_ALT_URLS', 'yes' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ alt_urls_feature all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ alt_urls_feature all / )
         && grep ( $value eq $_, qw/ yes no / )
     ) {
         ::setupSetQuestion( 'CLIENT_WEBSITES_ALT_URLS', $value );
@@ -289,11 +289,11 @@ sub _addDnsRecord
 {
     my ( $self, $data ) = @_;
 
-    return 0 unless $::imscpConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
+    return 0 unless $::serverplaneConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
 
     $self->{'named'}->addSub( {
-        PARENT_DOMAIN_NAME    => $::imscpConfig{'BASE_SERVER_VHOST'},
-        DOMAIN_NAME           => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::imscpConfig{'BASE_SERVER_VHOST'}",
+        PARENT_DOMAIN_NAME    => $::serverplaneConfig{'BASE_SERVER_VHOST'},
+        DOMAIN_NAME           => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::serverplaneConfig{'BASE_SERVER_VHOST'}",
         DOMAIN_IP             => $data->{'DOMAIN_IP'},
         BASE_SERVER_PUBLIC_IP => $data->{'BASE_SERVER_PUBLIC_IP'},
         MAIL_ENABLED          => FALSE,
@@ -314,11 +314,11 @@ sub _deleteDnsRecord
 {
     my ( $self, $data ) = @_;
 
-    return 0 unless $::imscpConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
+    return 0 unless $::serverplaneConfig{'CLIENT_WEBSITES_ALT_URLS'} eq 'yes';
 
     $self->{'named'}->deleteSub( {
-        PARENT_DOMAIN_NAME => $::imscpConfig{'BASE_SERVER_VHOST'},
-        DOMAIN_NAME        => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::imscpConfig{'BASE_SERVER_VHOST'}"
+        PARENT_DOMAIN_NAME => $::serverplaneConfig{'BASE_SERVER_VHOST'},
+        DOMAIN_NAME        => "$data->{'DOMAIN_TYPE'}$data->{'DOMAIN_ID'}.$::serverplaneConfig{'BASE_SERVER_VHOST'}"
     } );
 }
 

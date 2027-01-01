@@ -25,8 +25,8 @@ package Modules::CustomDNS;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ error getMessageByType /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ error getMessageByType /;
 use Text::Balanced qw/ extract_multiple extract_delimited /;
 use parent 'Modules::Abstract';
 

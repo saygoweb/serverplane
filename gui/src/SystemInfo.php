@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
 /**
  * Class SystemInfo

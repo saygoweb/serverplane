@@ -26,15 +26,15 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Exception;
+namespace ServerPlane\Exception;
 
-use iMSCP\Database\DatabaseException;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Database\DatabaseException;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Class BrowserExceptionWriter
- * @package iMSCP\Exception
+ * @package ServerPlane\Exception
  */
 class BrowserExceptionWriter extends AbstractExceptionWriter
 {
@@ -131,10 +131,7 @@ class BrowserExceptionWriter extends AbstractExceptionWriter
     <![endif]-->
     <script src="/themes/default/assets/js/jquery/jquery.js"></script>
     <script src="/themes/default/assets/js/jquery/jquery-ui.js"></script>
-    <script src="/themes/default/assets/js/imscp.js"></script>
-    <script>
-        $(function () { iMSCP.initApplication('simple'); });
-    </script>
+    <script src="/themes/default/assets/js/serverplane.js"></script>
     </head>
     <body class="black">
         <div class="wrapper">

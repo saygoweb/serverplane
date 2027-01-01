@@ -24,8 +24,8 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Exception\Exception;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Exception\Exception;
 
 /**
  * Script that allows to import mail accounts into ServerPlane using a CSV file as source.

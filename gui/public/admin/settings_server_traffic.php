@@ -25,11 +25,11 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Config\DbConfig;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Config\DbConfig;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
 /**
  * Update server traffic settings.
@@ -103,7 +103,7 @@ function admin_generatePage(TemplateEngine $tpl, $trafficLimit, $trafficWarning)
     ]);
 }
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);

@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);
 require_once '../shared/personal_change.php';

@@ -26,17 +26,17 @@ package Servers::named::bind::installer;
 use strict;
 use warnings;
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Net;
-use iMSCP::ProgramFinder;
-use iMSCP::Service;
-use iMSCP::Umask '$UMASK';
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Net;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Service;
+use ServerPlane::Umask '$UMASK';
 use Servers::named::bind;
 use version;
 use parent 'Common::SingletonClass';
@@ -53,7 +53,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -137,7 +137,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'NAMED_SERVICE'}
     ); };
     if ( $@ ) {
@@ -173,9 +173,9 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'named'} = Servers::named::bind->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/bind";
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/bind";
     $self->{'bkpDir'} = "$self->{'cfgDir'}/backup";
     $self->{'wrkDir'} = "$self->{'cfgDir'}/working";
     $self->{'config'} = $self->{'named'}->{'config'};
@@ -186,7 +186,7 @@ sub _init
 
  Dialog for DNS server type
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -203,7 +203,7 @@ sub _dialogForDnsServerType
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ named servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ named servers all / )
         && grep ( $value eq $_, qw/ master slave / )
     ) {
         ::setupSetQuestion( 'BIND_MODE', $value );
@@ -232,7 +232,7 @@ EOF
  In master mode, the base server public IP will be set.
  In slave mode, user will be asked for master DNS server IP addresses.
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -267,7 +267,7 @@ sub _dialogForMasterDnsServerIps
     }
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ named servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ named servers all / )
         && length "@values"
         && ( "@values" eq 'no' || $self->_checkIps( @values ) )
     ) {
@@ -307,7 +307,7 @@ EOF
 
  Dialog for slave DNS server IP addresses
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -342,7 +342,7 @@ sub _dialogForSlaveDnsServerIps
     }
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ named servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ named servers all / )
         && length "@values"
         && ( "@values" eq 'no' || $self->_checkIps( @values ) )
     ) {
@@ -394,7 +394,7 @@ EOF
 
  Dialog for DNS server IPv6 support
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -416,7 +416,7 @@ sub _dialogForDnsServerIpv6Support
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ named servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ named servers all / )
         && grep ( $value eq $_, qw/ yes no / )
     ) {
         ::setupSetQuestion( 'BIND_IPV6', $value );
@@ -436,7 +436,7 @@ EOF
 
  Dialog for local resolving
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -453,7 +453,7 @@ sub _dialogForLocalResolving
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ resolver named all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ resolver named all / )
         && grep ( $value eq $_, qw/ yes no /)
     ) {
         ::setupSetQuestion( 'LOCAL_DNS_RESOLVER', $value );
@@ -486,7 +486,7 @@ sub _bkpConfFile
     return $rs if $rs;
 
     if ( -f $cfgFile ) {
-        my $file = iMSCP::File->new( filename => $cfgFile );
+        my $file = ServerPlane::File->new( filename => $cfgFile );
         my $filename = basename( $cfgFile );
         unless ( -f "$self->{'bkpDir'}/$filename.system" ) {
             $rs = $file->copyFile( "$self->{'bkpDir'}/$filename.system" );
@@ -515,25 +515,25 @@ sub _makeDirs
     my @dirs = (
         [
             $self->{'config'}->{'BIND_CONF_DIR'},
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'config'}->{'BIND_GROUP'},
             02750,
         ],
         [
             $self->{'config'}->{'BIND_DB_ROOT_DIR'},
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'config'}->{'BIND_GROUP'},
             02770
         ],
         [
             $self->{'config'}->{'BIND_DB_MASTER_DIR'},
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'config'}->{'BIND_GROUP'},
             02750
         ],
         [
             $self->{'config'}->{'BIND_DB_SLAVE_DIR'},
-            $::imscpConfig{'ROOT_USER'},
+            $::serverplaneConfig{'ROOT_USER'},
             $self->{'config'}->{'BIND_GROUP'},
             02750
         ]
@@ -545,19 +545,19 @@ sub _makeDirs
     local $@;
     eval {
         for my $dir ( @dirs ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user  => $dir->[1],
                 group => $dir->[2],
                 mode  => $dir->[3]
             } );
         }
 
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'config'}->{'BIND_DB_MASTER_DIR'}
         )->clear();
 
         if ( $self->{'config'}->{'BIND_MODE'} ne 'slave' ) {
-            iMSCP::Dir->new(
+            ServerPlane::Dir->new(
                 dirname => $self->{'config'}->{'BIND_DB_SLAVE_DIR'}
             )->clear();
         }
@@ -595,7 +595,7 @@ sub _buildConf
         return $rs if $rs;
 
         unless ( defined $tplContent ) {
-            $tplContent = iMSCP::File->new(
+            $tplContent = ServerPlane::File->new(
                 filename => $self->{'config'}->{'BIND_CONF_DEFAULT_FILE'}
             )->get();
             return 1 unless defined $tplContent;
@@ -605,7 +605,7 @@ sub _buildConf
         $tplContent =~ s/RESOLVCONF=(?:no|yes)/RESOLVCONF=$self->{'config'}->{'LOCAL_DNS_RESOLVER'}/i;
 
         # Fix for #IP-1333
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         if ( $service->isSystemd() ) {
             my $rcService = $self->_resolvconfService();
 
@@ -637,14 +637,14 @@ sub _buildConf
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'wrkDir'}/$tplName"
         );
         $file->set( $tplContent );
 
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
         );
         $rs ||= $file->mode( 0644 );
         $rs ||= $file->copyFile(
@@ -662,7 +662,7 @@ sub _buildConf
         return $rs if $rs;
 
         unless ( defined $tplContent ) {
-            $tplContent = iMSCP::File->new( filename => "$self->{'cfgDir'}/$tplName" )->get();
+            $tplContent = ServerPlane::File->new( filename => "$self->{'cfgDir'}/$tplName" )->get();
             return 1 unless defined $tplContent;
         }
 
@@ -683,13 +683,13 @@ sub _buildConf
         $rs = $self->{'events'}->trigger( 'afterNamedBuildConf', \$tplContent, $tplName );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new( filename => "$self->{'wrkDir'}/$tplName" );
+        my $file = ServerPlane::File->new( filename => "$self->{'wrkDir'}/$tplName" );
         $file->set( $tplContent );
 
         local $UMASK = 027;
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
         );
         $rs ||= $file->mode( 0640 );
         $rs ||= $file->copyFile(
@@ -707,7 +707,7 @@ sub _buildConf
         return $rs if $rs;
 
         unless ( defined $tplContent ) {
-            $tplContent = iMSCP::File->new(
+            $tplContent = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/$tplName"
             )->get();
             return 1 unless defined $tplContent;
@@ -734,7 +734,7 @@ sub _buildConf
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'wrkDir'}/$tplName"
         );
         $file->set( $tplContent );
@@ -742,7 +742,7 @@ sub _buildConf
         local $UMASK = 027;
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
         );
         $rs ||= $file->mode( 0640 );
         $rs ||= $file->copyFile( $self->{'config'}->{'BIND_CONF_FILE'} );
@@ -758,7 +758,7 @@ sub _buildConf
         return $rs if $rs;
 
         unless ( defined $tplContent ) {
-            $tplContent = iMSCP::File->new(
+            $tplContent = ServerPlane::File->new(
                 filename => "$self->{'cfgDir'}/$tplName"
             )->get();
             return 1 unless defined $tplContent;
@@ -769,13 +769,13 @@ sub _buildConf
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new( filename => "$self->{'wrkDir'}/$tplName" );
+        my $file = ServerPlane::File->new( filename => "$self->{'wrkDir'}/$tplName" );
         $file->set( $tplContent );
 
         local $UMASK = 027;
         $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
+            $::serverplaneConfig{'ROOT_USER'}, $self->{'config'}->{'BIND_GROUP'}
         );
         $rs ||= $file->mode( 0640 );
         $rs ||= $file->copyFile( $self->{'config'}->{'BIND_LOCAL_CONF_FILE'} );
@@ -798,7 +798,7 @@ sub _checkIps
 {
     my ( undef, @ips ) = @_;
 
-    my $net = iMSCP::Net->getInstance();
+    my $net = ServerPlane::Net->getInstance();
 
     for my $ipAddr ( @ips ) {
         return 0 unless $net->isValidAddr( $ipAddr )
@@ -844,11 +844,11 @@ sub _oldEngineCompatibility
     return $rs if $rs;
 
     if ( -f "$self->{'cfgDir'}/bind.old.data" ) {
-        $rs = iMSCP::File->new( filename => "$self->{'cfgDir'}/bind.old.data" )->delFile();
+        $rs = ServerPlane::File->new( filename => "$self->{'cfgDir'}/bind.old.data" )->delFile();
         return $rs if $rs;
     }
 
-    if ( iMSCP::ProgramFinder::find( 'resolvconf' ) ) {
+    if ( ServerPlane::ProgramFinder::find( 'resolvconf' ) ) {
         $rs = execute( "resolvconf -d lo.imscp", \my $stdout, \my $stderr );
         debug( $stdout ) if $stdout;
         error( $stderr || 'Unknown error' ) if $rs;
@@ -857,7 +857,7 @@ sub _oldEngineCompatibility
 
     local $@;
     eval {
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'config'}->{'BIND_DB_ROOT_DIR'}
         )->clear(
             undef, qr/\.db$/
@@ -880,7 +880,7 @@ sub _oldEngineCompatibility
  unit to named.service and kept bind9.service as an alias, so enabling named
  leaves /etc/systemd/system/bind9.service as a symlink to the packaged
  /usr/lib/systemd/system/named.service - and installing our file to that path
- followed the symlink and overwrote BIND's own unit. iMSCP::File no longer
+ followed the symlink and overwrote BIND's own unit. ServerPlane::File no longer
  writes through a symlink and we no longer ship the unit where the
  distribution has one, but neither of those repairs a machine already
  installed: dpkg will not restore a file it has no record of losing, and ours
@@ -929,10 +929,10 @@ sub _restoreDistNamedUnit
     # the distribution's alias symlink. Never touch the symlink: that is
     # systemd's own record of the alias.
     if ( -f $ours && !-l $ours ) {
-        my $fileC = iMSCP::File->new( filename => $ours )->get();
+        my $fileC = ServerPlane::File->new( filename => $ours )->get();
         if ( defined $fileC && index( $fileC, $banner ) >= 0 ) {
             debug( sprintf( 'Removing our shadow %s', $ours ));
-            iMSCP::File->new( filename => $ours )->delFile() == 0 or return 1;
+            ServerPlane::File->new( filename => $ours )->delFile() == 0 or return 1;
         }
     }
 
@@ -942,7 +942,7 @@ sub _restoreDistNamedUnit
     );
     return 0 unless defined $unit;
 
-    my $unitC = iMSCP::File->new( filename => $unit )->get();
+    my $unitC = ServerPlane::File->new( filename => $unit )->get();
     return 0 unless defined $unitC && index( $unitC, $banner ) >= 0;
 
     my $rs = execute( [ '/usr/bin/dpkg-query', '-S', $unit ], \my $out, \my $err );
@@ -1017,7 +1017,7 @@ sub _restoreDistNamedUnit
  it is maintained by the distribution and it stops with named rather than
  lingering. Our file in /etc/systemd/system would otherwise shadow the alias.
 
- Note the returned name matters: iMSCP::Service resolves units by filename and
+ Note the returned name matters: ServerPlane::Service resolves units by filename and
  does not follow systemd aliases, so asking it to enable 'bind9-resolvconf'
  once our file is gone fails with "Couldn't resolve the bind9-resolvconf
  unit".
@@ -1046,7 +1046,7 @@ sub _resolvconfService
                 'Dropping %s in favour of the distribution %s-resolvconf.service',
                 $ours, $named
             ));
-            iMSCP::File->new( filename => $ours )->delFile() == 0 or return 'bind9-resolvconf';
+            ServerPlane::File->new( filename => $ours )->delFile() == 0 or return 'bind9-resolvconf';
 
             my $rs = execute(
                 [ '/usr/bin/systemctl', 'daemon-reload' ], \my $out, \my $err
@@ -1060,7 +1060,7 @@ sub _resolvconfService
 
     # No distribution unit: keep ours, but point it at the right service.
     if ( -f $ours ) {
-        my $file = iMSCP::File->new( filename => $ours );
+        my $file = ServerPlane::File->new( filename => $ours );
         my $fileC = $file->get();
         if ( defined $fileC && $fileC =~ /\bbind9\.service\b/ ) {
             debug( sprintf( 'Pointing %s at %s.service', $ours, $named ));

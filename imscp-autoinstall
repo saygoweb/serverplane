@@ -2,7 +2,7 @@
 
 =head1 NAME
 
- iMSCP::Debug - Debug library
+ ServerPlane::Debug - Debug library
 
 =cut
 
@@ -39,11 +39,11 @@ use FindBin;
 use lib $FindBin::Bin, "$FindBin::Bin/engine/PerlLib", "$FindBin::Bin/engine/PerlVendor";
 use autoinstaller::Functions qw/ loadConfig install /;
 use File::Basename 'basename';
-use iMSCP::Boolean;
-use iMSCP::Debug qw/ newDebug output setDebug setVerbose /;
-use iMSCP::Requirements;
-use iMSCP::Dialog;
-use iMSCP::Getopt;
+use ServerPlane::Boolean;
+use ServerPlane::Debug qw/ newDebug output setDebug setVerbose /;
+use ServerPlane::Requirements;
+use ServerPlane::Dialog;
+use ServerPlane::Getopt;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH IMSCP_SETUP /} = (
@@ -56,7 +56,7 @@ setlocale( LC_MESSAGES, 'C.UTF-8' );
 
 system( 'clear' );
 
-iMSCP::Requirements->new()->user();
+ServerPlane::Requirements->new()->user();
 
 newDebug( 'imscp-autoinstall.log' );
 
@@ -66,13 +66,13 @@ newDebug( 'imscp-autoinstall.log' );
     %::questions = ();
 }
 
-iMSCP::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
+ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq{
  -s,    --skip-dist-packages    Do not install distribution packages.},
-    '--skip-dist-packages|s' => \&iMSCP::Getopt::skipDistPackages
+    '--skip-dist-packages|s' => \&ServerPlane::Getopt::skipDistPackages
 );
 
-setDebug( iMSCP::Getopt->debug );
-setVerbose( iMSCP::Getopt->noprompt && iMSCP::Getopt->verbose );
+setDebug( ServerPlane::Getopt->debug );
+setVerbose( ServerPlane::Getopt->noprompt && ServerPlane::Getopt->verbose );
 loadConfig();
 exit install();
 

@@ -2,7 +2,7 @@
 <script>
     $(function () {
         var $dataTable = $(".datatable").dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             displayLength: 10,
             processing: true,
             serverSide: true,
@@ -33,11 +33,11 @@
     });
 
     function delete_alias(link, name) {
-        return jQuery.imscp.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE_ALIAS}", name));
+        return jQuery.serverplane.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE_ALIAS}", name));
     }
 
     function delete_alias_order(link, name) {
-        return jQuery.imscp.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE_ALIAS_ORDER}", name));
+        return jQuery.serverplane.confirmOnclick(link, sprintf("{TR_MESSAGE_DELETE_ALIAS_ORDER}", name));
     }
 </script>
 <table class="datatable">

@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Update;
+namespace ServerPlane\Update;
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 
 /**
  * Class VersionUpdate
- * @package iMSCP\Update
+ * @package ServerPlane\Update
  */
 class VersionUpdate extends AbstractUpdate
 {

@@ -32,11 +32,11 @@ use warnings;
 use File::Basename;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
-use iMSCP::Boolean;
-use iMSCP::Bootstrapper;
-use iMSCP::Debug qw/ newDebug setDebug setVerbose /;
-use iMSCP::Getopt;
-use iMSCP::Mount qw/ mount umount isMountpoint getMounts /;
+use ServerPlane::Boolean;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Debug qw/ newDebug setDebug setVerbose /;
+use ServerPlane::Getopt;
+use ServerPlane::Mount qw/ mount umount isMountpoint getMounts /;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH /} = (
@@ -54,7 +54,7 @@ sub run
     my ( $action ) = @_;
 
     my $rs = 0;
-    my $fstab = "$::imscpConfig{'CONF_DIR'}/mounts/mounts.conf";
+    my $fstab = "$::serverplaneConfig{'CONF_DIR'}/mounts/mounts.conf";
     return $rs unless -f $fstab;
 
     open my $fh, '<', $fstab or die( sprintf(
@@ -82,7 +82,7 @@ sub run
     $rs;
 }
 
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]... start|stop', basename( $0 )) . qq{
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]... start|stop', basename( $0 )) . qq{
 
 Mount or umount filesystems by reading entries from ServerPlane fstab-like file.
 
@@ -94,22 +94,22 @@ Anyway, this script shouldn't be run manually. It is best run through the imscp_
 OPTIONS:
  -d,    --debug         Enable debug mode.
  -v,    --verbose       Enable verbose mode.},
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
 my $action = shift;
-defined $action && $action =~ /^(?:start|stop)$/ or iMSCP::Getopt->showUsage();
+defined $action && $action =~ /^(?:start|stop)$/ or ServerPlane::Getopt->showUsage();
 
 newDebug( 'imscp_mountall.log' );
-setDebug( iMSCP::Getopt->debug );
-setVerbose( iMSCP::Getopt->verbose );
+setDebug( ServerPlane::Getopt->debug );
+setVerbose( ServerPlane::Getopt->verbose );
 
-exit unless iMSCP::Bootstrapper->getInstance()->lock(
+exit unless ServerPlane::Bootstrapper->getInstance()->lock(
     '/var/lock/imscp-mountall.lock', 'nowait'
 );
 
-iMSCP::Bootstrapper->getInstance()->boot( {
+ServerPlane::Bootstrapper->getInstance()->boot( {
     config_readonly => TRUE,
     mode            => $::execmode,
     nodatabase      => TRUE,

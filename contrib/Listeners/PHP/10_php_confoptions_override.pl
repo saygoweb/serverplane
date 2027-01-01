@@ -27,7 +27,7 @@ package Listener::Php::ConfOptions::Override;
 
 use strict;
 use warnings;
-use iMSCP::EventManager;
+use ServerPlane::EventManager;
 
 #
 ## Configuration parameters
@@ -62,14 +62,14 @@ my %CONFIG_OPTIONS = (
 ## Please, don't edit anything below this line
 #
 
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'beforeHttpdBuildConfFile',
     sub
     {
         my ( $tplContent, $tplName, $data ) = @_;
 
         if ( $tplName eq 'php.ini'
-            && $::imscpConfig{'HTTPD_SERVER'} eq 'apache_fcgid'
+            && $::serverplaneConfig{'HTTPD_SERVER'} eq 'apache_fcgid'
         ) {
             # Apply global PHP configuration options overriding if any
             if ( ref $CONFIG_OPTIONS{'*'} eq 'HASH' ) {
@@ -95,7 +95,7 @@ iMSCP::EventManager->getInstance()->register(
         }
 
         return 0 unless $tplName eq 'pool.conf'
-            && $::imscpConfig{'HTTPD_SERVER'} eq 'apache_php_fpm';
+            && $::serverplaneConfig{'HTTPD_SERVER'} eq 'apache_php_fpm';
 
         # Apply global PHP configuration options overriding if any
         if ( ref $CONFIG_OPTIONS{'*'} eq 'HASH' ) {

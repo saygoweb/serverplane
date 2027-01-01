@@ -12,11 +12,12 @@
     <link href="{THEME_ASSETS_PATH}/css/ie78overrides.css?v={THEME_ASSETS_VERSION}" rel="stylesheet">
     <![endif]-->
     <script>
-        imscp_i18n = {JS_TRANSLATIONS};
+        serverplane_i18n = {JS_TRANSLATIONS};
+        imscp_i18n = serverplane_i18n; // old name
     </script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery.js?v={THEME_ASSETS_VERSION}"></script>
     <script src="{THEME_ASSETS_PATH}/js/jquery/jquery-ui.js?v={THEME_ASSETS_VERSION}"></script>
-    <script src="{THEME_ASSETS_PATH}/js/imscp.min.js?v={THEME_ASSETS_VERSION}"></script>
+    <script src="{THEME_ASSETS_PATH}/js/serverplane.min.js?v={THEME_ASSETS_VERSION}"></script>
 </head>
 <body class="{THEME_COLOR} simple">
 <div class="wrapper">

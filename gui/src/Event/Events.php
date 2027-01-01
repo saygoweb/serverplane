@@ -27,19 +27,19 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
 /**
  * Class Events
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 class Events
 {
     /**
      * Event triggered after i-MSCP application has been fully bootstrapped
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Application instance
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Application instance
      *
      * @const string
      */
@@ -55,8 +55,8 @@ class Events
     /**
      * Event triggered at end of login script
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine : An iMSCP\TemplateEngine object
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine : An ServerPlane\TemplateEngine object
      *
      * @const string
      */
@@ -72,8 +72,8 @@ class Events
     /**
      * Event triggered at end of the lostpassword action script
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -89,8 +89,8 @@ class Events
     /**
      * Event triggered at end of shared scripts
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -106,8 +106,8 @@ class Events
     /**
      * Event triggered at end of admin scripts
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -123,8 +123,8 @@ class Events
     /**
      * Event triggered at end of reseller scripts
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -140,8 +140,8 @@ class Events
     /**
      * Event triggered end of client scripts
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine: An iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine: An ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -150,8 +150,8 @@ class Events
     /**
      * Event triggered before of exception browser write process
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Exception\BrowserExceptionWriter object
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Exception\BrowserExceptionWriter object
      *
      * @deprecated This event is deprecated and no longer triggered
      * @const string
@@ -161,9 +161,9 @@ class Events
     /**
      * Event triggered at end of exception browser write process
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context        : iMSCP\Exception\BrowserExceptionWriter object
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context        : ServerPlane\Exception\BrowserExceptionWriter object
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @deprecated This event is deprecated and no longer triggered
      * @const string
@@ -173,8 +173,8 @@ class Events
     /**
      * Event triggered before the authentication process
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Authentication\AuthService instance
      *
      * @const string
      */
@@ -183,8 +183,8 @@ class Events
     /**
      * Event triggered on authentication process
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context  : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context  : ServerPlane\Authentication\AuthService instance
      *  - username : Username
      *  - password : Password
      *
@@ -195,9 +195,9 @@ class Events
     /**
      * Event triggered after the authentication process
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context    : iMSCP\Authentication\AuthService instance
-     *  - authResult : iMSCP\Authentication\AuthResult object
+     * ServerPlane\Event\Event object parameters:
+     *  - context    : ServerPlane\Authentication\AuthService instance
+     *  - authResult : ServerPlane\Authentication\AuthResult object
      *
      * @const string
      */
@@ -206,8 +206,8 @@ class Events
     /**
      * Event triggered before an user identity is set
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context  : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context  : ServerPlane\Authentication\AuthService instance
      *  - identity : stdClass object containing user identity data
      *
      * @const string
@@ -217,8 +217,8 @@ class Events
     /**
      * Event triggered after an user identity is set
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Authentication\AuthService instance
      *
      * @const string
      */
@@ -227,8 +227,8 @@ class Events
     /**
      * Event triggered before an user identity is unset
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Authentication\AuthService instance
      *
      * @const string
      */
@@ -237,8 +237,8 @@ class Events
     /**
      * Event triggered after an user identity is unset
      *
-     * iMSCP\Event\Event object parameter:
-     *  - context : iMSCP\Authentication\AuthService instance
+     * ServerPlane\Event\Event object parameter:
+     *  - context : ServerPlane\Authentication\AuthService instance
      *
      * @const string
      */
@@ -261,7 +261,7 @@ class Events
     /**
      * Event triggered before user addition (admin, reseller)
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - userData : User login and personal data
      *
      * @const string
@@ -271,7 +271,7 @@ class Events
     /**
      * Event triggered after user addition (admin, reseller)
      *
-     * iMSCP\Event\Event objectparameters:
+     * ServerPlane\Event\Event objectparameters:
      *  - userId   : User unique identifier
      *  - userData : User login and personal data
      *
@@ -282,7 +282,7 @@ class Events
     /**
      * Event triggered before user edition
      *
-     * iMSCP\Event\Event objectparameters:
+     * ServerPlane\Event\Event objectparameters:
      *  - userId   : User unique identifier
      *  - userData : User login and personal data. Depending on context, some
      *               data can be unavailable
@@ -294,7 +294,7 @@ class Events
     /**
      * Event triggered after user edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - userId   : User unique identifier
      *  - userData : User login and personal data Depending on context, some
      *               data can be unavailable
@@ -306,7 +306,7 @@ class Events
     /**
      * Event triggered before user deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - userId : User unique identifier
      *
      * @const string
@@ -316,7 +316,7 @@ class Events
     /**
      * Event triggered after user deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - userId : User unique identifier
      *
      * @const string
@@ -327,7 +327,7 @@ class Events
      * Event triggered when a reseller account is moved from one administrator
      * to another administrator
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - resellerId          : Reseller unique identifier
      *  - fromAdministratorId : Administrator unique identifier
      *  - toAdministratorId   : Administrator unique identifier
@@ -340,7 +340,7 @@ class Events
      * Event triggered when a customer account is moved from one reseller to
      * another reseller
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - customerId     : Customer unique identifier
      *  - fromResellerId : Reseller unique identifier
      *  - toResellerId   : Reseller unique identifier
@@ -352,7 +352,7 @@ class Events
     /**
      * Event triggered before customer account deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - customerId : Customer unique identifier
      *
      * @const string
@@ -362,7 +362,7 @@ class Events
     /**
      * Event triggered after customer account deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - customerId : Customer unique identifier
      *
      * @const string
@@ -372,7 +372,7 @@ class Events
     /**
      * Event triggered before FTP user addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ftpUserId    : FTP user unique identifier
      *  - ftpPassword  : FTP user password
      *  - ftpUserUid   : FTP user uid
@@ -387,7 +387,7 @@ class Events
     /**
      * Event triggered after FTP user addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ftpUserId    : FTP user unique identifier
      *  - ftpPassword  : FTP user password
      *  - ftpUserUid   : FTP user uid
@@ -402,7 +402,7 @@ class Events
     /**
      * Event triggered before FTP user edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ftpUserId   : FTP user unique identifier
      *  - ftpPassword : FTP user password
      *  - ftpUserHome : FTP user home
@@ -414,7 +414,7 @@ class Events
     /**
      * Event triggered after FTP user edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ftpUserId   : FTP user unique identifier
      *  - ftpPassword : FTP user password
      *  - ftpUserHome : FTP user home
@@ -426,7 +426,7 @@ class Events
     /**
      * Event triggered before FTP user deletion
      *
-     * iMSCP\Event\Event objectparameter:
+     * ServerPlane\Event\Event objectparameter:
      *  - ftpUserId : FTP user unique identifier
      *
      * @const string
@@ -436,7 +436,7 @@ class Events
     /**
      * Event triggered after FTP user deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - ftpUserId : FTP user unique identifier
      *
      * @const string
@@ -446,7 +446,7 @@ class Events
     /**
      * Event triggered triggered before SQL user addition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      * - SqlUsername     : SQL username
      * - SqlUserHost     : SQL user host
      * - SqlUserPassword : SQL user password for new SQL user or empty string
@@ -460,7 +460,7 @@ class Events
     /**
      * Event triggered after SQL user addition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      * - SqlUserId       : SQL user unique identifier
      * - SqlUsername     : SQL username
      * - SqlUserHost     : SQL user host
@@ -475,7 +475,7 @@ class Events
     /**
      * Event triggered before SQL user edition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlUserId       : SQL user unique identifier
      *  - sqlUserPassword : SQL user password
      *
@@ -486,7 +486,7 @@ class Events
     /**
      * Event triggered after SQL user edition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlUserId : SQL user unique identifier
      *
      * @const string
@@ -496,7 +496,7 @@ class Events
     /**
      * Event triggered before SQL user deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlUserId   : SQL user unique identifier
      *  - sqlUsername : SQL username
      *  - sqlUserHost : SQL user host
@@ -508,7 +508,7 @@ class Events
     /**
      * Event triggered after SQL user deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlUserId : SQL user unique identifier
      *  - sqlUsername : SQL username
      *  - sqlUserHost : SQL user host
@@ -520,7 +520,7 @@ class Events
     /**
      * Event triggered before SQL database addition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - dbName : Database name
      *
      * @const string
@@ -530,7 +530,7 @@ class Events
     /**
      * Event triggered after SQl database addition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      * - dbId:  : Database unique identifier
      * - dbName : Database name
      *
@@ -541,7 +541,7 @@ class Events
     /**
      * Event triggered before SQL database deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlDbId : SQL database unique identifier
      *
      * @const string
@@ -551,7 +551,7 @@ class Events
     /**
      * Event triggered after SQL database deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - sqlDbId : SQL database unique identifier
      *
      * @const string
@@ -561,7 +561,7 @@ class Events
     /**
      * Event triggered before custom DNS resource record addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainId : Customer main domain unique identifier
      *  - aliasId  : Domain alias unique identifier, 0 if no domain alias
      *  - name     : DNS resource record name field, including TTL
@@ -576,7 +576,7 @@ class Events
     /**
      * Event triggered after custom DNS resource record addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - id       : DNS resource record unique identifier
      *  - domainId : Customer main domain unique identifier
      *  - aliasId  : Domain alias unique identifier, 0 if no domain alias
@@ -592,7 +592,7 @@ class Events
     /**
      * Event triggered before custom DNS resource record edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - id       : DNS resource record unique identifier
      *  - domainId : Customer main domain unique identifier
      *  - aliasId  : Domain alias unique identifier, 0 if no domain alias
@@ -608,7 +608,7 @@ class Events
     /**
      * Event triggered after custom DNS resource record edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - id       : DNS resource record unique identifier
      *  - domainId : Customer main domain unique identifier
      *  - aliasId  : Domain alias unique identifier, 0 if no domain alias
@@ -624,7 +624,7 @@ class Events
     /**
      * Event triggered before custom DNS resource record deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - id : DNS resource record unique identifier
      *
      * @const string
@@ -634,7 +634,7 @@ class Events
     /**
      * Event triggered after custom DNS resource record deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - id : DNS resource record unique identifier
      *
      * @const string
@@ -644,8 +644,8 @@ class Events
     /**
      * Event triggered before injection of plugin service providers
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -654,8 +654,8 @@ class Events
     /**
      * Event triggered before injection of plugin routes
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -664,8 +664,8 @@ class Events
     /**
      * Event triggered before plugin list update
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -674,8 +674,8 @@ class Events
     /**
      * Event triggered after plugin list update
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -684,8 +684,8 @@ class Events
     /**
      * Event triggered before plugin data synchronization
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -694,8 +694,8 @@ class Events
     /**
      * Event triggered after plugin data synchronization
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *
      * @const string
      */
@@ -704,8 +704,8 @@ class Events
     /**
      * Event triggered before plugin installation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -715,8 +715,8 @@ class Events
     /**
      * Event triggered after plugin installation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -726,8 +726,8 @@ class Events
     /**
      * Event triggered before plugin activation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -737,8 +737,8 @@ class Events
     /**
      * Event triggered after plugin activation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -748,8 +748,8 @@ class Events
     /**
      * Event triggered before plugin deactivation
      *
-     * iMSCP\Event\Event object parameter:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameter:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -759,8 +759,8 @@ class Events
     /**
      * Event triggered after plugin deactivation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -770,8 +770,8 @@ class Events
     /**
      * Event triggered before plugin update
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager     : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager     : ServerPlane\Plugin\PluginManager instance
      *  - pluginName        : Plugin name
      *  - pluginFromVersion : Version from which plugin is being updated
      *  - PluginToVersion   : Version to which plugin is being updated
@@ -783,8 +783,8 @@ class Events
     /**
      * Event triggered after plugin update
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager     : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager     : ServerPlane\Plugin\PluginManager instance
      *  - pluginName        : Plugin name
      *  - PluginFromVersion : Version to which plugin has been updated
      *  - PluginToVersion   : Version from which plugin has been updated
@@ -796,8 +796,8 @@ class Events
     /**
      * Event triggered before plugin uninstallation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -807,8 +807,8 @@ class Events
     /**
      * Event triggered after plugin uninstallation
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -818,8 +818,8 @@ class Events
     /**
      * Event triggered before plugin deletion
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -829,8 +829,8 @@ class Events
     /**
      * Event triggered after plugin deletion
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -840,8 +840,8 @@ class Events
     /**
      * Event triggered before plugin protection
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -851,8 +851,8 @@ class Events
     /**
      * Event triggered after plugin protection
      *
-     * iMSCP\Event\Event object parameters:
-     *  - pluginManager : iMSCP\Plugin\PluginManager instance
+     * ServerPlane\Event\Event object parameters:
+     *  - pluginManager : ServerPlane\Plugin\PluginManager instance
      *  - pluginName    : Plugin name
      *
      * @const string
@@ -862,7 +862,7 @@ class Events
     /**
      * Event triggered before plugin locking.
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - pluginName : Plugin name
      *
      * @const string
@@ -872,7 +872,7 @@ class Events
     /**
      * Event triggered ater plugin locking
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - pluginName : Plugin name
      *
      * @const string
@@ -882,7 +882,7 @@ class Events
     /**
      * Event triggered before plugin unlocking
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - pluginName : Plugin name
      *
      * @const string
@@ -892,7 +892,7 @@ class Events
     /**
      * Event triggered after plugin unlocking
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - pluginName : Plugin name
      *
      * @const string
@@ -902,7 +902,7 @@ class Events
     /**
      * Event triggered before domain (customer account) addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - createdBy     : Reseller unique identifier
      *  - customerId    : Customer unique identifier
      *  - customerEmail : Customer email address
@@ -921,7 +921,7 @@ class Events
     /**
      * Event triggered after domain (customer account) addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - createdBy     : Reseller unique identifier
      *  - customerId    : Customer unique identifier
      *  - customerEmail : Customer email address
@@ -942,7 +942,7 @@ class Events
     /**
      * Event triggered before domain edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainId     : Domain unique identifier
      *  - domainName   : Domain name
      *  - mountPoint   : Domainmount point
@@ -959,7 +959,7 @@ class Events
     /**
      * Event triggered after domain edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainId     : Domain unique identifier
      *  - domainName   : Domain name
      *  - mountPoint   : Domainmount point
@@ -976,7 +976,7 @@ class Events
     /**
      * Event triggered after subdomain addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainName  : Subdomain name
      *  - subdomainType  : Subdomain type, either 'als' or 'dmn' depending on
      *                     parent domain type
@@ -997,7 +997,7 @@ class Events
     /**
      * Event triggered after subdomain addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainId    : Subdomain unique identifier
      *  - subdomainName  : Subdomain name
      *  - subdomainType  : Subdomain type, either 'als' or 'dmn' depending on
@@ -1019,7 +1019,7 @@ class Events
     /**
      * Event triggered before subdomain edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainId   : Subdomain unique identifier
      *  - subdomainName : Subdomain name
      *  - subdomainType : Subdomain type, either 'als' or 'dmn' depending on
@@ -1039,7 +1039,7 @@ class Events
     /**
      * Event triggered after subdomain edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainId   : Subdomain unique identifier
      *  - subdomainName : Subdomain name
      *  - subdomainType : Subdomain type, either 'als' or 'dmn' depending on
@@ -1059,7 +1059,7 @@ class Events
     /**
      * Event triggered before subdomain deletion
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainId   : Subdomain unique identifier
      *  - subdomainName : Subdomain name
      *  - subdomainType : Subdomain type, either 'sub' or 'alssub' depending on
@@ -1074,7 +1074,7 @@ class Events
     /**
      * Event triggered after subdomain deletion
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - subdomainId   : Subdomain unique identifier
      *  - subdomainName : Subdomain name
      *  - subdomainType : Subdomain type, either 'sub' or 'alssub' depending on
@@ -1089,7 +1089,7 @@ class Events
     /**
      * Event triggered before domain alias addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainId: Customer main domain unique identifier
      *  - domainAliasName: Domain alias name
      *  - mountPoint: Domain alias mount point
@@ -1107,7 +1107,7 @@ class Events
     /**
      * Event triggered after domain alias addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainId: Customer main domain unique identifier
      *  - domainAliasId: Domain alias unique identifier
      *  - domainAliasName: Domain alias name
@@ -1126,7 +1126,7 @@ class Events
     /**
      * Event triggered before domain alias edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainAliasId  : Domain alias unique identifier
      *  - domainAliasName: Domain alias name
      *  - mountPoint     : Domain alias mount point
@@ -1144,7 +1144,7 @@ class Events
     /**
      * Event triggered after domain alias edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - domainAliasId   : Domain alias unique identifier
      *  - domainAliasName : Domain alias name
      *  - mountPoint      : Domain alias mount point
@@ -1162,7 +1162,7 @@ class Events
     /**
      * Event triggered before domain alias deletion
      *
-     * The listeners receive an iMSCP\Event\Event object with the following
+     * The listeners receive an ServerPlane\Event\Event object with the following
      * parameter:
      *
      * - domainAliasId : Domain alias unique identifier
@@ -1174,7 +1174,7 @@ class Events
     /**
      * Event triggered before domain alias deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - domainAliasId : Domain alias unique identifier
      *
      * @const string
@@ -1184,7 +1184,7 @@ class Events
     /**
      * Event triggered before mail account addition.
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - mailUsername : Mail account local part
      *  - mailAddress  : Mail account address
      *
@@ -1195,7 +1195,7 @@ class Events
     /**
      * Event triggered after mail account addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - mailId       : Mail account unique identifier
      *  - mailUsername : Mail account local part
      *  - mailAddress  : Mail account address
@@ -1207,7 +1207,7 @@ class Events
     /**
      * Event triggered before mail account edition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailId : mailId: Mail account unique identifier
      *
      * @const string
@@ -1217,7 +1217,7 @@ class Events
     /**
      * Event triggered after mail account edition
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailId : mailId: Mail account unique identifier
      *
      * @const string
@@ -1227,7 +1227,7 @@ class Events
     /**
      * Event triggered before mail account deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailId : mailId: Mail account unique identifier
      *
      * @const string
@@ -1237,7 +1237,7 @@ class Events
     /**
      * Event triggered after mail account deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailId : Mail account unique identifier
      *
      * @const string
@@ -1247,7 +1247,7 @@ class Events
     /**
      * Event triggered before catch-all account addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - mailCatchallDomain    : Catch-all account domain
      *  - mailCatchallAddresses : Catch-all account addresses
      *
@@ -1258,7 +1258,7 @@ class Events
     /**
      * Event triggered after catch-all account addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - mailCatchallId        : Catch-all account unique identifier
      *  - mailCatchallDomain    : Catch-all account domain
      *  - mailCatchallAddresses : Catch-all account addresses
@@ -1270,7 +1270,7 @@ class Events
     /**
      * Event triggered before catch-all acount deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailCatchallId : Catch-all account unique identifier
      *
      * @const string
@@ -1280,7 +1280,7 @@ class Events
     /**
      * Event triggered after catch-all acount deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - mailCatchallId : Catch-all account unique identifier
      *
      * @const string
@@ -1290,8 +1290,8 @@ class Events
     /**
      * Event triggered before preparation of SQL statement
      *
-     * iMSCP\Database\DatabaseEvent object parameters:
-     *  - context : iMSCP\Database\DatabaseMysql object
+     * ServerPlane\Database\DatabaseEvent object parameters:
+     *  - context : ServerPlane\Database\DatabaseMysql object
      *  - query   : SQL statement being prepared
      *
      * @const string
@@ -1301,8 +1301,8 @@ class Events
     /**
      * Event triggered after preparation of a SQL statement
      *
-     * iMSCP\Database\DatabaseStatementEvent object parameters:
-     *  - context   : iMSCP\Database\DatabaseMysql object
+     * ServerPlane\Database\DatabaseStatementEvent object parameters:
+     *  - context   : ServerPlane\Database\DatabaseMysql object
      *  - statement : PDOStatement object
      *
      * @const string
@@ -1314,12 +1314,12 @@ class Events
      *
      * Depending on context:
      *
-     * iMSCP\Database\DatabaseStatementEvent object parameters:
-     *   - context  : iMSCP\Database\DatabaseMysql object
+     * ServerPlane\Database\DatabaseStatementEvent object parameters:
+     *   - context  : ServerPlane\Database\DatabaseMysql object
      *   - statement: PDOStatement object
      * or
-     * iMSCP\Database\DatabaseEvent object parameters:
-     *   - context : iMSCP\Database\DatabaseMysql object
+     * ServerPlane\Database\DatabaseEvent object parameters:
+     *   - context : ServerPlane\Database\DatabaseMysql object
      *   - query   : SQL statement being prepared and executed (PDO::query())
      *
      * @const string
@@ -1329,8 +1329,8 @@ class Events
     /**
      * Event triggered after execution of a SQL prepared statement
      *
-     * iMSCP\Database\DatabaseStatementEvent object parameters:
-     *  - context   : An iMSCP\Database\DatabaseMysql object
+     * ServerPlane\Database\DatabaseStatementEvent object parameters:
+     *  - context   : An ServerPlane\Database\DatabaseMysql object
      *  - statement : PDOStatement object
      *
      * @const string
@@ -1340,8 +1340,8 @@ class Events
     /**
      * Event triggered before loading of first parent template
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context     : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context     : ServerPlane\TemplateEngine instance
      *  - templatePath: Template path
      *
      * @const string
@@ -1351,8 +1351,8 @@ class Events
     /**
      * Event triggered after loading of first parent template
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context         : An iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context         : An ServerPlane\TemplateEngine instance
      *  - templateContent : Template content
      *
      * @const string
@@ -1362,8 +1362,8 @@ class Events
     /**
      * Event triggered before template loading
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context      : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context      : ServerPlane\TemplateEngine instance
      *  - templatePath : Template path
      *
      * @const string
@@ -1373,8 +1373,8 @@ class Events
     /**
      * Event triggered after template loading
      *
-     * iMSCP\Event\Event object parameters:
-     *  - context         : iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameters:
+     *  - context         : ServerPlane\TemplateEngine instance
      *  - templateContent : Template content
      *
      * @const string
@@ -1384,10 +1384,10 @@ class Events
     /**
      * Event triggered on template parsing
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - pname          : Parent template name
      *  - tname          : template name
-     *  - templateEngine : iMSCP\TemplateEngine instance
+     *  - templateEngine : ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -1396,8 +1396,8 @@ class Events
     /**
      * Event triggered before navigation generation
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine: iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine: ServerPlane\TemplateEngine instance
      *
      * @const string
      */
@@ -1406,8 +1406,8 @@ class Events
     /**
      * Event triggered after navigation generation
      *
-     * iMSCP\Event\Event object parameter:
-     *  - templateEngine: iMSCP\TemplateEngine instance
+     * ServerPlane\Event\Event object parameter:
+     *  - templateEngine: ServerPlane\TemplateEngine instance
      *
      * @const string
      *
@@ -1417,7 +1417,7 @@ class Events
     /**
      * Event triggered before domain (customer account) activation/deactivation
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - customerId : Customer unique identifier
      *  - action     : The action taking place, either 'activate' or
      *                 'deactivate'
@@ -1429,7 +1429,7 @@ class Events
     /**
      * Event triggered after domain (customer account) activation/deactivation
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - customerId : Customer unique identifier
      *  - action     : The action taking place, either 'activate' or
      *                 'deactivate'
@@ -1441,7 +1441,7 @@ class Events
     /**
      * Event triggered before an admin or reseller send a circular
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - sender_name  : Sender name
      *  - sender_email : Sender email
      *  - rcpt_to      : Recipient type, either 'all_users',
@@ -1458,7 +1458,7 @@ class Events
     /**
      * Event triggered after an admin or reseller has sent a circular
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - sender_name  : Sender name
      *  - sender_email : Sender email
      *  - rcpt_to      : Recipient type, either 'all_users',
@@ -1475,7 +1475,7 @@ class Events
     /**
      * Event triggered by the i18n_getJsTranslations() function
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - translations : An ArrayObject that allows third-party components to
      *                   add their own JS translations
      *
@@ -1487,7 +1487,7 @@ class Events
     /**
      * Event triggered by the send_mail() function
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - mail_data : An ArrayObject that allows third-party components to
      *                override mail data which are:
      *               - mail_id      : Mail unique identifier
@@ -1512,7 +1512,7 @@ class Events
     /**
      * Event triggered on IP address addition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ip_number      : IP address
      *  - ip_netmask     : IP netmask
      *  - ip_card        : Network interface to which IP address is attached
@@ -1525,7 +1525,7 @@ class Events
     /**
      * Event triggered on IP address edition
      *
-     * iMSCP\Event\Event object parameters:
+     * ServerPlane\Event\Event object parameters:
      *  - ip_id          : IP address unique identifier
      *  - ip_number      : IP address
      *  - ip_netmask     : IP netmask
@@ -1539,7 +1539,7 @@ class Events
     /**
      * Event triggered on IP address deletion
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      *  - ip_id : IP address unique identifier
      *
      * @const string
@@ -1549,7 +1549,7 @@ class Events
     /**
      * Event triggered on page messages generation
      *
-     * iMSCP\Event\Event object parameter:
+     * ServerPlane\Event\Event object parameter:
      * - flashMessenger : Zend_Controller_Action_Helper_FlashMessenger instance
      *
      * @const string

@@ -33,8 +33,12 @@ on:
         description: The CI image to boot
         type: string
         default: ghcr.io/saygoweb/serverplane-ci:trixie
-      imscp-ref:
+      serverplane-ref:
         description: The saygoweb/serverplane ref whose docker/ci scripts drive the run
+        type: string
+        default: ''
+      imscp-ref: # old name
+        description: Old name of serverplane-ref
         type: string
         default: main
 
@@ -55,7 +59,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: saygoweb/serverplane
-          ref: ${{ inputs.imscp-ref }}
+          ref: ${{ inputs.serverplane-ref || inputs.imscp-ref }} # imscp-ref: old name
           path: imscp
           sparse-checkout: docker/ci
 
@@ -79,7 +83,9 @@ jobs:
       - name: Test
         env:
           COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
-          IMSCP_CI_IMAGE: ${{ inputs.image }}
+          SERVERPLANE_CI_IMAGE: ${{ inputs.image }}
+          # For a ref from before the rename, whose scripts read only this.
+          IMSCP_CI_IMAGE: ${{ inputs.image }} # old name
           SETUP: ${{ inputs.setup }}
           TEST: ${{ inputs.test }}
           INSTALL: ${{ inputs.install }}

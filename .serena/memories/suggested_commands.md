@@ -23,7 +23,7 @@ up root-owned in a checkout.
 
 ## Dev environments
 
-    docker/imscp <cmd>              # container dev server — see `mem:docker/core`
+    docker/serverplane <cmd>              # container dev server — see `mem:docker/core`
 
 ## git / gh
 

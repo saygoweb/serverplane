@@ -27,9 +27,9 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Assertion;
+namespace ServerPlane\Assertion;
 
-use iMSCP\Registry;
+use ServerPlane\Registry;
 use Zend_Acl;
 use Zend_Acl_Assert_Interface;
 use Zend_Acl_Resource_Interface;
@@ -37,7 +37,7 @@ use Zend_Acl_Role_Interface;
 
 /**
  * Class ClientHasSupportFeatureAssertion
- * @package iMSCP\Assertion
+ * @package ServerPlane\Assertion
  */
 class ClientHasSupportFeatureAssertion implements Zend_Acl_Assert_Interface
 {

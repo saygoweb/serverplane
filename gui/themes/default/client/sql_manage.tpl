@@ -8,7 +8,7 @@
             msg = "{TR_USER_MESSAGE_DELETE}"
         }
 
-        return jQuery.imscp.confirm(sprintf(msg, subject), function(ret) {
+        return jQuery.serverplane.confirm(sprintf(msg, subject), function(ret) {
             if(ret) {
                 window.location.href = url;
             }

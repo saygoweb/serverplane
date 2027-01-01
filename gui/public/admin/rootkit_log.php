@@ -25,12 +25,12 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
 check_login('admin');
 EventAggregator::getInstance()->dispatch(Events::onAdminScriptStart);
@@ -62,7 +62,7 @@ foreach ($antiRootkitLogFiles as $antiRootkit => $logVar) {
 
 if (!empty($antiRootkitLogFiles)) {
     /** @var Zend_Cache_Core $cache */
-    $cache = Registry::get('iMSCP_Application')->getCache();
+    $cache = Registry::get('ServerPlane_Application')->getCache();
 
     foreach ($antiRootkitLogFiles AS $antiRootkit => $logVar) {
         $logFile = $config[$logVar];

@@ -1,7 +1,7 @@
 
 <script>
     $(function() {
-        $.each(imscp_i18n.core.error_field_stack, function (i, k) {
+        $.each(serverplane_i18n.core.error_field_stack, function (i, k) {
             $("#" + k).css("border-color", "#ca1d11");
         });
 

@@ -27,10 +27,10 @@
 
 declare(strict_types=1);
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\TemplateEngine;
-use iMSCP\VirtualFileSystem;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\TemplateEngine;
+use ServerPlane\VirtualFileSystem;
 
 /**
  * Is the given directory hidden inside the mountpoints?
@@ -159,7 +159,7 @@ function generateDirectoryList(TemplateEngine $tpl): void
     }
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('all');
 EventAggregator::getInstance()->dispatch(Events::onSharedScriptStart);

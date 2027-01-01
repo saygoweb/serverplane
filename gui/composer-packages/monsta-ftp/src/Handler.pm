@@ -26,11 +26,11 @@ package Package::WebFtpClients::MonstaFTP::Handler;
 use strict;
 use warnings;
 use File::Spec;
-use iMSCP::Cwd '$CWD';
-use iMSCP::Debug 'error';
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::TemplateParser qw/ getBloc replaceBloc process /;
+use ServerPlane::Cwd '$CWD';
+use ServerPlane::Debug 'error';
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::TemplateParser qw/ getBloc replaceBloc process /;
 use parent 'Common::Object';
 
 # Where Composer puts the MonstaFTP application (saygoweb/Monsta-FTP, the
@@ -79,7 +79,7 @@ sub install
 {
     my ( $self ) = @_;
 
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     my $rs = $self->_buildConfigFile();
     $rs ||= $self->_buildHttpdConfigFile();
@@ -95,10 +95,10 @@ sub install
 
 sub postinstall
 {
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     if ( -l "$CWD/public/tools/monstaftp" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$CWD/public/tools/monstaftp"
         )->delFile();
         return $rs if $rs;
@@ -128,17 +128,17 @@ sub postinstall
 
 sub uninstall
 {
-    local $CWD = $::imscpConfig{'GUI_ROOT_DIR'};
+    local $CWD = $::serverplaneConfig{'GUI_ROOT_DIR'};
 
     if ( -l "$CWD/public/tools/monstaftp" ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => "$CWD/public/tools/monstaftp"
         )->delFile();
         return $rs if $rs;
     }
 
     if ( -f '/etc/nginx/imscp_monstaftp.conf' ) {
-        my $rs = iMSCP::File->new(
+        my $rs = ServerPlane::File->new(
             filename => '/etc/nginx/imscp_monstaftp.conf'
         )->delFile();
         return $rs if $rs;
@@ -205,7 +205,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self;
 }
 
@@ -226,10 +226,10 @@ sub _buildConfigFile
         my $data = {
             # Passive mode, except with vsftpd: it can't work on a per-IP
             # basis (IP masquerading).
-            FTP_PASSIVE => $::imscpConfig{'FTPD_SERVER'} eq 'vsftpd' ? 0 : 1,
+            FTP_PASSIVE => $::serverplaneConfig{'FTPD_SERVER'} eq 'vsftpd' ? 0 : 1,
             FTP_SSL     => ::setupGetQuestion( 'SERVICES_SSL_ENABLED' ) eq 'yes'
                 ? 1 : 0,
-            TMP_DIR     => "$::imscpConfig{'GUI_ROOT_DIR'}/data/tmp"
+            TMP_DIR     => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/tmp"
         };
 
         my $rs = $self->{'events'}->trigger(
@@ -238,13 +238,13 @@ sub _buildConfigFile
         return $rs if $rs;
 
         unless ( defined $cfgTpl ) {
-            $cfgTpl = iMSCP::File->new(
-                filename => './vendor/imscp/monsta-ftp/src/config.php'
+            $cfgTpl = ServerPlane::File->new(
+                filename => './vendor/serverplane/monsta-ftp/src/config.php'
             )->get();
             return 1 unless defined $cfgTpl;
         }
 
-        my $file = iMSCP::File->new( filename => "./$APP_DIR/config.php" );
+        my $file = ServerPlane::File->new( filename => "./$APP_DIR/config.php" );
         $file->set( process( $data, $cfgTpl ));
         $file->save();
     };
@@ -266,12 +266,12 @@ sub _buildConfigFile
 
 sub _buildHttpdConfigFile
 {
-    my $rs = iMSCP::File->new(
-        filename => "$CWD/vendor/imscp/monsta-ftp/src/nginx.conf"
+    my $rs = ServerPlane::File->new(
+        filename => "$CWD/vendor/serverplane/monsta-ftp/src/nginx.conf"
     )->copyFile( '/etc/nginx/imscp_monstaftp.conf' );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => '/etc/nginx/imscp_monstaftp.conf'
     );
     return 1 unless defined( my $fileC = $file->getAsRef());

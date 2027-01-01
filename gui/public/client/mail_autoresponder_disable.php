@@ -25,8 +25,8 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 
 /**
  * Checks the given mail account
@@ -71,7 +71,7 @@ function deactivateAutoresponder($mailAccountId)
     set_page_message(tr('Autoresponder has been deactivated.'), 'success');
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

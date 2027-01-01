@@ -5,21 +5,21 @@
         var msg;
         switch (recordType) {
             case 'als':
-                msg = imscp_i18n.core.als_delete_alert;
+                msg = serverplane_i18n.core.als_delete_alert;
                 break;
             case 'sub':
-                msg = imscp_i18n.core.sub_delete_alert;
+                msg = serverplane_i18n.core.sub_delete_alert;
                 break;
             default:
-                msg = imscp_i18n.core.dns_delete_alert;
+                msg = serverplane_i18n.core.dns_delete_alert;
         }
 
-        return jQuery.imscp.confirmOnclick(link, msg);
+        return jQuery.serverplane.confirmOnclick(link, msg);
     }
 
     $(function () {
         $(".datatable").dataTable({
-            language: imscp_i18n.core.dataTable,
+            language: serverplane_i18n.core.dataTable,
             displayLength: 10,
             stateSave: true,
             pagingType: "simple"

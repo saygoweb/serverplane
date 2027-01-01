@@ -26,14 +26,14 @@ package Servers::sqld::mysql;
 use strict;
 use warnings;
 use Class::Autouse qw/ :nostat Servers::sqld::mysql::installer Servers::sqld::mysql::uninstaller /;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error getMessageByType /;
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
-use iMSCP::Service;
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error getMessageByType /;
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Service;
 use version;
 use parent 'Common::SingletonClass';
 
@@ -49,7 +49,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -96,7 +96,7 @@ sub postinstall
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable( 'mysql' ); };
+    eval { ServerPlane::Service->getInstance()->enable( 'mysql' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -146,14 +146,14 @@ sub setEnginePermissions
 
     my $rs = $self->{'events'}->trigger( 'beforeSqldSetEnginePermissions' );
     $rs ||= setRights( "$self->{'config'}->{'SQLD_CONF_DIR'}/my.cnf", {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'},
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'},
         mode  => '0644'
     } );
     $rs ||= setRights(
         "$self->{'config'}->{'SQLD_CONF_DIR'}/conf.d/imscp.cnf",
         {
-            user  => $::imscpConfig{'ROOT_USER'},
+            user  => $::serverplaneConfig{'ROOT_USER'},
             group => $self->{'config'}->{'SQLD_GROUP'},
             mode  => '0640'
         }
@@ -177,7 +177,7 @@ sub restart
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart( 'mysql' ); };
+    eval { ServerPlane::Service->getInstance()->restart( 'mysql' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -206,7 +206,7 @@ sub createUser
     defined $password or die( '$password parameter is not defined' );
 
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         $dbh->do(
             'CREATE USER ?@? IDENTIFIED BY ?'
                 . ( version->parse( $self->getVersion()) >= version->parse( '5.7.6' )
@@ -243,7 +243,7 @@ sub dropUser
 
     local $@;
     eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         return unless $dbh->selectrow_hashref(
             'SELECT 1 FROM mysql.user WHERE user = ? AND host = ?',
             undef,
@@ -306,11 +306,11 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/mysql";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/mysql";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/mysql.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/mysql.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -330,9 +330,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/mysql.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/mysql.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/mysql.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -348,7 +348,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/mysql.data.dist"
     )->moveFile(
         "$self->{'cfgDir'}/mysql.data"

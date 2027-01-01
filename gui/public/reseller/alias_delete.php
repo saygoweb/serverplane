@@ -25,10 +25,10 @@
  * PhpIncludeInspection
  */
 
-require 'imscp-lib.php';
+require 'serverplane-lib.php';
 
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
 
 check_login('reseller');
 EventAggregator::getInstance()->dispatch(Events::onResellerScriptStart);

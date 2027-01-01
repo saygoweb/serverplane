@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace iMSCP;
+namespace ServerPlane;
 
 use Zend_Registry;
 

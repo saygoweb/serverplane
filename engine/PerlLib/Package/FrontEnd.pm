@@ -27,33 +27,33 @@ use strict;
 use warnings;
 use File::Basename;
 use File::Spec;
-use iMSCP::Boolean;
-use iMSCP::Config;
-use iMSCP::Crypt qw/ ALNUM apr1MD5 randomStr /;
-use iMSCP::Cwd '$CWD';
-use iMSCP::Database;
-use iMSCP::Debug qw/ error debug getMessageByType /;
-use iMSCP::Dialog::InputValidation qw/
+use ServerPlane::Boolean;
+use ServerPlane::Config;
+use ServerPlane::Crypt qw/ ALNUM apr1MD5 randomStr /;
+use ServerPlane::Cwd '$CWD';
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ error debug getMessageByType /;
+use ServerPlane::Dialog::InputValidation qw/
     $LAST_VALIDATION_ERROR
     isValidUsername isValidPassword isValidEmail
     isValidDomain isNumber isNumberInRange
     isStringNotInList
 /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::Service;
-use iMSCP::SystemGroup;
-use iMSCP::SystemUser;
-use iMSCP::Net;
-use iMSCP::OpenSSL;
-use iMSCP::ProgramFinder;
-use iMSCP::Rights 'setRights';
-use iMSCP::Stepper qw/ startDetail endDetail step /;
-use iMSCP::SystemUser;
-use iMSCP::TemplateParser qw/ replaceBloc process getBloc /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::Service;
+use ServerPlane::SystemGroup;
+use ServerPlane::SystemUser;
+use ServerPlane::Net;
+use ServerPlane::OpenSSL;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Rights 'setRights';
+use ServerPlane::Stepper qw/ startDetail endDetail step /;
+use ServerPlane::SystemUser;
+use ServerPlane::TemplateParser qw/ replaceBloc process getBloc /;
 use Net::LibIDN qw/ idn_to_ascii idn_to_unicode /;
 use Servers::httpd;
 use Servers::mta;
@@ -86,7 +86,7 @@ sub getPriority
 
  Register setup event listeners
 
- Param iMSCP::EventManager \%events
+ Param ServerPlane::EventManager \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -108,22 +108,22 @@ sub registerSetupListeners
         0;
     } );
     $rs ||= $events->registerOne( 'beforeSetupPreInstallServers', sub {
-        $rs = setRights( $::imscpConfig{'ROOT_DIR'}, {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_GROUP'},
+        $rs = setRights( $::serverplaneConfig{'ROOT_DIR'}, {
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_GROUP'},
             mode  => '0755'
         } );
         $rs ||= $self->_createMasterWebUser();
         $rs ||= $self->setGuiPermissions();
     }, 20 );
     $rs ||= $events->registerOne( 'beforeSetupPreInstallServers', sub {
-        return 0 if iMSCP::Getopt->skipComposerUpdate;
+        return 0 if $self->_skipComposerUpdate();
 
         eval {
-            my $composer = iMSCP::Composer->new(
-                user          => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                    . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-                composer_home => "$::imscpConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
+            my $composer = ServerPlane::Composer->new(
+                user          => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                    . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+                composer_home => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent/.composer",
             );
 
             my $stdRoutine = sub {
@@ -141,13 +141,14 @@ EOT
 
             startDetail;
             $composer->setStdRoutines( $stdRoutine, $stdRoutine );
-            $composer->installComposer( $::imscpConfig{'COMPOSER_VERSION'} );
-            $composer->clearCache() if iMSCP::Getopt->clearComposerCache;
-            # The dependencies of the imscp/* packages have to be allowed to
-            # move with them, or a package whose requirements changed (such as
-            # imscp/phpmyadmin moving from PhpMyAdmin 4.9 to 5.2) would stay
-            # pinned to what the lock file holds for them.
-            $composer->update( TRUE, FALSE, '--with-dependencies', 'imscp/*' );
+            $composer->installComposer( $::serverplaneConfig{'COMPOSER_VERSION'} );
+            $composer->clearCache() if ServerPlane::Getopt->clearComposerCache;
+            # The dependencies of the serverplane/* and imscp/* packages have
+            # to be allowed to move with them, or a package whose requirements
+            # changed (such as serverplane/phpmyadmin moving from PhpMyAdmin
+            # 4.9 to 5.2) would stay pinned to what the lock file holds for
+            # them.
+            $composer->update( TRUE, FALSE, '--with-dependencies', 'serverplane/*', 'imscp/*' );
             endDetail;
         };
         if ( $@ ) {
@@ -220,7 +221,7 @@ sub postinstall
 
     local $@;
     eval {
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         $service->enable( $self->{'config'}->{'HTTPD_SNAME'} );
         $service->enable( 'imscp_panel' );
     };
@@ -260,7 +261,7 @@ sub dpkgPostInvokeTasks
             # Cover case where administrator removed the package
             # That should never occurs but...
             my $rs = $self->stopPhpFpm();
-            $rs ||= iMSCP::File->new(
+            $rs ||= ServerPlane::File->new(
                 filename => '/usr/local/sbin/imscp_panel'
             )->delFile();
             return $rs;
@@ -327,15 +328,15 @@ sub setEnginePermissions
         'beforeFrontEndSetEnginePermissions'
     );
     $rs ||= setRights( $self->{'config'}->{'HTTPD_CONF_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'ROOT_GROUP'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'ROOT_GROUP'},
         dirmode   => '0755',
         dirmode   => '0644',
         recursive => TRUE
     } );
     $rs ||= setRights( $self->{'config'}->{'HTTPD_LOG_DIR'}, {
-        user      => $::imscpConfig{'ROOT_USER'},
-        group     => $::imscpConfig{'ROOT_GROUP'},
+        user      => $::serverplaneConfig{'ROOT_USER'},
+        group     => $::serverplaneConfig{'ROOT_GROUP'},
         dirmode   => '0755',
         filemode  => '0640',
         recursive => TRUE
@@ -345,8 +346,8 @@ sub setEnginePermissions
     # Temporary directories as provided by nginx package (from Debian Team)
     if ( -d "$self->{'config'}->{'HTTPD_CACHE_DIR_DEBIAN'}" ) {
         $rs = setRights( $self->{'config'}->{'HTTPD_CACHE_DIR_DEBIAN'}, {
-            user  => $::imscpConfig{'ROOT_USER'},
-            group => $::imscpConfig{'ROOT_GROUP'}
+            user  => $::serverplaneConfig{'ROOT_USER'},
+            group => $::serverplaneConfig{'ROOT_GROUP'}
         } );
 
         for my $tmp ( 'body', 'fastcgi', 'proxy', 'scgi', 'uwsgi' ) {
@@ -366,7 +367,7 @@ sub setEnginePermissions
                 "$self->{'config'}->{'HTTPD_CACHE_DIR_DEBIAN'}/$tmp",
                 {
                     user  => $self->{'config'}->{'HTTPD_USER'},
-                    group => $::imscpConfig{'ROOT_GROUP'},
+                    group => $::serverplaneConfig{'ROOT_GROUP'},
                     mode  => '0700'
                 }
             );
@@ -378,8 +379,8 @@ sub setEnginePermissions
     return 0 unless -d "$self->{'config'}->{'HTTPD_CACHE_DIR_NGINX'}";
 
     $rs = setRights( $self->{'config'}->{'HTTPD_CACHE_DIR_NGINX'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'ROOT_GROUP'}
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'ROOT_GROUP'}
     } );
     return $rs if $rs;
 
@@ -402,7 +403,7 @@ sub setEnginePermissions
             "$self->{'config'}->{'HTTPD_CACHE_DIR_NGINX'}/$tmp",
             {
                 user  => $self->{'config'}->{'HTTPD_USER'},
-                group => $::imscpConfig{'ROOT_GROUP'},
+                group => $::serverplaneConfig{'ROOT_GROUP'},
                 mode  => '0700'
             }
         );
@@ -424,25 +425,25 @@ sub setGuiPermissions
 {
     my ( $self ) = @_;
 
-    my $ug = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
+    my $ug = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
 
     my $rs = $self->{'events'}->trigger( 'beforeFrontendSetGuiPermissions' );
-    $rs ||= setRights( $::imscpConfig{'GUI_ROOT_DIR'}, {
+    $rs ||= setRights( $::serverplaneConfig{'GUI_ROOT_DIR'}, {
         user      => $ug,
         group     => $ug,
         dirmode   => '0750',
         filemode  => '0640',
         recursive => TRUE
     } );
-    $rs ||= setRights( "$::imscpConfig{'GUI_ROOT_DIR'}/bin", {
+    $rs ||= setRights( "$::serverplaneConfig{'GUI_ROOT_DIR'}/bin", {
         filemode  => '0750',
         recursive => TRUE
     } );
-    $rs ||= setRights( "$::imscpConfig{'GUI_ROOT_DIR'}/vendor/bin", {
+    $rs ||= setRights( "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/bin", {
         filemode  => '0750',
         recursive => TRUE
-    } ) if -d "$::imscpConfig{'GUI_ROOT_DIR'}/vendor/bin";
+    } ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/bin";
     $rs ||= $self->{'events'}->trigger( 'afterFrontendSetGuiPermissions' );
 }
 
@@ -463,9 +464,9 @@ sub addUser
 
     return 0 if $data->{'STATUS'} eq 'tochangepwd';
 
-    iMSCP::SystemUser->new(
-        username => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'}
+    ServerPlane::SystemUser->new(
+        username => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}
     )->addToGroup(
         $data->{'GROUP'}
     );
@@ -540,7 +541,7 @@ sub disableSites
             . basename( $site, '.conf' );
         next unless -l $link;
 
-        $rs = iMSCP::File->new( filename => $link )->delFile();
+        $rs = ServerPlane::File->new( filename => $link )->delFile();
         return $rs if $rs;
 
         $self->{'reload'} = TRUE;
@@ -637,7 +638,7 @@ sub startNginx
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->start(
+    eval { ServerPlane::Service->getInstance()->start(
         $self->{'config'}->{'HTTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -664,7 +665,7 @@ sub stopNginx
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->stop(
+    eval { ServerPlane::Service->getInstance()->stop(
         "$self->{'config'}->{'HTTPD_SNAME'}"
     ); };
     if ( $@ ) {
@@ -691,7 +692,7 @@ sub reloadNginx
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->reload(
+    eval { ServerPlane::Service->getInstance()->reload(
         $self->{'config'}->{'HTTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -718,7 +719,7 @@ sub restartNginx
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart(
+    eval { ServerPlane::Service->getInstance()->restart(
         $self->{'config'}->{'HTTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -745,7 +746,7 @@ sub startPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->start( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->start( 'imscp_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -770,7 +771,7 @@ sub stopPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->stop( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->stop( 'imscp_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -795,7 +796,7 @@ sub reloadPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->reload( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->reload( 'imscp_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -820,7 +821,7 @@ sub restartPhpFpm
     return $rs if $rs;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->restart( 'imscp_panel' ); };
+    eval { ServerPlane::Service->getInstance()->restart( 'imscp_panel' ); };
     if ( $@ ) {
         error( $@ );
         return 1;
@@ -855,7 +856,7 @@ sub buildConfFile
 
     unless ( defined $cfgTpl ) {
         $file = "$self->{'cfgDir'}/$file" unless -d $path && $path ne './';
-        $cfgTpl = iMSCP::File->new( filename => $file )->get();
+        $cfgTpl = ServerPlane::File->new( filename => $file )->get();
         return 1 unless defined $cfgTpl;
     }
 
@@ -875,7 +876,7 @@ sub buildConfFile
     $options->{'destination'} ||=
         "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$filename";
 
-    my $fileHandler = iMSCP::File->new(
+    my $fileHandler = ServerPlane::File->new(
         filename => $options->{'destination'}
     );
     $rs = $fileHandler->set( $cfgTpl );
@@ -883,11 +884,11 @@ sub buildConfFile
     $rs ||= $fileHandler->owner(
         ( $options->{'user'}
             ? $options->{'user'}
-            : $::imscpConfig{'ROOT_USER'}
+            : $::serverplaneConfig{'ROOT_USER'}
         ),
         ( $options->{'group'}
             ? $options->{'group'}
-            : $::imscpConfig{'ROOT_GROUP'}
+            : $::serverplaneConfig{'ROOT_GROUP'}
         )
     );
     $rs ||= $fileHandler->mode(
@@ -914,11 +915,11 @@ sub _init
     my ( $self ) = @_;
 
     @{ $self }{qw/ start reload restart /} = ( FALSE, FALSE, FALSE );
-    $self->{'events'} = iMSCP::EventManager->getInstance();
-    $self->{'cfgDir'} = "$::imscpConfig{'CONF_DIR'}/frontend";
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
+    $self->{'cfgDir'} = "$::serverplaneConfig{'CONF_DIR'}/frontend";
     $self->_mergeConfig() if -f "$self->{'cfgDir'}/frontend.data.dist";
     tie %{ $self->{'config'} },
-        'iMSCP::Config',
+        'ServerPlane::Config',
         fileName    => "$self->{'cfgDir'}/frontend.data",
         readonly    => !( defined $::execmode && $::execmode eq 'setup' ),
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
@@ -948,9 +949,9 @@ sub _mergeConfig
     my ( $self ) = @_;
 
     if ( -f "$self->{'cfgDir'}/frontend.data" ) {
-        tie my %newConfig, 'iMSCP::Config',
+        tie my %newConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/frontend.data.dist";
-        tie my %oldConfig, 'iMSCP::Config',
+        tie my %oldConfig, 'ServerPlane::Config',
             fileName => "$self->{'cfgDir'}/frontend.data", readonly => TRUE;
 
         debug( 'Merging old configuration with new configuration...' );
@@ -965,7 +966,7 @@ sub _mergeConfig
         untie( %oldConfig );
     }
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/frontend.data.dist"
     )->moveFile( "$self->{'cfgDir'}/frontend.data" ) == 0 or die(
         getMessageByType(
@@ -976,11 +977,38 @@ sub _mergeConfig
 
 # Installation routines
 
+=item _skipComposerUpdate( )
+
+ Whether to leave the PHP dependencies as they are
+
+ The --skip-composer-update option asks for it, but is not followed when the
+ autoloader in the vendor directory predates the rename to ServerPlane, or is
+ missing: it does not know the panel's classes, so the panel could not start.
+
+ Composer writes the autoloader last. The packages do not tell whether an
+ earlier update was completed.
+
+ Return bool TRUE if the update must be skipped, FALSE otherwise
+
+=cut
+
+sub _skipComposerUpdate
+{
+    return FALSE unless ServerPlane::Getopt->skipComposerUpdate;
+
+    my $file = "$::serverplaneConfig{'GUI_ROOT_DIR'}/vendor/composer/autoload_psr4.php";
+    my $autoload = -f $file ? ServerPlane::File->new( filename => $file )->get() : undef;
+    return TRUE if index( $autoload // '', q{'ServerPlane\\\\' =>} ) != -1;
+
+    debug( 'Ignoring --skip-composer-update: the PHP dependencies predate the rename to ServerPlane, or are missing' );
+    FALSE;
+}
+
 =item _dialogForMasterAdminUsername( \%dialog )
 
  Setup dialog for the master administrator username
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -991,7 +1019,7 @@ sub _dialogForMasterAdminUsername
 
     my ( $value, $db ) = (
         ::setupGetQuestion( 'ADMIN_LOGIN_NAME', 'admin' ),
-        iMSCP::Database->factory()
+        ServerPlane::Database->factory()
     );
 
     local $@;
@@ -1019,7 +1047,7 @@ sub _dialogForMasterAdminUsername
     }
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ admin admin_username admin_credentials all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ admin admin_username admin_credentials all / )
         && isValidUsername( $value )
     ) {
         ::setupSetQuestion( 'ADMIN_LOGIN_NAME', $value );
@@ -1069,7 +1097,7 @@ EOF
 
  Dialog for the master administrator password
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1081,7 +1109,7 @@ sub _dialogForMasterAdminPassword
     my ( $value, $isset, $db ) = (
         ::setupGetQuestion( 'ADMIN_PASSWORD' ),
         FALSE,
-        iMSCP::Database->factory()
+        ServerPlane::Database->factory()
     );
 
     unless ( length $value ) {
@@ -1107,7 +1135,7 @@ sub _dialogForMasterAdminPassword
     }
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ admin admin_password admin_credentials all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ admin admin_password admin_credentials all / )
         && ( $isset || isValidPassword( $value ) )
     ) {
         return 20;
@@ -1135,7 +1163,7 @@ EOF
 
  Dialog for the master administrator email address
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1147,7 +1175,7 @@ sub _dialogForMasterAdminEmail
     my $value = ::setupGetQuestion( 'DEFAULT_ADMIN_ADDRESS' );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ admin admin_email all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ admin admin_email all / )
         && isValidEmail( $value )
     ) {
         return 20;
@@ -1173,7 +1201,7 @@ EOF
 
  Dialog for the control panel hostname
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1190,7 +1218,7 @@ sub _dialogForCpHostname
     }
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ panel panel_hostname hostnames all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ panel panel_hostname hostnames all / )
         && isValidDomain( $value )
     ) {
         ::setupSetQuestion( 'BASE_SERVER_VHOST', $value );
@@ -1224,7 +1252,7 @@ EOF
 
  Dialof for the control panel SSL certificate
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1241,22 +1269,22 @@ sub _dialogForCpSSL
     );
     my $pkPath = ::setupGetQuestion(
         'PANEL_SSL_PRIVATE_KEY_PATH',
-        iMSCP::Getopt->preseed ? '' : "$::imscpConfig{'CONF_DIR'}/$hostname.pem"
+        ServerPlane::Getopt->preseed ? '' : "$::serverplaneConfig{'CONF_DIR'}/$hostname.pem"
     );
     my $passphrase = ::setupGetQuestion( 'PANEL_SSL_PRIVATE_KEY_PASSPHRASE' );
     my $crtPath = ::setupGetQuestion(
         'PANEL_SSL_CERTIFICATE_PATH',
-        iMSCP::Getopt->preseed ? '' : "$::imscpConfig{'CONF_DIR'}/$hostname.pem"
+        ServerPlane::Getopt->preseed ? '' : "$::serverplaneConfig{'CONF_DIR'}/$hostname.pem"
     );
     my $caPath = ::setupGetQuestion(
         'PANEL_SSL_CA_BUNDLE_PATH',
-        iMSCP::Getopt->preseed
-            ? '' : "$::imscpConfig{'CONF_DIR'}/$hostname.pem"
+        ServerPlane::Getopt->preseed
+            ? '' : "$::serverplaneConfig{'CONF_DIR'}/$hostname.pem"
     );
-    my $openSSL = iMSCP::OpenSSL->new();
+    my $openSSL = ServerPlane::OpenSSL->new();
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ panel panel_ssl ssl all / ) ) {
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ panel panel_ssl ssl all / ) ) {
         goto CHECK_SSL_CHAIN if $ssl eq 'yes';
         return 20 if $ssl eq 'no';
     }
@@ -1443,7 +1471,7 @@ sub _dialogForCpHttpAccessMode
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ panel panel_ssl ssl all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ panel panel_ssl ssl all / )
         && grep ( $value eq $_, 'https://', 'http://' )
     ) {
         ::setupSetQuestion( 'BASE_SERVER_VHOST_PREFIX', $value );
@@ -1469,7 +1497,7 @@ EOF
 
  Setup dialog for HTTP port
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1481,7 +1509,7 @@ sub _dialogForHttpPort
     my $value = ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTP_PORT', 8880 );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ panel panel_ports all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ panel panel_ports all / )
         && isNumber( $value )
         && isNumberInRange( $value, 1025, 65535 )
         && isStringNotInList( $value, ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTPS_PORT', 8443 ))
@@ -1518,7 +1546,7 @@ EOF
 
  Setup dialog for HTTPs port
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -1530,7 +1558,7 @@ sub _dialogForHttpsPort
     my $value = ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTPS_PORT', 8443 );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ panel panel_ports all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ panel panel_ports all / )
         && isNumber( $value )
         && isNumberInRange( $value, 1025, 65535 )
         && isStringNotInList( $value, ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTP_PORT' ))
@@ -1574,33 +1602,33 @@ sub _createMasterWebUser
 {
     my ( $self ) = @_;
 
-    my $ugOld = $::imscpOldConfig{'SYSTEM_USER_PREFIX'}
-        . $::imscpOldConfig{'SYSTEM_USER_MIN_UID'};
-    my $ugNew = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
+    my $ugOld = $::serverplaneOldConfig{'SYSTEM_USER_PREFIX'}
+        . $::serverplaneOldConfig{'SYSTEM_USER_MIN_UID'};
+    my $ugNew = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
 
-    iMSCP::SystemUser->new(
+    ServerPlane::SystemUser->new(
         username       => $ugOld,
         comment        => 'i-MSCP Control Panel Web User',
-        home           => $::imscpConfig{'GUI_ROOT_DIR'},
+        home           => $::serverplaneConfig{'GUI_ROOT_DIR'},
         skipCreateHome => TRUE
     )->addSystemUser( $ugNew, $ugNew );
 
     # Add the control panel Web user (vu2000) into the i-MSCP master user group
     # The control panel needs read access the /etc/imscp/* files
-    iMSCP::SystemUser->new()->addToGroup(
-        $::imscpConfig{'IMSCP_GROUP'}, $ugNew
+    ServerPlane::SystemUser->new()->addToGroup(
+        $::serverplaneConfig{'IMSCP_GROUP'}, $ugNew
     );
 
     # Add the control panel Web user (vu2000) into the mailbox group (e.g: mail)
     # The control panel need access to customer maildirsize files to calculate quota (realtime quota)
-    iMSCP::SystemUser->new()->addToGroup(
+    ServerPlane::SystemUser->new()->addToGroup(
         Servers::mta->factory()->{'config'}->{'MTA_MAILBOX_GID_NAME'}, $ugNew
     );
 
     # Add the control panel Web user (vu2000) into the Web server group
     # FIXME: This is needed for ?
-    iMSCP::SystemUser->new()->addToGroup(
+    ServerPlane::SystemUser->new()->addToGroup(
         $ugNew, $self->{'config'}->{'HTTPD_USER'}
     );
 }
@@ -1620,7 +1648,7 @@ sub _setupMasterAdmin
     my $password = ::setupGetQuestion( 'ADMIN_PASSWORD' );
     my $email = ::setupGetQuestion( 'DEFAULT_ADMIN_ADDRESS' );
 
-    my $db = iMSCP::Database->factory();
+    my $db = ServerPlane::Database->factory();
     my $dbh = $db->getRawDb();
 
     local $@;
@@ -1689,16 +1717,16 @@ sub _setupSsl
 {
     my $sslEnabled = ::setupGetQuestion( 'PANEL_SSL_ENABLED' );
     my $hostname = ::setupGetQuestion( 'BASE_SERVER_VHOST' );
-    my $oldHostname = $::imscpOldConfig{'BASE_SERVER_VHOST'};
+    my $oldHostname = $::serverplaneOldConfig{'BASE_SERVER_VHOST'};
 
     # If the panel hostname has been updated, we need remove the old SSL
     # certificate if one exists
     if ( length $oldHostname
         && $oldHostname ne $hostname
-        && -f "$::imscpConfig{'CONF_DIR'}/$oldHostname.pem"
+        && -f "$::serverplaneConfig{'CONF_DIR'}/$oldHostname.pem"
     ) {
-        my $rs = iMSCP::File->new(
-            filename => "$::imscpConfig{'CONF_DIR'}/$oldHostname.pem"
+        my $rs = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'CONF_DIR'}/$oldHostname.pem"
         )->delFile();
         return $rs if $rs;
     }
@@ -1706,9 +1734,9 @@ sub _setupSsl
     # SSL is disabled. We need remove the SSL certificate if any and
     # return early
     if ( $sslEnabled eq 'no' ) {
-        if ( -f "$::imscpConfig{'CONF_DIR'}/$hostname.pem" ) {
-            return iMSCP::File->new(
-                filename => "$::imscpConfig{'CONF_DIR'}/$hostname.pem"
+        if ( -f "$::serverplaneConfig{'CONF_DIR'}/$hostname.pem" ) {
+            return ServerPlane::File->new(
+                filename => "$::serverplaneConfig{'CONF_DIR'}/$hostname.pem"
             )->delFile();
         }
 
@@ -1723,8 +1751,8 @@ sub _setupSsl
     # If no SSL certificate has been provided, we need generate a self-signed
     # SSL certificate
     if ( ::setupGetQuestion( 'PANEL_SSL_SELFSIGNED_CERTIFICATE' ) eq 'yes' ) {
-        return iMSCP::OpenSSL->new(
-            certificate_chains_storage_dir => $::imscpConfig{'CONF_DIR'},
+        return ServerPlane::OpenSSL->new(
+            certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
             certificate_chain_name         => $hostname
         )->createSelfSignedCertificate( {
             common_name => $hostname,
@@ -1732,8 +1760,8 @@ sub _setupSsl
         } ) ? 0 : 1;
     }
 
-    iMSCP::OpenSSL->new(
-        certificate_chains_storage_dir => $::imscpConfig{'CONF_DIR'},
+    ServerPlane::OpenSSL->new(
+        certificate_chains_storage_dir => $::serverplaneConfig{'CONF_DIR'},
         certificate_chain_name         => $hostname,
         private_key_container_path     =>
             ::setupGetQuestion( 'PANEL_SSL_PRIVATE_KEY_PATH' ),
@@ -1790,11 +1818,11 @@ sub _addMasterWebUser
         my $rs = $self->{'events'}->trigger( 'beforeFrontEndAddUser' );
         return $rs if $rs;
 
-        my $ug = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
+        my $ug = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
         my ( $uid, $gid ) = ( getpwnam( $ug ) )[2, 3];
 
-        my $db = iMSCP::Database->factory();
+        my $db = ServerPlane::Database->factory();
         my $dbh = $db->getRawDb();
 
         $db->useDatabase( ::setupGetQuestion( 'DATABASE_NAME' ));
@@ -1833,8 +1861,8 @@ sub _makeDirs
     my $rs = $self->{'events'}->trigger( 'beforeFrontEndMakeDirs' );
     return $rs if $rs;
 
-    my $rootUName = $::imscpConfig{'ROOT_USER'};
-    my $rootGName = $::imscpConfig{'ROOT_GROUP'};
+    my $rootUName = $::serverplaneConfig{'ROOT_USER'};
+    my $rootGName = $::serverplaneConfig{'ROOT_GROUP'};
 
     my $nginxTmpDir = $self->{'config'}->{'HTTPD_CACHE_DIR_DEBIAN'};
     $nginxTmpDir = $self->{'config'}->{'HTTPD_CACHE_DIR_NGINX'}
@@ -1845,7 +1873,7 @@ sub _makeDirs
         # Force re-creation of cache directory tree (needed to prevent any
         # permissions problem from an old installation)
         # See #IP-1530
-        iMSCP::Dir->new( dirname => $nginxTmpDir )->remove();
+        ServerPlane::Dir->new( dirname => $nginxTmpDir )->remove();
 
         for my $dir (
             [
@@ -1879,15 +1907,15 @@ sub _makeDirs
                 0755
             ]
         ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user  => $dir->[1],
                 group => $dir->[2],
                 mode  => $dir->[3]
             } );
         }
 
-        if ( iMSCP::Service->getInstance->isSystemd() ) {
-            iMSCP::Dir->new( dirname => '/run/imscp' )->make( {
+        if ( ServerPlane::Service->getInstance->isSystemd() ) {
+            ServerPlane::Dir->new( dirname => '/run/imscp' )->make( {
                 user  => $self->{'config'}->{'HTTPD_USER'},
                 group => $self->{'config'}->{'HTTPD_GROUP'},
                 mode  => 0755
@@ -1921,7 +1949,7 @@ sub _copyPhpBinary
 
     # service must be stopped. We can't copy over a busy file
     my $rs = $self->stopPhpFpm();
-    $rs ||= iMSCP::File->new(
+    $rs ||= ServerPlane::File->new(
         filename => $self->{'config'}->{'PHP_FPM_BIN_PATH'}
     )->copyFile(
         '/usr/local/sbin/imscp_panel', { preserve => 'yes' }
@@ -1943,34 +1971,34 @@ sub _buildPhpConfig
     my $rs = $self->{'events'}->trigger( 'beforeFrontEndBuildPhpConfig' );
     return $rs if $rs;
 
-    my $user = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
-    my $group = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-        . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
+    my $user = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
+    my $group = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+        . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
 
     $rs = $self->buildConfFile(
         "$self->{'cfgDir'}/php-fpm.conf",
         {
-            CHKROOTKIT_LOG            => $::imscpConfig{'CHKROOTKIT_LOG'},
-            CONF_DIR                  => $::imscpConfig{'CONF_DIR'},
+            CHKROOTKIT_LOG            => $::serverplaneConfig{'CHKROOTKIT_LOG'},
+            CONF_DIR                  => $::serverplaneConfig{'CONF_DIR'},
             DOMAIN                    => ::setupGetQuestion( 'BASE_SERVER_VHOST' ),
-            DISTRO_OPENSSL_CNF        => $::imscpConfig{'DISTRO_OPENSSL_CNF'},
-            DISTRO_CA_BUNDLE          => $::imscpConfig{'DISTRO_CA_BUNDLE'},
+            DISTRO_OPENSSL_CNF        => $::serverplaneConfig{'DISTRO_OPENSSL_CNF'},
+            DISTRO_CA_BUNDLE          => $::serverplaneConfig{'DISTRO_CA_BUNDLE'},
             FRONTEND_FCGI_CHILDREN    => $self->{'config'}->{'PHP_FPM_MAX_CHILDREN'},
             FRONTEND_FCGI_MAX_REQUEST => $self->{'config'}->{'PHP_FPM_MAX_REQUESTS'},
             FRONTEND_GROUP            => $group,
             FRONTEND_USER             => $user,
-            HOME_DIR                  => $::imscpConfig{'GUI_ROOT_DIR'},
+            HOME_DIR                  => $::serverplaneConfig{'GUI_ROOT_DIR'},
             MTA_VIRTUAL_MAIL_DIR      => Servers::mta->factory()->{'config'}->{'MTA_VIRTUAL_MAIL_DIR'},
             PEAR_DIR                  => $self->{'config'}->{'PHP_PEAR_DIR'},
-            RKHUNTER_LOG              => $::imscpConfig{'RKHUNTER_LOG'},
+            RKHUNTER_LOG              => $::serverplaneConfig{'RKHUNTER_LOG'},
             TIMEZONE                  => ::setupGetQuestion( 'TIMEZONE' ),
-            WEB_DIR                   => $::imscpConfig{'GUI_ROOT_DIR'}
+            WEB_DIR                   => $::serverplaneConfig{'GUI_ROOT_DIR'}
         },
         {
             destination => "/usr/local/etc/imscp_panel/php-fpm.conf",
-            user        => $::imscpConfig{'ROOT_USER'},
-            group       => $::imscpConfig{'ROOT_GROUP'},
+            user        => $::serverplaneConfig{'ROOT_USER'},
+            group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0640
         }
     );
@@ -1982,8 +2010,8 @@ sub _buildPhpConfig
         },
         {
             destination => '/usr/local/etc/imscp_panel/php.ini',
-            user        => $::imscpConfig{'ROOT_USER'},
-            group       => $::imscpConfig{'ROOT_GROUP'},
+            user        => $::serverplaneConfig{'ROOT_USER'},
+            group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0640,
         }
     );
@@ -2024,8 +2052,8 @@ sub _buildHttpdConfig
         },
         {
             destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/nginx.conf",
-            user        => $::imscpConfig{'ROOT_USER'},
-            group       => $::imscpConfig{'ROOT_GROUP'},
+            user        => $::serverplaneConfig{'ROOT_USER'},
+            group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0644
         }
     );
@@ -2033,8 +2061,8 @@ sub _buildHttpdConfig
     # Build FastCGI configuration file
     $rs = $self->buildConfFile( "$self->{'cfgDir'}/imscp_fastcgi.nginx", {}, {
         destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf",
-        user        => $::imscpConfig{'ROOT_USER'},
-        group       => $::imscpConfig{'ROOT_GROUP'},
+        user        => $::serverplaneConfig{'ROOT_USER'},
+        group       => $::serverplaneConfig{'ROOT_GROUP'},
         mode        => 0644
     }
     );
@@ -2042,8 +2070,8 @@ sub _buildHttpdConfig
     # Build PHP backend configuration file
     $rs = $self->buildConfFile( "$self->{'cfgDir'}/imscp_php.nginx", {}, {
         destination => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf",
-        user        => $::imscpConfig{'ROOT_USER'},
-        group       => $::imscpConfig{'ROOT_GROUP'},
+        user        => $::serverplaneConfig{'ROOT_USER'},
+        group       => $::serverplaneConfig{'ROOT_GROUP'},
         mode        => 0644
     } );
     $rs ||= $self->{'events'}->trigger( 'afterFrontEndBuildHttpdConfig' );
@@ -2051,7 +2079,7 @@ sub _buildHttpdConfig
     return $rs if $rs;
 
     # Build frontEnd site files
-    my $baseServerIpVersion = iMSCP::Net->getInstance()->getAddrVersion(
+    my $baseServerIpVersion = ServerPlane::Net->getInstance()->getAddrVersion(
         ::setupGetQuestion( 'BASE_SERVER_IP' )
     );
     my $httpsPort = ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTPS_PORT' );
@@ -2062,9 +2090,9 @@ sub _buildHttpdConfig
             : '[' . ::setupGetQuestion( 'BASE_SERVER_IP' ) . ']',
         BASE_SERVER_VHOST_HTTP_PORT  => ::setupGetQuestion( 'BASE_SERVER_VHOST_HTTP_PORT' ),
         BASE_SERVER_VHOST_HTTPS_PORT => $httpsPort,
-        WEB_DIR                      => $::imscpConfig{'GUI_ROOT_DIR'},
-        CONF_DIR                     => $::imscpConfig{'CONF_DIR'},
-        PLUGINS_DIR                  => $::imscpConfig{'PLUGINS_DIR'}
+        WEB_DIR                      => $::serverplaneConfig{'GUI_ROOT_DIR'},
+        CONF_DIR                     => $::serverplaneConfig{'CONF_DIR'},
+        PLUGINS_DIR                  => $::serverplaneConfig{'PLUGINS_DIR'}
     };
 
     $rs = $self->disableSites( 'default', '00_master.conf', '00_master_ssl.conf' );
@@ -2103,8 +2131,8 @@ EOF
     } );
     $rs ||= $self->buildConfFile( '00_master.nginx', $tplVars, {
         destination => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/00_master.conf",
-        user        => $::imscpConfig{'ROOT_USER'},
-        group       => $::imscpConfig{'ROOT_GROUP'},
+        user        => $::serverplaneConfig{'ROOT_USER'},
+        group       => $::serverplaneConfig{'ROOT_GROUP'},
         mode        => 0644
     } );
     $rs ||= $self->enableSites( '00_master.conf' );
@@ -2113,14 +2141,14 @@ EOF
     if ( ::setupGetQuestion( 'PANEL_SSL_ENABLED' ) eq 'yes' ) {
         $rs ||= $self->buildConfFile( '00_master_ssl.nginx', $tplVars, {
             destination => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/00_master_ssl.conf",
-            user        => $::imscpConfig{'ROOT_USER'},
-            group       => $::imscpConfig{'ROOT_GROUP'},
+            user        => $::serverplaneConfig{'ROOT_USER'},
+            group       => $::serverplaneConfig{'ROOT_GROUP'},
             mode        => 0644
         } );
         $rs ||= $self->enableSites( '00_master_ssl.conf' );
         return $rs if $rs;
     } elsif ( -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/00_master_ssl.conf" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/00_master_ssl.conf"
         )->delFile();
         return $rs if $rs;
@@ -2128,7 +2156,7 @@ EOF
 
     if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf" ) {
         # Nginx package as provided by Nginx Team
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf"
         )->moveFile(
             "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf.disabled"
@@ -2176,18 +2204,18 @@ sub _addDnsZone
 sub _createSymlinkForBcCompatibility
 {
     eval {
-        my $ug = $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'};
+        my $ug = $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'};
 
-        iMSCP::Dir->new(
-            dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/library"
+        ServerPlane::Dir->new(
+            dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/library"
         )->make(
             user  => $ug,
             group => $ug,
             mode  => 0750
         );
 
-        local $CWD = "$::imscpConfig{'GUI_ROOT_DIR'}/library";
+        local $CWD = "$::serverplaneConfig{'GUI_ROOT_DIR'}/library";
         
         if ( -l "./imscp-lib.php" ) {
             unlink( "./imscp-lib.php" ) or die( sprintf(
@@ -2199,11 +2227,11 @@ sub _createSymlinkForBcCompatibility
             sprintf(
                 "Couldn't create the %s symlink to %s: $!",
                 "$CWD/imscp-lib.php",
-                "$::imscpConfig{'GUI_ROOT_DIR'}/include/imscp-lib.php"
+                "$::serverplaneConfig{'GUI_ROOT_DIR'}/include/imscp-lib.php"
             )
         );
 
-        iMSCP::File->new( filename => './imscp-lib.php' )->owner(
+        ServerPlane::File->new( filename => './imscp-lib.php' )->owner(
             $ug, $ug
         ) == 0 or die( getMessageByType( 'error', {
             amount => 1, remove => TRUE
@@ -2231,13 +2259,13 @@ sub _deleteDnsZone
 {
     my ( $self ) = @_;
 
-    return 0 unless length $::imscpOldConfig{'BASE_SERVER_VHOST'}
-        && $::imscpOldConfig{'BASE_SERVER_VHOST'} ne ::setupGetQuestion( 'BASE_SERVER_VHOST' );
+    return 0 unless length $::serverplaneOldConfig{'BASE_SERVER_VHOST'}
+        && $::serverplaneOldConfig{'BASE_SERVER_VHOST'} ne ::setupGetQuestion( 'BASE_SERVER_VHOST' );
 
     my $rs = $self->{'events'}->trigger( 'beforeNamedDeleteMasterZone' );
     $rs ||= Servers::named->factory()->deleteDmn( {
-        PARENT_DOMAIN_NAME => $::imscpOldConfig{'BASE_SERVER_VHOST'},
-        DOMAIN_NAME        => $::imscpOldConfig{'BASE_SERVER_VHOST'},
+        PARENT_DOMAIN_NAME => $::serverplaneOldConfig{'BASE_SERVER_VHOST'},
+        DOMAIN_NAME        => $::serverplaneOldConfig{'BASE_SERVER_VHOST'},
         FORCE_DELETION     => TRUE
     } );
     $rs ||= $self->{'events'}->trigger( 'afterNamedDeleteMasterZone' );
@@ -2279,7 +2307,7 @@ sub _cleanup
 {
     my ( $self ) = @_;
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => "$self->{'cfgDir'}/frontend.old.data"
     )->delFile() if -f "$self->{'cfgDir'}/frontend.old.data";
 }
@@ -2298,22 +2326,22 @@ sub _deconfigurePHP
 {
     local $@;
     my $rs = eval {
-        iMSCP::Service->getInstance()->remove( 'imscp_panel' );
+        ServerPlane::Service->getInstance()->remove( 'imscp_panel' );
 
         for my $file ( '/etc/default/imscp_panel',
             '/etc/tmpfiles.d/imscp_panel.conf',
-            "$::imscpConfig{'LOGROTATE_CONF_DIR'}/imscp_panel",
+            "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/imscp_panel",
             '/usr/local/sbin/imscp_panel',
             '/var/log/imscp_panel.log'
         ) {
             next unless -f $file;
-            my $rs = iMSCP::File->new( filename => $file )->delFile();
+            my $rs = ServerPlane::File->new( filename => $file )->delFile();
             return $rs if $rs;
         }
 
-        iMSCP::Dir->new( dirname => '/usr/local/lib/imscp_panel' )->remove();
-        iMSCP::Dir->new( dirname => '/usr/local/etc/imscp_panel' )->remove();
-        iMSCP::Dir->new( dirname => '/var/run/imscp' )->remove();
+        ServerPlane::Dir->new( dirname => '/usr/local/lib/imscp_panel' )->remove();
+        ServerPlane::Dir->new( dirname => '/usr/local/etc/imscp_panel' )->remove();
+        ServerPlane::Dir->new( dirname => '/var/run/imscp' )->remove();
     };
     if ( $@ ) {
         error( $@ );
@@ -2340,21 +2368,21 @@ sub _deconfigureHTTPD
 
     for my $file ( qw/ 00_master.conf 00_master_ssl.conf / ) {
         next unless -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$file";
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$file"
         )->delFile();
         return $rs if $rs;
     }
 
     if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/imscp_fastcgi.conf"
         )->delFile();
         return $rs if $rs;
     }
 
     if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/imscp_php.conf"
         )->delFile();
         return $rs if $rs;
@@ -2368,7 +2396,7 @@ sub _deconfigureHTTPD
 
     if ( -f "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf.disabled" ) {
         # Nginx package as provided by Nginx
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf.disabled"
         )->moveFile(
             "$self->{'config'}->{'HTTPD_CONF_DIR'}/conf.d/default.conf"
@@ -2389,13 +2417,13 @@ sub _deconfigureHTTPD
 
 sub _deleteMasterWebUser
 {
-    my $rs = iMSCP::SystemUser->new( force => TRUE )->delSystemUser(
-        $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'}
+    my $rs = ServerPlane::SystemUser->new( force => TRUE )->delSystemUser(
+        $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}
     );
-    $rs ||= iMSCP::SystemGroup->getInstance()->delSystemGroup(
-        $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'}
+    $rs ||= ServerPlane::SystemGroup->getInstance()->delSystemGroup(
+        $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}
     );
 }
 

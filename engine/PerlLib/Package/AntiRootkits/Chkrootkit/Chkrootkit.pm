@@ -25,10 +25,10 @@ package Package::AntiRootkits::Chkrootkit::Chkrootkit;
 
 use strict;
 use warnings;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Execute 'execute';
-use iMSCP::File;
-use iMSCP::Rights 'setRights';
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Execute 'execute';
+use ServerPlane::File;
+use ServerPlane::Rights 'setRights';
 use Servers::cron;
 use parent 'Common::SingletonClass';
 
@@ -98,9 +98,9 @@ sub uninstall
 
 sub setEnginePermissions
 {
-    setRights( $::imscpConfig{'CHKROOTKIT_LOG'}, {
-        user  => $::imscpConfig{'ROOT_USER'},
-        group => $::imscpConfig{'IMSCP_GROUP'},
+    setRights( $::serverplaneConfig{'CHKROOTKIT_LOG'}, {
+        user  => $::serverplaneConfig{'ROOT_USER'},
+        group => $::serverplaneConfig{'IMSCP_GROUP'},
         mode  => '0640'
     } );
 }
@@ -136,7 +136,7 @@ sub _disableDebianConfig
 {
     return 0 unless -f '/etc/cron.daily/chkrootkit';
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => '/etc/cron.daily/chkrootkit'
     )->moveFile(
         '/etc/cron.daily/chkrootkit.disabled'
@@ -160,8 +160,8 @@ sub _addCronTask
         DAY     => '',
         MONTH   => '',
         DWEEK   => '',
-        USER    => $::imscpConfig{'ROOT_USER'},
-        COMMAND => "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 /bin/bash /usr/sbin/chkrootkit -e > $::imscpConfig{'CHKROOTKIT_LOG'} 2>&1"
+        USER    => $::serverplaneConfig{'ROOT_USER'},
+        COMMAND => "/usr/bin/nice -n 10 /usr/bin/ionice -c2 -n5 /bin/bash /usr/sbin/chkrootkit -e > $::serverplaneConfig{'CHKROOTKIT_LOG'} 2>&1"
     } );
 }
 
@@ -175,16 +175,16 @@ sub _addCronTask
 
 sub _scheduleCheck
 {
-    return 0 if -f -s $::imscpConfig{'CHKROOTKIT_LOG'};
+    return 0 if -f -s $::serverplaneConfig{'CHKROOTKIT_LOG'};
 
     # Create an empty file to avoid planning multiple check if installer is run many time
-    my $file = iMSCP::File->new( filename => $::imscpConfig{'CHKROOTKIT_LOG'} );
+    my $file = ServerPlane::File->new( filename => $::serverplaneConfig{'CHKROOTKIT_LOG'} );
     $file->set( "Check scheduled...\n" );
     my $rs = $file->save();
     return $rs if $rs;
 
     $rs = execute(
-        "echo '/bin/bash /usr/sbin/chkrootkit -e > $::imscpConfig{'CHKROOTKIT_LOG'} 2>&1' | /usr/bin/at now + 10 minutes",
+        "echo '/bin/bash /usr/sbin/chkrootkit -e > $::serverplaneConfig{'CHKROOTKIT_LOG'} 2>&1' | /usr/bin/at now + 10 minutes",
         \my $stdout,
         \my $stderr
     );
@@ -205,7 +205,7 @@ sub _restoreDebianConfig
 {
     return 0 unless -f '/etc/cron.daily/chkrootkit.disabled';
 
-    iMSCP::File->new(
+    ServerPlane::File->new(
         filename => '/etc/cron.daily/chkrootkit.disabled'
     )->moveFile(
         '/etc/cron.daily/chkrootkit'

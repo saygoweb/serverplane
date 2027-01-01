@@ -1,5 +1,5 @@
 {
-  "name": "imscp/composer-installers",
+  "name": "serverplane/composer-installers",
   "version": "1.0.1",
   "type": "composer-plugin",
   "license": "LGPL-2.1-only",
@@ -22,16 +22,17 @@
   ],
   "autoload": {
     "psr-4": {
-      "iMSCP\\Composer\\": "src/"
+      "ServerPlane\\Composer\\": "src/"
     }
   },
   "config": {
     "sort-packages": true
   },
   "extra": {
-    "class": "iMSCP\\Composer\\Plugin"
+    "class": "ServerPlane\\Composer\\Plugin"
   },
   "replace": {
+    "imscp/composer-installers": "1.0.1",
     "roundcube/plugin-installer": "*"
   },
   "conflict": {

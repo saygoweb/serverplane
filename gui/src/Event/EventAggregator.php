@@ -26,15 +26,15 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Event;
+namespace ServerPlane\Event;
 
-use iMSCP\Event\Listener\EventListener;
-use iMSCP\Event\Listener\PriorityQueue;
-use iMSCP\Event\Listener\ResponseCollection;
+use ServerPlane\Event\Listener\EventListener;
+use ServerPlane\Event\Listener\PriorityQueue;
+use ServerPlane\Event\Listener\ResponseCollection;
 
 /**
  * Class EventAggregator
- * @package iMSCP\Event
+ * @package ServerPlane\Event
  */
 class EventAggregator implements EventManagerInterface
 {

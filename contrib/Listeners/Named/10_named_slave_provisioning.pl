@@ -27,12 +27,12 @@ package Listener::Named::Slave::Provisioning;
 
 use strict;
 use warnings;
-use iMSCP::Boolean;
-use iMSCP::Debug 'error';
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::File;
-use iMSCP::TemplateParser qw/ replaceBloc getBloc /;
+use ServerPlane::Boolean;
+use ServerPlane::Debug 'error';
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::File;
+use ServerPlane::TemplateParser qw/ replaceBloc getBloc /;
 
 #
 ## HTTP (Basic) authentication parameters
@@ -72,22 +72,22 @@ sub createHtpasswdFile
         return 1;
     }
 
-    require iMSCP::Crypt;
-    my $file = iMSCP::File->new(
-        filename => "$::imscpConfig{'GUI_ROOT_DIR'}/public/provisioning/.htpasswd"
+    require ServerPlane::Crypt;
+    my $file = ServerPlane::File->new(
+        filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/provisioning/.htpasswd"
     );
     $file->set(
         "$AUTH_USER:" . ( $IS_HASHED_PASSWD
-            ? $AUTH_PASSWD : iMSCP::Crypt::htpasswd( $AUTH_PASSWD )
+            ? $AUTH_PASSWD : ServerPlane::Crypt::htpasswd( $AUTH_PASSWD )
         )
     );
 
     my $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-        $::imscpConfig{'SYSTEM_USER_PREFIX'}
-            . $::imscpConfig{'SYSTEM_USER_MIN_UID'}
+        $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+        $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+            . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}
     );
     $rs ||= $file->mode( 0640 );
 }
@@ -97,7 +97,7 @@ sub createHtpasswdFile
 #
 
 # Listener that is responsible to add authentication configuration
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterFrontEndBuildConfFile',
     sub
     {
@@ -116,7 +116,7 @@ iMSCP::EventManager->getInstance()->register(
             satisfy any;
             deny all;
             auth_basic "$REALM";
-            auth_basic_user_file $::imscpConfig{'GUI_ROOT_DIR'}/public/provisioning/.htpasswd;
+            auth_basic_user_file $::serverplaneConfig{'GUI_ROOT_DIR'}/public/provisioning/.htpasswd;
         }
     }
 EOF
@@ -138,13 +138,13 @@ EOF
 ) if length $AUTH_USER;
 
 # Listener that is responsible to create provisioning script
-iMSCP::EventManager->getInstance()->register(
+ServerPlane::EventManager->getInstance()->register(
     'afterFrontEndInstall',
     sub
     {
         my $fileContent = <<'EOF';
 <?php
-use iMSCP\Registry;
+use ServerPlane\Registry;
 require '../../library/imscp-lib.php';
 $config = Registry::get('config');
 if(Registry::isRegistered('bufferFilter')) {
@@ -193,13 +193,13 @@ if ($rowCount > 0) {
 EOF
         local $@;
         eval {
-            iMSCP::Dir->new(
-                dirname => "$::imscpConfig{'GUI_ROOT_DIR'}/public/provisioning"
+            ServerPlane::Dir->new(
+                dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/provisioning"
             )->make( {
-                user  => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                    . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-                group => $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                    . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
+                user  => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                    . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+                group => $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                    . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
                 mode  => 0550
             } );
         };
@@ -213,17 +213,17 @@ EOF
             return $rs if $rs;
         }
 
-        my $file = iMSCP::File->new(
-            filename => "$::imscpConfig{'GUI_ROOT_DIR'}/public/provisioning/slave_provisioning.php"
+        my $file = ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/provisioning/slave_provisioning.php"
         );
         $file->set( $fileContent );
 
         my $rs = $file->save();
         $rs ||= $file->owner(
-            $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                . $::imscpConfig{'SYSTEM_USER_MIN_UID'},
-            $::imscpConfig{'SYSTEM_USER_PREFIX'}
-                . $::imscpConfig{'SYSTEM_USER_MIN_UID'}
+            $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
+            $::serverplaneConfig{'SYSTEM_USER_PREFIX'}
+                . $::serverplaneConfig{'SYSTEM_USER_MIN_UID'}
         );
         $rs ||= $file->mode( 0640 );
     }

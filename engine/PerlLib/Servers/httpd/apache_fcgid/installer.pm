@@ -26,19 +26,19 @@ package Servers::httpd::apache_fcgid::installer;
 use strict;
 use warnings;
 use File::Basename;
-use iMSCP::Boolean;
-use iMSCP::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
-use iMSCP::Database;
-use iMSCP::Debug qw/ debug error /;
-use iMSCP::Dir;
-use iMSCP::EventManager;
-use iMSCP::Execute qw/ execute escapeShell /;
-use iMSCP::File;
-use iMSCP::Getopt;
-use iMSCP::ProgramFinder;
-use iMSCP::Service;
-use iMSCP::SystemGroup;
-use iMSCP::SystemUser;
+use ServerPlane::Boolean;
+use ServerPlane::Crypt qw/ ALPHA64 decryptRijndaelCBC encryptRijndaelCBC randomStr /;
+use ServerPlane::Database;
+use ServerPlane::Debug qw/ debug error /;
+use ServerPlane::Dir;
+use ServerPlane::EventManager;
+use ServerPlane::Execute qw/ execute escapeShell /;
+use ServerPlane::File;
+use ServerPlane::Getopt;
+use ServerPlane::ProgramFinder;
+use ServerPlane::Service;
+use ServerPlane::SystemGroup;
+use ServerPlane::SystemUser;
 use Module::Load::Conditional 'check_install';
 use Servers::httpd::apache_fcgid;
 use Servers::sqld;
@@ -57,7 +57,7 @@ use parent 'Common::SingletonClass';
 
  Register setup event listeners
 
- Param iMSCP::events \%events
+ Param ServerPlane::events \%events
  Return int 0 on success, other on failure
 
 =cut
@@ -134,7 +134,7 @@ sub postinstall
     my ( $self ) = @_;
 
     local $@;
-    eval { iMSCP::Service->getInstance()->enable(
+    eval { ServerPlane::Service->getInstance()->enable(
         $self->{'config'}->{'HTTPD_SNAME'}
     ); };
     if ( $@ ) {
@@ -177,7 +177,7 @@ sub _init
 {
     my ( $self ) = @_;
 
-    $self->{'events'} = iMSCP::EventManager->getInstance();
+    $self->{'events'} = ServerPlane::EventManager->getInstance();
     $self->{'httpd'} = Servers::httpd::apache_fcgid->getInstance();
     $self->{'apacheCfgDir'} = $self->{'httpd'}->{'apacheCfgDir'};
     $self->{'config'} = $self->{'httpd'}->{'config'};
@@ -190,7 +190,7 @@ sub _init
 
  Dialog for PHP configuration level
 
- Param iMSCP::Dialog \%dialog
+ Param ServerPlane::Dialog \%dialog
  Return int 0 (Next), 20 (Skip), 30 (Back)
 
 =cut
@@ -207,7 +207,7 @@ sub _dialogForPhpConfLevel
     );
 
     if ( $dialog->executeRetval != 30
-        && !grep ( $_ eq iMSCP::Getopt->reconfigure, qw/ php servers all / )
+        && !grep ( $_ eq ServerPlane::Getopt->reconfigure, qw/ php servers all / )
         && grep ( $value eq $_, qw/ per_site per_domain per_user / )
     ) {
         ::setupSetQuestion( 'PHP_CONFIG_LEVEL', $value );
@@ -251,7 +251,7 @@ sub _setPhpVariables
     ( $self->{'phpConfig'}->{'PHP_VERSION'} ) = ::setupGetQuestion( 'PHP_SERVER' )
         =~ /(\d+.\d+)$/ or die( "Couldn't guess system PHP version" );
 
-    $self->{'phpConfig'}->{'PHP_CLI_BIN_PATH'} = iMSCP::ProgramFinder::find(
+    $self->{'phpConfig'}->{'PHP_CLI_BIN_PATH'} = ServerPlane::ProgramFinder::find(
         "php$self->{'phpConfig'}->{'PHP_VERSION'}"
     ) or die( "Couldn't find system php (cli) binary" );
 
@@ -269,11 +269,11 @@ sub _setPhpVariables
         ));
     }
 
-    $self->{'phpConfig'}->{'PHP_FCGI_BIN_PATH'} = iMSCP::ProgramFinder::find(
+    $self->{'phpConfig'}->{'PHP_FCGI_BIN_PATH'} = ServerPlane::ProgramFinder::find(
         "php-cgi$self->{'phpConfig'}->{'PHP_VERSION'}"
     ) or die( "Couldn't find system php (cgi-fcgi) binary" );
 
-    $self->{'phpConfig'}->{'PHP_FPM_BIN_PATH'} = iMSCP::ProgramFinder::find(
+    $self->{'phpConfig'}->{'PHP_FPM_BIN_PATH'} = ServerPlane::ProgramFinder::find(
         "php-fpm$self->{'phpConfig'}->{'PHP_VERSION'}"
     ) or die( "Couldn't find system php (fpm-fcgi) binary" );
 
@@ -324,25 +324,25 @@ sub _makeDirs
     local $@;
     eval {
         # Remove any older fcgi starter directory (prevent possible orphaned file when changing PHP configuration level)
-        iMSCP::Dir->new(
+        ServerPlane::Dir->new(
             dirname => $self->{'phpConfig'}->{'PHP_FCGI_STARTER_DIR'}
         )->remove();
 
         for my $dir (
             [
                 $self->{'config'}->{'HTTPD_LOG_DIR'},
-                $::imscpConfig{'ROOT_USER'},
-                $::imscpConfig{'ADM_GROUP'},
+                $::serverplaneConfig{'ROOT_USER'},
+                $::serverplaneConfig{'ADM_GROUP'},
                 0750
             ],
             [
                 $self->{'phpConfig'}->{'PHP_FCGI_STARTER_DIR'},
-                $::imscpConfig{'ROOT_USER'},
-                $::imscpConfig{'ROOT_GROUP'},
+                $::serverplaneConfig{'ROOT_USER'},
+                $::serverplaneConfig{'ROOT_GROUP'},
                 0555
             ]
         ) {
-            iMSCP::Dir->new( dirname => $dir->[0] )->make( {
+            ServerPlane::Dir->new( dirname => $dir->[0] )->make( {
                 user  => $dir->[1],
                 group => $dir->[2],
                 mode  => $dir->[3]
@@ -369,10 +369,10 @@ sub _copyDomainDisablePages
 {
     local $@;
     eval {
-        iMSCP::Dir->new(
-            dirname => "$::imscpConfig{'CONF_DIR'}/skel/domain_disabled_pages"
+        ServerPlane::Dir->new(
+            dirname => "$::serverplaneConfig{'CONF_DIR'}/skel/domain_disabled_pages"
         )->rcopy(
-            "$::imscpConfig{'USER_WEB_DIR'}/domain_disabled_pages",
+            "$::serverplaneConfig{'USER_WEB_DIR'}/domain_disabled_pages",
             { preserve => 'no' }
         );
     };
@@ -401,8 +401,8 @@ sub _buildFastCgiConfFiles
     );
 
     $self->{'httpd'}->setData( {
-        SYSTEM_USER_PREFIX   => $::imscpConfig{'SYSTEM_USER_PREFIX'},
-        SYSTEM_USER_MIN_UID  => $::imscpConfig{'SYSTEM_USER_MIN_UID'},
+        SYSTEM_USER_PREFIX   => $::serverplaneConfig{'SYSTEM_USER_PREFIX'},
+        SYSTEM_USER_MIN_UID  => $::serverplaneConfig{'SYSTEM_USER_MIN_UID'},
         PHP_FCGI_STARTER_DIR => $self->{'phpConfig'}->{'PHP_FCGI_STARTER_DIR'}
     } );
 
@@ -411,13 +411,13 @@ sub _buildFastCgiConfFiles
     } );
     return $rs if $rs;
 
-    my $file = iMSCP::File->new(
+    my $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid.load"
     );
 
     return 1 unless defined( my $cfgTpl = $file->get());
 
-    $file = iMSCP::File->new(
+    $file = ServerPlane::File->new(
         filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/fcgid_imscp.load"
     );
     $cfgTpl = "<IfModule !mod_fcgid.c>\n" . $cfgTpl . "</IfModule>\n";
@@ -426,7 +426,7 @@ sub _buildFastCgiConfFiles
 
     $rs = $file->save();
     $rs ||= $file->owner(
-        $::imscpConfig{'ROOT_USER'}, $::imscpConfig{'ROOT_GROUP'}
+        $::serverplaneConfig{'ROOT_USER'}, $::serverplaneConfig{'ROOT_GROUP'}
     );
     $rs ||= $file->mode( 0644 );
     $rs = $self->{'httpd'}->disableModules(
@@ -470,7 +470,7 @@ sub _buildApacheConfFiles
 
         unless ( defined $cfgTpl ) {
             return 1 unless defined(
-                $cfgTpl = iMSCP::File->new(
+                $cfgTpl = ServerPlane::File->new(
                     filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/ports.conf"
                 )->get()
             );
@@ -488,7 +488,7 @@ sub _buildApacheConfFiles
         );
         return $rs if $rs;
 
-        my $file = iMSCP::File->new(
+        my $file = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_CONF_DIR'}/ports.conf"
         );
         $file->set( $cfgTpl );
@@ -504,7 +504,7 @@ sub _buildApacheConfFiles
 
     # Remove default access log file provided by Debian package
     if ( -f "$self->{'config'}->{'HTTPD_LOG_DIR'}/other_vhosts_access.log" ) {
-        $rs = iMSCP::File->new(
+        $rs = ServerPlane::File->new(
             filename => "$self->{'config'}->{'HTTPD_LOG_DIR'}/other_vhosts_access.log"
         )->delFile();
         return $rs if $rs;
@@ -566,14 +566,14 @@ sub _installLogrotate
     );
 
     $self->{'httpd'}->setData( {
-        ROOT_USER     => $::imscpConfig{'ROOT_USER'},
-        ADM_GROUP     => $::imscpConfig{'ADM_GROUP'},
+        ROOT_USER     => $::serverplaneConfig{'ROOT_USER'},
+        ADM_GROUP     => $::serverplaneConfig{'ADM_GROUP'},
         HTTPD_LOG_DIR => $self->{'config'}->{'HTTPD_LOG_DIR'},
         PHP_VERSION   => $self->{'CONFIG'}->{'PHP_VERSION'}
     } );
 
     $rs ||= $self->{'httpd'}->buildConfFile( 'logrotate.conf', {}, {
-        destination => "$::imscpConfig{'LOGROTATE_CONF_DIR'}/apache2"
+        destination => "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/apache2"
     } );
     $rs ||= $self->{'events'}->trigger( 'afterHttpdInstallLogrotate', 'apache2' );
 }
@@ -591,7 +591,7 @@ sub _setupVlogger
     my ( $self ) = @_;
 
     my $rs = eval {
-        my $dbh = iMSCP::Database->factory()->getRawDb();
+        my $dbh = ServerPlane::Database->factory()->getRawDb();
         my %config = @{ $dbh->selectcol_arrayref(
             "
                 SELECT `name`, `value`
@@ -656,7 +656,7 @@ sub _setupVlogger
         my $sqlServer = Servers::sqld->factory();
 
         for my $host (
-            $::imscpOldConfig{'DATABASE_USER_HOST'},
+            $::serverplaneOldConfig{'DATABASE_USER_HOST'},
             ::setupGetQuestion( 'DATABASE_USER_HOST' ),
             '127.0.0.1' # Transitional
         ) {
@@ -691,9 +691,9 @@ sub _setupVlogger
                 !!check_install( module => 'DBD::MariaDB', verbose => FALSE )
                     ? 'MariaDB' : 'mysql'
             ) . ":database=@{ [ ::setupGetQuestion( 'DATABASE_NAME' ) ] };"
-                . $::imscpConfig{'DATABASE_HOST'}
-                . ( $::imscpConfig{'DATABASE_HOST'} ne 'localhost'
-                ? ";$::imscpConfig{'DATABASE_PORT'}" : '' ),
+                . $::serverplaneConfig{'DATABASE_HOST'}
+                . ( $::serverplaneConfig{'DATABASE_HOST'} ne 'localhost'
+                ? ";$::serverplaneConfig{'DATABASE_PORT'}" : '' ),
             DATABASE_USER     => $config{'APACHE_VLOGGER_SQL_USER'},
             DATABASE_PASSWORD => $config{'APACHE_VLOGGER_SQL_USER_PASSWD'}
         } );
@@ -735,14 +735,14 @@ sub _cleanup
         return $rs if $rs;
 
         if ( -f "$self->{'apacheCfgDir'}/apache.old.data" ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'apacheCfgDir'}/apache.old.data"
             )->delFile();
             return $rs if $rs;
         }
 
         if ( -f "$self->{'phpCfgDir'}/php.old.data" ) {
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'phpCfgDir'}/php.old.data"
             )->delFile();
             return $rs if $rs;
@@ -755,7 +755,7 @@ sub _cleanup
             '00_master_ssl.conf'
         ) {
             next unless -f "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$file";
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'HTTPD_SITES_AVAILABLE_DIR'}/$file"
             )->delFile();
             return $rs if $rs;
@@ -774,7 +774,7 @@ sub _cleanup
             'php_fpm_imscp.load'
         ) {
             next unless -f "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file";
-            $rs = iMSCP::File->new(
+            $rs = ServerPlane::File->new(
                 filename => "$self->{'config'}->{'HTTPD_MODS_AVAILABLE_DIR'}/$file"
             )->delFile();
             return $rs if $rs;
@@ -796,12 +796,12 @@ sub _cleanup
             '/var/log/apache2/users',
             '/var/www/scoreboards'
         ) {
-            iMSCP::Dir->new( dirname => $dir )->remove();
+            ServerPlane::Dir->new( dirname => $dir )->remove();
         }
 
         # Remove customer's logs file if any (no longer needed since we are now use bind mount)
         $rs = execute(
-            "rm -f $::imscpConfig{'USER_WEB_DIR'}/*/logs/*.log",
+            "rm -f $::serverplaneConfig{'USER_WEB_DIR'}/*/logs/*.log",
             \my $stdout,
             \my $stderr
         );
@@ -813,18 +813,18 @@ sub _cleanup
         ## Cleanup and disable unused PHP Versions/SAPIs
         #
 
-        if ( -f "$::imscpConfig{'LOGROTATE_CONF_DIR'}/php5-fpm" ) {
-            $rs = iMSCP::File->new(
-                filename => "$::imscpConfig{'LOGROTATE_CONF_DIR'}/php5-fpm"
+        if ( -f "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/php5-fpm" ) {
+            $rs = ServerPlane::File->new(
+                filename => "$::serverplaneConfig{'LOGROTATE_CONF_DIR'}/php5-fpm"
             )->delFile();
             return $rs if $rs;
         }
 
-        iMSCP::Dir->new( dirname => '/etc/php5' )->remove();
+        ServerPlane::Dir->new( dirname => '/etc/php5' )->remove();
 
         unlink grep !/www\.conf$/, glob "$self->{'phpConfig'}->{'PHP_FPM_POOL_DIR_PATH'}/*.conf";
 
-        my $service = iMSCP::Service->getInstance();
+        my $service = ServerPlane::Service->getInstance();
         $service->stop( sprintf(
             'php%s-fpm', $self->{'phpConfig'}->{'PHP_VERSION'}
         ));

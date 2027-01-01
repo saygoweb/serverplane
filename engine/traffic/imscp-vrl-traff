@@ -32,12 +32,12 @@ use warnings;
 use File::Basename;
 use FindBin;
 use lib "$FindBin::Bin/../PerlLib", "$FindBin::Bin/../PerlVendor";
-use iMSCP::Bootstrapper;
-use iMSCP::Config;
-use iMSCP::Database;
-use iMSCP::Debug;
-use iMSCP::EventManager;
-use iMSCP::Getopt;
+use ServerPlane::Bootstrapper;
+use ServerPlane::Config;
+use ServerPlane::Database;
+use ServerPlane::Debug;
+use ServerPlane::EventManager;
+use ServerPlane::Getopt;
 use Servers::httpd;
 use Servers::ftpd;
 use Servers::mta;
@@ -45,10 +45,10 @@ use Servers::po;
 
 sub run
 {
-    my $rs = iMSCP::EventManager->getInstance()->trigger( 'beforeVrlTraffic' );
+    my $rs = ServerPlane::EventManager->getInstance()->trigger( 'beforeVrlTraffic' );
     return $rs if $rs;
 
-    my $dbh = iMSCP::Database->factory()->getRawDb();
+    my $dbh = ServerPlane::Database->factory()->getRawDb();
 
     # Get list of domains for which traffic must be collected
     my $sth = $dbh->prepare(
@@ -89,7 +89,7 @@ sub run
         next unless $server->can( 'getTraffic' );
         eval {
             # Initialize intermediate traffic database
-            tie %{$trafficDb{$server}}, 'iMSCP::Config', fileName => "$::imscpConfig{'IMSCP_HOMEDIR'}/$server-vrl-traff.db", nodie => 1;
+            tie %{$trafficDb{$server}}, 'ServerPlane::Config', fileName => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/$server-vrl-traff.db", nodie => 1;
             %{$trafficDb{$server}} = ( %domains, %{$trafficDb{$server}} );
 
             # Collect traffic
@@ -142,30 +142,30 @@ sub run
 
     for my $server( 'Servers::httpd', 'Servers::ftpd', 'Servers::mta', 'Servers::po' ) {
         untie( %{$trafficDb{$server}} );
-        $rs |= iMSCP::File->new(
-            filename => "$::imscpConfig{'IMSCP_HOMEDIR'}/$server-vrl-traff.db"
+        $rs |= ServerPlane::File->new(
+            filename => "$::serverplaneConfig{'IMSCP_HOMEDIR'}/$server-vrl-traff.db"
         )->delFile();
     }
 
-    $rs |= iMSCP::EventManager->getInstance()->trigger( 'afterVrlTraffic' );
+    $rs |= ServerPlane::EventManager->getInstance()->trigger( 'afterVrlTraffic' );
 }
 
 newDebug( 'imscp-vrl-traff.log' );
 
-iMSCP::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
+ServerPlane::Getopt->parseNoDefault( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 )) . qq {
 
 Script that collects ServerPlane customers' traffic data (http, ftp, imap/pop3, smtp).
 
 OPTIONS:
  -d,    --debug         Enable debug mode.
  -v,    --verbose       Enable verbose mode.},
-    'debug|d'   => \&iMSCP::Getopt::debug,
-    'verbose|v' => \&iMSCP::Getopt::verbose
+    'debug|d'   => \&ServerPlane::Getopt::debug,
+    'verbose|v' => \&ServerPlane::Getopt::verbose
 );
 
-setVerbose( iMSCP::Getopt->verbose );
+setVerbose( ServerPlane::Getopt->verbose );
 
-my $bootstrapper = iMSCP::Bootstrapper->getInstance();
+my $bootstrapper = ServerPlane::Bootstrapper->getInstance();
 exit unless $bootstrapper->lock( '/var/lock/imscp-vrl-traff.lock', 'nowait' );
 $bootstrapper->boot(
     {

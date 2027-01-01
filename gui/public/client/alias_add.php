@@ -25,16 +25,16 @@
  * PhpIncludeInspection
  */
 
-use iMSCP\Authentication\AuthService;
-use iMSCP\Database\DatabaseMySQL;
-use iMSCP\Event\EventAggregator;
-use iMSCP\Event\Events;
-use iMSCP\Exception\Exception;
-use iMSCP\PhpEditor;
-use iMSCP\Registry;
-use iMSCP\TemplateEngine;
-use iMSCP\Uri\UriException;
-use iMSCP\Uri\UriRedirect;
+use ServerPlane\Authentication\AuthService;
+use ServerPlane\Database\DatabaseMySQL;
+use ServerPlane\Event\EventAggregator;
+use ServerPlane\Event\Events;
+use ServerPlane\Exception\Exception;
+use ServerPlane\PhpEditor;
+use ServerPlane\Registry;
+use ServerPlane\TemplateEngine;
+use ServerPlane\Uri\UriException;
+use ServerPlane\Uri\UriRedirect;
 
 /**
  * Send alias order email
@@ -497,7 +497,7 @@ function addDomainAlias()
     return true;
 }
 
-require_once 'imscp-lib.php';
+require_once 'serverplane-lib.php';
 
 check_login('user');
 EventAggregator::getInstance()->dispatch(Events::onClientScriptStart);

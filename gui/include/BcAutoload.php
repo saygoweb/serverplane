@@ -20,6 +20,6 @@
 
 // Register an autoloader that aliases legacy i-MSCP classes/interfaces.
 
-use iMSCP\Autoloader\BcAutoloader;
+use ServerPlane\Autoloader\BcAutoloader;
 
 BcAutoloader::register();

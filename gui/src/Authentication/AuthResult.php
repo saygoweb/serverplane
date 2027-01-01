@@ -26,13 +26,13 @@
 
 declare(strict_types=1);
 
-namespace iMSCP\Authentication;
+namespace ServerPlane\Authentication;
 
 use stdClass;
 
 /**
  * Class AuthResult
- * @package iMSCP\Authentication
+ * @package ServerPlane\Authentication
  */
 class AuthResult
 {

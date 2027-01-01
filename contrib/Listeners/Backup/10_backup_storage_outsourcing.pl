@@ -27,11 +27,11 @@ package Listener::Backup::Storage::Outsourcing;
 
 use strict;
 use warnings;
-use iMSCP::Debug qw/ error /;
-use iMSCP::EventManager;
-use iMSCP::Ext2Attributes qw/ setImmutable clearImmutable /;
-use iMSCP::Dir;
-use iMSCP::Mount qw/ addMountEntry removeMountEntry mount umount /;
+use ServerPlane::Debug qw/ error /;
+use ServerPlane::EventManager;
+use ServerPlane::Ext2Attributes qw/ setImmutable clearImmutable /;
+use ServerPlane::Dir;
+use ServerPlane::Mount qw/ addMountEntry removeMountEntry mount umount /;
 
 #
 ## Configuration parameters
@@ -53,7 +53,7 @@ my $STORAGE_ROOT_PATH = '';
 
 # Don't register event listeners if the listener file is not configured yet
 if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
-    iMSCP::EventManager->getInstance()->register(
+    ServerPlane::EventManager->getInstance()->register(
         'onBoot',
         sub
         {
@@ -61,9 +61,9 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
             eval {
                 # Make sure that the root path for outsourced backup directories
                 # exists and that it is set with expected ownership and permissions
-                iMSCP::Dir->new( dirname => $STORAGE_ROOT_PATH )->make( {
-                    user  => $::imscpConfig{'ROOT_USER'},
-                    group => $::imscpConfig{'ROOT_GROUP'},
+                ServerPlane::Dir->new( dirname => $STORAGE_ROOT_PATH )->make( {
+                    user  => $::serverplaneConfig{'ROOT_USER'},
+                    group => $::serverplaneConfig{'ROOT_GROUP'},
                     mode  => 0750
                 } );
             };
@@ -76,7 +76,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
         }
     );
 
-    iMSCP::EventManager->getInstance()->register(
+    ServerPlane::EventManager->getInstance()->register(
         'beforeHttpdAddFiles',
         sub
         {
@@ -91,7 +91,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
         }
     );
 
-    iMSCP::EventManager->getInstance()->register(
+    ServerPlane::EventManager->getInstance()->register(
         'afterHttpdAddFiles',
         sub
         {
@@ -101,7 +101,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
 
             local $@;
             eval {
-                my $backupDirHandle = iMSCP::Dir->new(
+                my $backupDirHandle = ServerPlane::Dir->new(
                     dirname => "$data->{'WEB_DIR'}/backups"
                 );
 
@@ -125,7 +125,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
                     }
                 } else {
                     # Create empty outsourced customer backup directory
-                    iMSCP::Dir->new(
+                    ServerPlane::Dir->new(
                         dirname => "$STORAGE_ROOT_PATH/$data->{'DOMAIN_NAME'}"
                     )->make( {
                         user  => $data->{'USER'},
@@ -152,7 +152,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
         }
     );
 
-    iMSCP::EventManager->getInstance()->register(
+    ServerPlane::EventManager->getInstance()->register(
         'beforeHttpdDelDmn',
         sub
         {
@@ -168,7 +168,7 @@ if ( $> == 0 && length $STORAGE_ROOT_PATH ) {
             return $rs if $rs;
 
             local $@;
-            eval { iMSCP::Dir->new(
+            eval { ServerPlane::Dir->new(
                 dirname => "$STORAGE_ROOT_PATH/$data->{'DOMAIN_NAME'}" )->remove();
             };
             if ( $@ ) {
