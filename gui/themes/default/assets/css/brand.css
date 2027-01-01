@@ -1,0 +1,9 @@
+@font-face {
+    font-family: "ServerPlane Name";
+    font-weight: 700;
+    src: url("../images/serverplane-name.woff2") format("woff2");
+}
+.brand { display: inline-flex; align-items: center; gap: .4em; color: #fff; font-size: 24px; }
+.brand-mark { width: 1.5em; height: 1.5em; background: url("../images/serverplane-mark.svg") center / contain no-repeat; }
+.brand-name { font-family: "ServerPlane Name", Arial, sans-serif; font-weight: 700; white-space: nowrap; }
+.brand-box { display: block; padding: 30px 0 20px; text-align: center; }
