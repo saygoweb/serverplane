@@ -3,8 +3,8 @@
 # i-MSCP is not an application you can run out of a slim PHP image: it installs
 # and drives a whole hosting stack (nginx, apache2, php-fpm, postfix, dovecot or
 # courier, proftpd, bind9, mariadb, its own daemon) through systemd. So this
-# image is a plain Debian rootfs with systemd as PID 1, exactly like the Vagrant
-# boxes under ../Vagrant, and the i-MSCP installer runs *inside* the running
+# image is a plain Debian rootfs with systemd as PID 1, like a virtual machine,
+# and the i-MSCP installer runs *inside* the running
 # container rather than at build time — it needs those services up to configure
 # them, and nothing can be started while the image is being built.
 #

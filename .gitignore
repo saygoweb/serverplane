@@ -4,9 +4,7 @@ nbproject
 .pc
 .buildpath
 .project
-.vagrant
 .settings
-/Vagrantfile
 .DS_Store
 _Deparsed_XSubs.pm
 

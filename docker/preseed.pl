@@ -5,7 +5,7 @@ use warnings;
 
 # ServerPlane preseeding file for the Docker development server.
 #
-# Unlike ../Vagrant/preseed.pl this one is tracked and needs no editing: every
+# This file is tracked and needs no editing: every
 # value that differs between checkouts is read from the environment, which
 # docker-compose.yml fills in from docker/.env. Anything left blank falls back
 # to the installer's own default; see ../docs/preseed.pl for the full reference.
@@ -13,8 +13,7 @@ use warnings;
 # The choices below are all "development server in a container" choices:
 #
 #   * BASE_SERVER_IP is 0.0.0.0 — the container's address is assigned by Docker
-#     and changes between runs, so services listen on every interface. This is
-#     what ../Vagrant/scripts/provision_imscp.sh appends for the same reason.
+#     and changes between runs, so services listen on every interface.
 #   * LOCAL_DNS_RESOLVER is 'no'. Docker owns /etc/resolv.conf; pointing the
 #     container's resolver at the bind9 it just installed breaks name resolution
 #     inside the container for everything else.
@@ -57,7 +56,7 @@ sub env
     SERVER_HOSTNAME                     => env( 'IMSCP_HOSTNAME', 'imscp.docker.local' ),
 
     # Left blank on purpose, which makes the installer look the WAN IP up
-    # (ipinfo.io, then api.ipify.org) exactly as it does for the Vagrant boxes.
+    # (ipinfo.io, then api.ipify.org).
     #
     # There is no value that would work better. With BASE_SERVER_IP at
     # 0.0.0.0, dialogForBaseServerPublicIP() will only skip its dialog for an

@@ -24,7 +24,6 @@ up root-owned in a checkout.
 ## Dev environments
 
     docker/imscp <cmd>              # container dev server — see `mem:docker/core`
-    cd Vagrant && vagrant up <box>  # VM alternative; boxes listed in Vagrant/README.md
 
 ## git / gh
 

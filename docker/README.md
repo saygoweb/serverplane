@@ -5,9 +5,8 @@ proftpd, bind9, MariaDB and the ServerPlane daemon, all under systemd — runnin
 container, installed from *this* checkout and then linked back to it, so that
 editing `gui/` or `engine/` on the host changes what the running server does.
 
-It is the same thing the `../Vagrant` boxes give you, minus the virtual machine:
-same preseeded unattended install, same distribution packages, roughly a tenth
-of the disk and a much faster boot.
+It is installed the way a server is: unattended from a preseed file, with the
+distribution's own packages.
 
 ```shell
 docker/imscp init          # pick host ports that are free on this machine
@@ -207,7 +206,7 @@ machine. Everything else that can go in that file is listed, commented, in
 server's host name, the panel credentials, the plugin list, and the install-time
 choices passed through to `preseed.pl`.
 
-`preseed.pl` here is tracked and needs no editing — unlike `../Vagrant/preseed.pl`
+`preseed.pl` here is tracked and needs no editing:
 it reads its values from the environment. It differs from a production preseed
 in ways a container forces or a development box wants: services listen on
 `0.0.0.0` because Docker assigns the address; bind9 is installed but is not made
