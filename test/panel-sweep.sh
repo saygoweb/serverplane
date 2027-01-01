@@ -75,7 +75,7 @@ trap 'exit 129' HUP
 rm -rf "$GUI/data/cache"; mkdir -p "$GUI/data/cache"; chmod 777 "$GUI/data/cache"
 
 $PHP -d error_reporting=E_ALL -d display_errors=1 \
-     -d include_path=".:$GUI/library:/usr/share/php" \
+     -d include_path=".:$GUI/include:/usr/share/php" \
      -S 127.0.0.1:$PORT -t "$GUI/public" /tmp/sweep-router.php > "$LOG" 2>&1 &
 SRV=$!
 sleep 3
