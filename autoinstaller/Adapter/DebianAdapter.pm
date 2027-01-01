@@ -331,9 +331,6 @@ sub _init
         'ServerPlane Installer', 'noreply@serverplane.invalid'
     );
 
-    # For package scripts and plugins: serverplane-autoinstall has set some
-    ServerPlane::Compat::shareEnvironment();
-
     $self->_setupGetAddrInfoPrecedence();
     $self;
 }

@@ -40,6 +40,7 @@ use lib $FindBin::Bin, "$FindBin::Bin/engine/PerlLib", "$FindBin::Bin/engine/Per
 use autoinstaller::Functions qw/ isOldServer loadConfig install /;
 use File::Basename 'basename';
 use ServerPlane::Boolean;
+use ServerPlane::Compat;
 use ServerPlane::Debug qw/ newDebug output setDebug setVerbose /;
 use ServerPlane::Requirements;
 use ServerPlane::Dialog;
@@ -52,6 +53,8 @@ use POSIX 'locale_h';
     TRUE
 );
 delete $ENV{'LANGUAGE'};
+# For package scripts and plugins, which may read IMSCP_SETUP # old name
+ServerPlane::Compat::shareEnvironment();
 setlocale( LC_MESSAGES, 'C.UTF-8' );
 
 system( 'clear' );
