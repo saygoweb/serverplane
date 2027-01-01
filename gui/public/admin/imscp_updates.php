@@ -70,7 +70,7 @@ function admin_generatePage(TemplateEngine $tpl)
                 set_page_message($updateVersion->getError(), 'error');
             }
         } elseif ($updateVersion->getError()) {
-            set_page_message($updateVersion, 'error');
+            set_page_message($updateVersion->getError(), 'error');
         } else {
             set_page_message(tr('No update available'), 'static_info');
         }

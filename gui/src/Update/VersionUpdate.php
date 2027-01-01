@@ -69,12 +69,44 @@ class VersionUpdate extends AbstractUpdate
     }
 
     /**
+     * Whether a release tag is newer than the installed version
+     *
+     * Only plain X.Y.Z versions are compared, so an installation from a git
+     * branch is never offered an update.
+     *
+     * @param string $tag Release tag
+     * @param string $installed Installed version
+     * @return bool
+     */
+    public static function isNewer(string $tag, string $installed): bool
+    {
+        $release = '/^\d+\.\d+\.\d+$/';
+        return preg_match($release, $tag) && preg_match($release, $installed)
+            && version_compare($tag, $installed, '>');
+    }
+
+    /**
+     * Parse a release as returned by the GitHub API
+     *
+     * @param string|bool $body Reply body, or false if the request failed
+     * @return array|null Release info, or null if $body is not a release
+     */
+    public static function parseRelease($body): ?array
+    {
+        $info = is_string($body) ? json_decode($body, true) : null;
+        return is_array($info) && isset($info['tag_name']) ? $info : null;
+    }
+
+    /**
      * @inheritdoc
      */
     public function isAvailableUpdate()
     {
-        return version_compare(
-            $this->getNextUpdate(), $this->getLastAppliedUpdate(), '>'
+        $updateInfo = $this->getUpdateInfo();
+
+        return is_array($updateInfo) && self::isNewer(
+            (string)$updateInfo['tag_name'],
+            (string)Registry::get('config')['Version']
         );
     }
 
@@ -108,7 +140,7 @@ class VersionUpdate extends AbstractUpdate
             return $this->updateInfo;
         }
 
-        $file = CACHE_PATH . '/imscp_info.json';
+        $file = CACHE_PATH . '/serverplane_info.json';
         if ($forceReload
             || !file_exists($file)
             || strtotime('+1 day', filemtime($file)) < time()
@@ -121,38 +153,26 @@ class VersionUpdate extends AbstractUpdate
                     'header'           => [
                         'Host: api.github.com',
                         'Accept: application/vnd.github.v3+json',
-                        'User-Agent: i-MSCP',
-                        'Connection: close',
-                        'timeout' => 30
-                    ]
+                        'User-Agent: ServerPlane',
+                        'Connection: close'
+                    ],
+                    'timeout'          => 30
                 ]
             ]);
 
-            if (!stream_context_set_option(
-                $context, 'ssl', 'verify_peer', false
-            )) {
-                $this->setError(tr('Unable to set sslverifypeer option'));
-                return false;
-            }
-
-            if (!stream_context_set_option(
-                $context, 'ssl', 'allow_self_signed', true
-            )) {
-                $this->setError(tr('Unable to set sslallowselfsigned option'));
-                return false;
-            }
-
             // Retrieving latest release info from GitHub
             $info = @file_get_contents(
-                'https://api.github.com/repos/i-MSCP/imscp/releases/latest',
+                'https://api.github.com/repos/saygoweb/serverplane/releases/latest',
                 false,
                 $context
             );
 
-            if ($info === false) {
-                $this->setError(tr('Unable to get update info from GitHub'));
-            } elseif (!isJson($info)) {
-                $this->setError(tr('Invalid payload received from GitHub'));
+            // Anything but a release must not reach the cache file
+            if (self::parseRelease($info) === null) {
+                $this->setError($info === false
+                    ? tr('Unable to get update info from GitHub')
+                    : tr('Invalid payload received from GitHub')
+                );
                 return false;
             }
 
@@ -186,7 +206,13 @@ class VersionUpdate extends AbstractUpdate
             return false;
         }
 
-        $this->updateInfo = json_decode($info, true);
+        $updateInfo = self::parseRelease($info);
+        if ($updateInfo === null) {
+            $this->setError(tr('Invalid payload received from GitHub'));
+            return false;
+        }
+
+        $this->updateInfo = $updateInfo;
         return $this->updateInfo;
     }
 
