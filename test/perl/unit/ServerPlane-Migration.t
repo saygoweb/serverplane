@@ -253,6 +253,14 @@ subtest 'steps' => sub {
         'a done step that can not take its locks again';
     is_deeply \@calls, [ 'resume A' ], 'stops it';
 
+    like run( $server, 'resume', 'resume A' => $fail ), qr/--resume.*--rollback/, 'with the ways on';
+    my @options;
+    no warnings 'redefine';
+    local *FakeStep::A::resume = sub { shift; shift; push @options, { @_ } };
+    run( $server, 'resume', 'apply B' => $fail );
+    run( $server, 'rollback' );
+    is_deeply [ map { !!$_->{'back'} } @options ], [ !!0, !!1 ], 'a step is told which way it goes';
+
     is join( ' ', map { $_->name() } ServerPlane::Migration->steps()),
         'Close Backup User Directories Configuration Markers SystemFiles Cache Installer', 'the steps, in their order';
     for my $step ( ServerPlane::Migration->steps()) {

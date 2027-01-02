@@ -189,6 +189,25 @@ subtest 'the old engine makes a new file with jobs' => sub {
     is slurp( $s->backup( 'cron' )), $BOTH, 'applied again, the saved file is not replaced';
 };
 
+subtest 'taken up again, but not as it should be' => sub {
+    my $s = old();
+    $s->{'active'}->{'postfix'} = 1;
+    $STEP->apply( $s );
+    $s->{'answers'}->{'nginx'} = sub { 1 };
+    $s->{'active'}->{'imscp_daemon'} = 1;
+    like error( sub { $STEP->resume( $s ) } ), qr/^The panel couldn't be closed: nginx finds faults/, 'going forward, an open panel ends it';
+    ok $s->{'active'}->{'imscp_daemon'}, 'before anything else is done';
+    is error( sub { $STEP->resume( $s, back => 1 ) } ), 'no error', 'but not on the way back';
+    like $s->{'said'}->[-1], qr/^WARNING: The panel may be open to others/, 'where it is told';
+    ok !$s->{'active'}->{'imscp_daemon'}, 'and the rest is done';
+
+    delete $s->{'answers'}->{'nginx'};
+    $s->{'answers'}->{'systemctl'} = sub { my ( undef, $arguments ) = @_; "@{ $arguments }" eq 'reload postfix.service' ? 1 : 0 };
+    like error( sub { $STEP->resume( $s ) } ), qr/^Mail couldn't be protected: systemctl reload postfix/, 'the same for mail';
+    is error( sub { $STEP->resume( $s, back => 1 ) } ), 'no error', 'which does not stop the way back';
+    like $s->{'said'}->[-1], qr/^WARNING: Postfix may refuse mail for good/, 'either';
+};
+
 subtest 'undone after a restart of the server' => sub {
     my $s = old( '/etc/tmpfiles.d/imscp_panel.conf' => "d /run/imscp\n" );
     $STEP->apply( $s );

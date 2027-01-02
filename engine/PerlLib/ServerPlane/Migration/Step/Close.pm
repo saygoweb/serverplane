@@ -46,7 +46,7 @@ our $PATIENCE = 1800;
 
 =over 4
 
-=item name( ), description( ), apply( $context ), undo( $context ), resume( $context ), finish( $context )
+=item name( ), description( ), apply( $context ), undo( $context ), resume( $context [, back => FALSE ] ), finish( $context )
 
  See ServerPlane::Migration
 
@@ -66,7 +66,7 @@ sub apply
 {
     my ( $class, $context ) = @_;
 
-    eval { ServerPlane::Migration::Panel->close( $context ); 1 } or die( "The panel couldn't be closed: $@" );
+    _closePanel( $context );
     $class->_remember( $context );
     ServerPlane::Migration::Mail->guard( $context );
 
@@ -143,12 +143,17 @@ sub finish
 
 sub resume
 {
-    my ( $class, $context ) = @_;
+    my ( $class, $context, %options ) = @_;
 
-    $class->ensureClosed( $context );
-    # A fault in the configuration must not stop the way back from it
-    eval { ServerPlane::Migration::Mail->guard( $context ); 1 }
-        or $context->warning( 'Postfix may refuse mail for good at the moment: ' . $@ =~ s/\s+\z//r );
+    if ( $options{'back'} ) {
+        # A fault in the configuration must not stop the way back from it
+        $class->ensureClosed( $context );
+        eval { ServerPlane::Migration::Mail->guard( $context ); 1 }
+            or $context->warning( 'Postfix may refuse mail for good at the moment: ' . $@ =~ s/\s+\z//r );
+    } else {
+        _closePanel( $context );
+        eval { ServerPlane::Migration::Mail->guard( $context ); 1 } or die( "Mail couldn't be protected: $@" );
+    }
     $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
 }
@@ -175,8 +180,9 @@ sub stopWork
 
 =item ensureClosed( $context )
 
- Close the panel if it isn't, such as after the installer. That it isn't possible
- is only told: customers' services, or the way back, are more important
+ Close the panel if it isn't, after the installer and on the way back. That it
+ isn't possible is only told: customers' services, or the way back, are more
+ important
 
 =cut
 
@@ -218,6 +224,19 @@ sub lockJobs
 =head1 PRIVATE METHODS
 
 =over 4
+
+=item _closePanel( $context )
+
+ Die if it isn't possible: on the way forward nothing more is done then
+
+=cut
+
+sub _closePanel
+{
+    my ( $context ) = @_;
+
+    eval { ServerPlane::Migration::Panel->close( $context ); 1 } or die( "The panel couldn't be closed: $@" );
+}
 
 =item _remember( $context )
 

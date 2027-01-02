@@ -34,9 +34,10 @@ use ServerPlane::InstalledNames;
   apply( $context )   Do it. This may have been done already, or half
   undo( $context )    Undo it. The same: it may find the step half done, or
                       half undone
-  resume( $context )  OPTIONAL. Called in a later run, before anything else, for
+  resume( $context [, back => FALSE ] )
+                      OPTIONAL. Called in a later run, before anything else, for
                       a step that is done: to take again what doesn't outlive a
-                      process, such as locks
+                      process, such as locks. back: the steps are undone then
   finish( $context )  OPTIONAL. Called when the migration has been verified, and
                       again if that failed: to end what was only for the time of
                       the migration
@@ -290,7 +291,7 @@ sub rollback
     $self->_assertKnownSteps();
 
     $self->_begin( 'Interrupted. But nobody is helped by a server that is halfway back, so this goes on to its end. It takes a few minutes.' );
-    $self->_resumeSteps();
+    $self->_resumeSteps( back => 1 );
     my @left = grep { $journal->state( $_->name()) ne 'none' } reverse $self->steps();
     while ( my $step = $left[0] ) {
         $context->say( 'Undoing: ' . $step->description());
@@ -432,7 +433,7 @@ sub _finish
     $journal->finished( 1 );
 }
 
-=item _resumeSteps( )
+=item _resumeSteps( [ back => FALSE ] )
 
  Let the steps that are done take again what ended with the earlier process
 
@@ -440,12 +441,13 @@ sub _finish
 
 sub _resumeSteps
 {
-    my ( $self ) = @_;
+    my ( $self, %options ) = @_;
 
     for my $step ( $self->steps()) {
         next unless $self->{'journal'}->state( $step->name()) eq 'done' && $step->can( 'resume' );
-        eval { $step->resume( $self->{'context'} ); 1 } or die( sprintf(
-            "The step %s could not be taken up again: %s\n", $step->name(), _reason( $@ )
+        eval { $step->resume( $self->{'context'}, %options ); 1 } or die( sprintf(
+            "The step %s could not be taken up again: %s\n%s", $step->name(), _reason( $@ ), $options{'back'} ? ''
+                : "\nSolve the problem and run serverplane-migrate --resume, or go back with serverplane-migrate --rollback.\n"
         ));
     }
 }
