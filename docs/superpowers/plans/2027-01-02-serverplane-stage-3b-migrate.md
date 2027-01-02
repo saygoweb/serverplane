@@ -20,7 +20,7 @@
 
 ## Global constraints
 
-- Those of the overall plan: rename directories, never copy or delete them; never change a numeric ID; never touch mail; backups and journal readable by root only; no customer data in any log.
+- Those of the overall plan: rename directories, never copy or delete them; never change a numeric ID; never touch mail; backups and journal readable by root only; no customer data in any log: our own messages name no customers, the installer's log, for root only, may.
 - Nothing is changed before all checks pass and the administrator confirms.
 - Every command runs as a list of arguments, without a shell. Passwords never appear in an argument, a log or the journal.
 - It runs with what an i-MSCP 1.6 server has installed, on Debian 12 and 13. Debian 10 and 11 have reached their end of life and are best effort, with a warning and without tests; packages.sury.org no longer has their PHP packages.

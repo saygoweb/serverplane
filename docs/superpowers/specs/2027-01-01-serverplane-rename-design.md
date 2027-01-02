@@ -221,9 +221,17 @@ used before 1.7.0: the migration says so and leaves customer backups off.
 - `--resume` continues an interrupted run.
 - `--rollback` returns the server to `imscp`.
 
+Ctrl-C and SIGTERM end it between two steps: the step at work, which may be the
+installer, is finished first, and the command says so at once. Going back is
+always finished. Every way out leaves customers' sites and mail working, or the
+command says what to do. What went wrong without stopping it is a warning, and
+then the exit status is 1.
+
 It keeps a journal of completed steps, and all its backups, in
 `/var/backups/serverplane-migration`, readable only by root. The journal lives
-outside every directory being moved. Each step can be run twice safely.
+outside every directory being moved. Each step can be run twice safely. Our own
+messages name no customers. The installer's output, which is in the same log for
+root only, may.
 
 ### Checks
 
@@ -232,33 +240,42 @@ The migration refuses to start unless:
 1. It is running as root on a supported Debian release.
 2. An `imscp` installation is present and `serverplane` is not.
 3. The live `DATABASE_REVISION` is within the supported range.
-4. The last installation finished, and no item is pending or in error.
+4. The last installation finished, and no item is pending or in error. Rows that
+   belong to no account or domain any more, which the engine leaves out, are only
+   a warning.
 5. No other i-MSCP process holds a lock, and no backup is running.
 6. `imscp-db-keys` decrypts the stored database password, and that password
    connects to the database.
 7. Each directory to be moved can be renamed on its own filesystem, and nothing
    is mounted at or beneath it.
 8. The target user, group, paths and services do not already exist.
-9. There is room for the backup.
+9. There is room on each filesystem for the backup, the second copies that are
+   made while the installer runs, and its packages.
 10. Each installed plugin is on the tested list. An unknown plugin stops the run
     unless the admin passes `--allow-untested-plugins`.
 11. The distribution has no upgrades waiting, by package lists fetched for this
     check. The installer updates the lists and stops when there are any.
 12. The installed `engine`, `gui` and `daemon` are complete, so that going back is
     possible.
+13. The panel's login page loads, and the services pass their config tests: both
+    are asked again at the end, and on the way back. Rules for addresses in the
+    panel's nginx files are no obstacle.
+14. The release isn't in `/tmp`, `/var/tmp`, `/run` or `/dev/shm`, where it may be
+    gone after a restart.
 
 It also lists local listener files and database values that contain old paths.
 These are warnings, because the symlinks keep them working.
 
 ### Steps
 
-1. **Close the panel** and stop cron jobs and all four `imscp_*` services.
+1. **Close the panel** to everybody but the server itself, whatever rules its
+   nginx files have, and stop cron jobs and all four `imscp_*` services.
    Customer web, mail, FTP and DNS services keep running until the installer
    restarts them.
-2. **Back up** the database, `/etc/imscp`, the affected system config, the
-   crontab, the systemd state and the installed package list. Also `engine`, `gui`
-   and `daemon` under the program directory, which the installer deletes and
-   replaces.
+2. **Finish pending work** with the old engine, then **back up** the database,
+   `/etc/imscp`, the affected system config, the crontab, the systemd state and
+   the installed package list. Also `engine`, `gui` and `daemon` under the
+   program directory, which the installer deletes and replaces.
 3. **Rename the system user and group**, and the user's home directory. Numeric
    IDs stay the same, so file ownership does not change.
 4. **Move directories** by renaming them, and leave a symlink at each old path.
@@ -267,7 +284,8 @@ These are warnings, because the symlinks keep them working.
    names remain as symlinks.
 6. **Convert entry markers** in the cron, BIND and network files. Three styles
    exist: `# imscp [...]`, `// imscp [...]` and `# i-MSCP [...]`. Upstream's
-   tip also writes `; sub [...]` in zone files.
+   tip also writes `; sub [...]` in zone files. Jobs in `/etc/crontab` and
+   `/etc/cron.d` that run as `imscp` get the new user.
 7. **Remove old system files**: services, apt hook, sysctl, logrotate, MySQL,
    Apache and nginx. Otherwise both versions of each would be active.
 8. **Clear the panel cache**, which holds old class names and the database key.
@@ -283,11 +301,13 @@ the compatibility layer is removed.
 
 - All four new services are running and no old one exists.
 - The panel's login page loads, and the stored database password decrypts.
-- Apache, nginx, BIND, Postfix and Dovecot or Courier pass their config tests.
-- No item is in an error state, and account, domain and mailbox counts match
-  those taken before the migration.
+- Apache, nginx, BIND, Postfix and Dovecot pass their config tests. Courier has
+  none; that its services run is checked.
+- No item is pending or in an error state, and no account, domain or mailbox is
+  missing. More of them than before are only told.
 - Each plugin that was enabled is still enabled.
-- No marker is duplicated, and no old cron entry remains.
+- No marker is duplicated, no old cron entry remains, and no cron file names a
+  user who doesn't exist.
 
 If a check fails the panel stays closed, and the command names the failure and
 offers `--resume` or `--rollback`.
@@ -304,6 +324,10 @@ and starts the old services.
   upstream servers, whose panel uses PHP 7.3 where this one uses 7.4. The
   command compares package lists and reports what differs.
 - Mail is never touched or restored, so none that arrives meanwhile is lost.
+- What somebody else has changed since the installer ended stays: files, SQL users
+  and the panel's data. Of a file that both have changed there is a copy.
+- A service that can't be started, or was removed, is told and stops nothing. The
+  panel opens when its login page loads.
 
 The documentation tells admins to take a full server snapshot first.
 

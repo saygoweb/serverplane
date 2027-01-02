@@ -121,7 +121,7 @@ failed() {
 
 check_customer before
 
-log "migrating, with an account too many at the end"
+log "migrating, with a mailbox too few at the end"
 docker exec -i "$CONTAINER" sh -c 'cat > /etc/imscp/listeners.d/99_ci.pl' <<'EOT' # old name
 package Listener::Ci;
 use strict;
@@ -130,15 +130,13 @@ use iMSCP::Database; # old name
 use iMSCP::EventManager; # old name
 iMSCP::EventManager->getInstance()->register( 'afterInstall', sub { # old name
     my $database = ::setupGetQuestion( 'DATABASE_NAME' );
-    iMSCP::Database->factory()->getRawDb()->do( # old name
-        "INSERT INTO `$database`.admin (admin_name, admin_pass, admin_type, created_by, admin_status) VALUES ('ci-extra', '', 'admin', 0, 'ok')"
-    );
+    iMSCP::Database->factory()->getRawDb()->do( "DELETE FROM `$database`.mail_users WHERE mail_addr = 'box\@ci.test'" ); # old name
     0;
 } );
 1;
 EOT
 ! migrate broken.log --yes || failed broken.log "the verification has found nothing"
-grep -q '^ - The number of accounts is' "$logs/broken.log" || failed broken.log "the migration failed for another reason"
+grep -q '^ - The number of mail accounts is' "$logs/broken.log" || failed broken.log "the migration failed for another reason"
 panel_for_others 403
 log "found, and the panel is closed"
 
