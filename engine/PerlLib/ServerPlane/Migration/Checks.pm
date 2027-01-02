@@ -27,6 +27,8 @@ use ServerPlane::InstalledNames;
 use ServerPlane::Migration;
 use ServerPlane::Migration::Database;
 use ServerPlane::Migration::Packages;
+use ServerPlane::Migration::Panel;
+use ServerPlane::Migration::Services;
 
 =head1 DESCRIPTION
 
@@ -81,6 +83,21 @@ my %PLUGIN_ITEMS = (
     SGW_PostfixAuth => [ 'postfix_auth', [ 'disabled' ] ]
 );
 
+# Who something belongs to. The engine leaves out what belongs to nobody, whatever
+# its status is. Such rows are left over from accounts that were deleted
+my $DOMAIN = 'EXISTS (SELECT 1 FROM domain AS d JOIN admin AS a ON a.admin_id = d.domain_admin_id WHERE %s)';
+my $ALIAS = 'EXISTS (SELECT 1 FROM domain_aliasses AS l JOIN domain AS d ON d.domain_id = l.domain_id'
+    . ' JOIN admin AS a ON a.admin_id = d.domain_admin_id WHERE %s)';
+my %BELONGS = (
+    domain          => 'EXISTS (SELECT 1 FROM admin AS a WHERE a.admin_id = domain.domain_admin_id)',
+    subdomain_alias => sprintf( $ALIAS, 'l.alias_id = subdomain_alias.alias_id' ),
+    domain_dns      => sprintf( "(domain_dns.alias_id = 0 AND $DOMAIN OR domain_dns.alias_id <> 0 AND $ALIAS)",
+        'd.domain_id = domain_dns.domain_id', 'l.alias_id = domain_dns.alias_id' ),
+    ftp_users       => sprintf( $DOMAIN, 'd.domain_admin_id = ftp_users.admin_id' ),
+    ( map { $_ => sprintf( $DOMAIN, "d.domain_id = $_.domain_id" ) } qw/ domain_aliasses subdomain mail_users / ),
+    ( map { $_ => sprintf( $DOMAIN, "d.domain_id = $_.dmn_id" ) } qw/ htaccess htaccess_groups htaccess_users / )
+);
+
 # Files without which the old version doesn't work, apart from its commands
 my $OLD_ROOT = '/var/www/imscp'; # old name
 my @PROGRAM_FILES = map { "$OLD_ROOT/$_" } (
@@ -96,8 +113,11 @@ my @PROGRAM_FILES = map { "$OLD_ROOT/$_" } (
 my $OLD_CONF_DIR = '/etc/imscp'; # old name
 my $OLD_PANEL = '/usr/local/sbin/imscp_panel'; # old name
 
-# Room that has to be left after the backup, for the packages and the files that
-# the installer adds
+# A release in one of these may be gone when the server was restarted, and the
+# installer empties its own directory in /tmp
+my @PASSING = qw{ /tmp /var/tmp /run /dev/shm };
+
+# Room for the packages that the installer adds
 my $RESERVE = 500 * 1024 * 1024;
 
 =head1 PUBLIC METHODS
@@ -141,6 +161,7 @@ sub run
     $self->_check( 'the user', \&_checkUser );
     $self->_check( 'the distribution', \&_checkRelease );
     $self->_check( 'the init system', \&_checkInit );
+    $self->_check( 'the directory of this release', \&_checkCheckout );
 
     # Anything more would only repeat that
     if ( -f $self->_path( '/etc/serverplane/serverplane.conf' )) {
@@ -160,6 +181,8 @@ sub run
         $self->_check( 'local listener files', \&_checkListeners );
         $self->_check( "the panel's PHP version", \&_checkPanelPhp );
         $self->_check( 'whether the packages can be downloaded', \&_checkPackages );
+        $self->_check( 'the configuration of the services', \&_checkConfigurations );
+        $self->_check( 'the panel', \&_checkPanel );
         $self->_checkDatabase();
     } elsif ( !$!{'ENOENT'} ) {
         $self->_problem( "Couldn't look for i-MSCP in $OLD_CONF_DIR: $!" ); # old name
@@ -186,6 +209,58 @@ sub items
     @{ $self }{qw/ problems warnings /} = ( [], [] );
     $self->_checkItems();
     @{ $self->{'problems'} };
+}
+
+=item settle( $engine )
+
+ The same, after pending work has been done
+
+ Param string $engine Path of the engine's request manager
+ Return list of texts, the problems
+
+=cut
+
+sub settle
+{
+    my ( $self, $engine ) = @_;
+
+    my @problems = $self->items();
+    # What belongs to something that was pending itself may have to wait
+    for ( 1 .. 3 ) {
+        last unless grep { /\d+ pending/ } @problems;
+        $self->{'context'}->run( [ '/usr/bin/perl', $engine ], status => \my $ignored );
+        @problems = $self->items();
+    }
+    @problems;
+}
+
+=item checkoutProblem( )
+
+ Return string|undef Why this release can't be used from where it is
+
+=cut
+
+sub checkoutProblem
+{
+    my ( $self ) = @_;
+
+    my $path = realpath( $self->{'checkout'} ) // die( "Couldn't find $self->{'checkout'}: $!\n" );
+    my ( $parent ) = grep { index( "$path/", ( realpath( $_ ) // $_ ) . '/' ) == 0 } @PASSING or return undef;
+    "This release of ServerPlane is in $path. What is in $parent may be gone after a restart or while the installer runs, and "
+        . 'it is needed until the migration has finished. Put it into another directory, such as /root, and run it there.';
+}
+
+=item belongs( $table )
+
+ A function, for other queries
+
+ Return string The condition in SQL for what the engine doesn't leave out
+
+=cut
+
+sub belongs
+{
+    $BELONGS{$_[0]};
 }
 
 =back
@@ -287,6 +362,45 @@ sub _checkInit
     # What sd_booted(3) looks at
     $self->_problem( "systemd doesn't run on this server. The migration needs it to stop and start services." )
         unless -d $self->_path( '/run/systemd/system' );
+}
+
+=item _checkCheckout( )
+
+=cut
+
+sub _checkCheckout
+{
+    my ( $self ) = @_;
+
+    my $problem = $self->checkoutProblem();
+    $self->_problem( $problem ) if defined $problem;
+}
+
+=item _checkConfigurations( ), _checkPanel( )
+
+ The migration, and also the way back, can only end when these pass
+
+=cut
+
+sub _checkConfigurations
+{
+    my ( $self ) = @_;
+
+    my $context = $self->{'context'};
+    $self->_problem( s/[.:\s]+\z//r . '. Repair that first: neither the migration nor --rollback could be finished.' )
+        for ServerPlane::Migration::Services::faults( $context, ServerPlane::Migration::Services::active( $context ));
+}
+
+sub _checkPanel
+{
+    my ( $self ) = @_;
+
+    my $problem = ServerPlane::Migration::Panel->problemWhenClosed( $self->{'context'} ) // return;
+    $self->_problem(
+        "$problem The page is asked for from this server itself, and neither the migration nor --rollback could be finished without it. "
+            . "See whether the panel works. If nginx' configuration for it has rules of your own, such as deny in a location, auth_basic "
+            . 'or a redirect, take them out until the migration has finished.'
+    );
 }
 
 =item _checkLastInstallation( )
@@ -743,6 +857,7 @@ sub _checkDatabase
 
     $self->_check( 'the database revision', \&_checkRevision );
     $self->_checkItems();
+    $self->_check( 'rows that belong to nobody', \&_checkOrphans );
     $self->_check( 'the plugins', \&_checkPlugins );
     $self->_check( 'old paths in the database', \&_checkStoredPaths );
     $self->_check( 'the free space for the backup', \&_checkSpace );
@@ -819,6 +934,28 @@ sub _checkItems
     } );
 }
 
+=item _checkOrphans( )
+
+ They do no harm, and aren't counted as pending
+
+=cut
+
+sub _checkOrphans
+{
+    my ( $self ) = @_;
+
+    my @found;
+    for ( @ITEMS ) {
+        my ( $name, $table ) = @{ $_ };
+        my $where = "FROM $table WHERE NOT " . ( $BELONGS{$table} // next );
+        my ( $count ) = $self->{'context'}->dbh()->selectrow_array( "SELECT COUNT(*) $where" );
+        push @found, "$name: $count. To see them: SELECT * $where;" if $count;
+    }
+    $self->_warning( join "\n",
+        'The database has rows that belong to no account or domain any more. The engine leaves them out, and the migration does too:', @found
+    ) if @found;
+}
+
 =item _itemsCheck( $name, $table, $column, \@settled [, $condition [, $where ] ] )
 
  Return coderef A check that looks for pending items and errors in the table
@@ -829,6 +966,8 @@ sub _itemsCheck
 {
     my ( $self, $name, $table, $column, $settled, $condition, $where ) = @_;
     $where //= 'Admin / System Tools / Debugger';
+
+    $condition //= $BELONGS{$table};
 
     sub {
         my $rows = $self->{'context'}->dbh()->selectall_arrayref(
@@ -911,6 +1050,8 @@ sub _checkStoredPaths
 
 =item _checkSpace( )
 
+ What is needed is counted for each filesystem, at the time when it is the most
+
 =cut
 
 sub _checkSpace
@@ -918,34 +1059,62 @@ sub _checkSpace
     my ( $self ) = @_;
 
     my $context = $self->{'context'};
-    my @paths = grep { -l $_ || -e _ } map { glob( $self->_path( $_ ) =~ s/([\s\\{}\[\]~'"])/\\$1/gr ) }
-        ServerPlane::Migration->backupPaths();
-    my $needed = 0;
-    if ( @paths ) {
-        # It fails when a file vanishes meanwhile, such as a session of the panel
-        my $output = $context->run( [ 'du', '-s', '-c', '-B1', '--', @paths ], status => \my $status );
-        $output =~ /^(\d+)\ttotal$/m or die( "du failed with status $status\n" );
-        $needed += $1;
-    }
+    my %isProgram = map { $_ => 1 } grep { m{^\Q$OLD_ROOT\E/} } ServerPlane::Migration->backupPaths();
+    my $program = $self->_size( map { $self->_path( $_ ) } sort keys %isProgram );
+    my $other = $self->_size( map { $self->_path( $_ ) } grep { !$isProgram{$_} } ServerPlane::Migration->backupPaths());
+    my $gui = $self->_size( $self->_path( "$OLD_ROOT/gui" ));
+    my $release = $self->_size( map { "$self->{'checkout'}/$_" } qw/ configs daemon engine gui / );
     my @databases = ServerPlane::Migration::Database::databases( $context );
     my ( $database ) = $context->dbh()->selectrow_array(
         'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema IN ('
             . join( ', ', ( '?' ) x @databases ) . ')',
         undef, @databases
     );
-    $needed += $database // die( "the size of the database is unknown\n" );
-    # A dump or another filesystem may take a bit more
-    $needed = int( $needed * 1.1 ) + $RESERVE;
+    defined $database or die( "the size of the database is unknown\n" );
 
-    my $backup = $context->backup( '' );
-    my $dir = $backup;
-    $dir = dirname( $dir ) until -d $dir;
-    my ( $free ) = $context->run( [ 'df', '-B1', '--output=avail', '--', $dir ] ) =~ /^\s*(\d+)\s*$/m
-        or die( "df doesn't tell the free space\n" );
-    $self->_problem( sprintf(
-        'There is not enough room in %s for the backup: %d MB are needed, and %d MB are free.',
-        $backup =~ s{/$}{}r, $needed / 1024 / 1024 + 1, $free / 1024 / 1024
-    )) if $free < $needed;
+    my %filesystems;
+    for (
+        # Most of what isn't the program is there a second time while the installer
+        # runs: see Interim
+        [ $context->backup( '' ) =~ s{/\z}{}r, $program + 2 * $other + $database, 'the backup' ],
+        [ $self->_path( $OLD_ROOT ), $program, 'a second copy of the program' ],
+        # It keeps the panel's data, plugins and libraries there
+        [ $self->_path( '/tmp' ), $release + $gui, "the installer's working directory" ],
+        [ $self->_path( '/usr' ), $RESERVE, 'new packages' ]
+    ) {
+        my ( $path, $size, $what ) = @{ $_ };
+        my $dir = $path;
+        $dir = dirname( $dir ) until -d $dir;
+        my $found = $filesystems{ ( stat _ )[0] } //= { dir => $dir, size => 0, for => [] };
+        # Another filesystem may take a bit more
+        $found->{'size'} += int( $size * ( $size == $RESERVE ? 1 : 1.1 ));
+        push @{ $found->{'for'} }, "$what in $path";
+    }
+    for ( sort { $a->{'dir'} cmp $b->{'dir'} } values %filesystems ) {
+        my ( $free ) = $context->run( [ 'df', '-B1', '--output=avail', '--', $_->{'dir'} ] ) =~ /^\s*(\d+)\s*$/m
+            or die( "df doesn't tell the free space\n" );
+        $self->_problem( sprintf(
+            'There is not enough room on the filesystem of %s: %d MB are needed for %s, and %d MB are free.',
+            $_->{'dir'}, $_->{'size'} / 1024 / 1024 + 1, join( ', ', @{ $_->{'for'} } ), $free / 1024 / 1024
+        )) if $free < $_->{'size'};
+    }
+}
+
+=item _size( @patterns )
+
+ Return int Bytes that is taken on the disk by what there is
+
+=cut
+
+sub _size
+{
+    my ( $self, @patterns ) = @_;
+
+    my @paths = grep { -l $_ || -e _ } map { glob( $_ =~ s/([\s\\{}\[\]~'"])/\\$1/gr ) } @patterns or return 0;
+    # It fails when a file vanishes meanwhile, such as a session of the panel
+    my $output = $self->{'context'}->run( [ 'du', '-s', '-c', '-B1', '--', @paths ], status => \my $status );
+    $output =~ /^(\d+)\ttotal$/m or die( "du failed with status $status\n" );
+    $1;
 }
 
 =item _entries( $directory )

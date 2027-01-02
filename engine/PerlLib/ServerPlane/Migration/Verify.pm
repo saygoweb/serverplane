@@ -25,6 +25,7 @@ use ServerPlane::Migration::Checks;
 use ServerPlane::Migration::Files qw/ expand load save saved slurp /;
 use ServerPlane::Migration::Interim;
 use ServerPlane::Migration::Names;
+use ServerPlane::Migration::Panel;
 use ServerPlane::Migration::Services;
 
 =head1 DESCRIPTION
@@ -49,16 +50,6 @@ my %COUNTED = (
     'FTP users'      => [ 'ftp_users' ],
     'SQL databases'  => [ 'sql_database' ],
     'SQL users'      => [ 'sql_user' ]
-);
-
-# How to test the configuration of what was running: [ service, command ].
-# Courier has no such test
-my @TESTS = (
-    [ qr/^apache2\z/, [ 'apache2ctl', 'configtest' ] ],
-    [ qr/^nginx\z/, [ 'nginx', '-t', '-q' ] ],
-    [ qr/^(?:bind9|named)\z/, [ 'named-checkconf' ] ],
-    [ qr/^postfix\z/, [ 'postfix', 'check' ] ],
-    [ qr/^dovecot\z/, [ 'doveconf', '-n' ] ]
 );
 
 my @FILES = ( '/etc/bind/named.conf*', '/etc/cron.d/*', '/etc/network/interfaces', '/etc/network/interfaces.d/*' );
@@ -112,7 +103,8 @@ sub run
         [ 'the services', \&_checkServices ],
         [ 'the configuration of the services', \&_checkConfigurations ],
         [ 'the panel', \&_checkPanel ],
-        [ "the engine's marks", \&_checkMarks ]
+        [ "the engine's marks", \&_checkMarks ],
+        [ 'the users of jobs', \&_checkCronUsers ]
     );
     # Without the database all of the others would say the same
     return @{ $self->{'failures'} } unless $self->_check( 'the database', \&_checkDatabase );
@@ -123,44 +115,6 @@ sub run
         [ 'the addresses for mail', \&_checkMail ]
     );
     @{ $self->{'failures'} };
-}
-
-=item panelProblem( $context )
-
- Fetch the login page from this server itself, to which it is never closed. This
- works with the version 1.6 too
-
- Return string|undef What is wrong with it
-
-=cut
-
-sub panelProblem
-{
-    my ( undef, $context ) = @_;
-
-    my ( $page, $errors ) = _fetch( $context );
-    if ( defined $errors ) {
-        my ( $reason ) = $errors =~ /(ERROR \d+: .+?)\.?$/m;
-        return sprintf( "The panel's login page can't be fetched: %s.", $reason // ( $errors =~ s/\s+/ /gr =~ s/^ | \z//gr || 'wget failed' ));
-    }
-    return "The panel's login page shows an error of PHP." if $page =~ /\b(?:Fatal|Parse) error\b/;
-    return "The panel answers, but not with its login page." unless $page =~ /<input\b[^>]*\bname="uname"/;
-    undef;
-}
-
-=item isClosedToOthers( $context )
-
- Return bool Whether the panel refuses somebody whose request a proxy on this
-             server passes on. That is how it is closed: see the step Close
-
-=cut
-
-sub isClosedToOthers
-{
-    my ( undef, $context ) = @_;
-
-    my ( undef, $errors ) = _fetch( $context, '--header=X-Forwarded-For: 192.0.2.1' );
-    ( $errors // '' ) =~ /ERROR 403\b/;
 }
 
 =back
@@ -215,7 +169,7 @@ sub _checkServices
     for ( ServerPlane::Migration::Interim->customerServices( $context )) {
         next if ServerPlane::Migration::Services::isActive( $context, $_ );
         # The installer may have removed a version of PHP, or what was replaced
-        next unless $context->run( [ 'systemctl', 'show', '--property=LoadState', "$_.service" ] ) =~ /=loaded$/m;
+        next unless ServerPlane::Migration::Services::isInstalled( $context, $_ );
         $self->_fail( "The service $_ doesn't run, and it did before the migration. See systemctl status $_." );
     }
 }
@@ -225,23 +179,14 @@ sub _checkConfigurations
     my ( $self ) = @_;
 
     my $context = $self->{'context'};
-    my @services = ServerPlane::Migration::Interim->customerServices( $context );
-    for ( @TESTS ) {
-        my ( $service, $command ) = @{ $_ };
-        next unless grep { $_ =~ $service } @services;
-        my $output = $context->run( $command, status => \my $status, stderr => \my $errors );
-        next unless $status;
-        # named-checkconf writes to stdout
-        my ( $first ) = grep { length && !/^AH00558/ } split /\n/, "$errors\n$output";
-        $self->_fail( sprintf( '%s finds a fault in its configuration: %s', "@{ $command }", $first // "status $status" ));
-    }
+    $self->_fail( ServerPlane::Migration::Services::faults( $context, ServerPlane::Migration::Interim->customerServices( $context )));
 }
 
 sub _checkPanel
 {
     my ( $self ) = @_;
 
-    my $problem = ref( $self )->panelProblem( $self->{'context'} );
+    my $problem = ServerPlane::Migration::Panel->problem( $self->{'context'} );
     $self->_fail( "$problem See /var/log/serverplane_panel.log and the logs in /var/log/nginx." ) if defined $problem;
 }
 
@@ -265,7 +210,10 @@ sub _checkCounts
     my $was = $self->_snapshot()->{'counts'};
     my $is = $self->_counts();
     for ( sort keys %{ $was } ) {
-        $self->_fail( "The number of $_ is $is->{$_}, and was $was->{$_} before the migration." ) if $is->{$_} != $was->{$_};
+        my $text = "The number of $_ is $is->{$_}, and was $was->{$_} before the migration.";
+        $self->_fail( $text ) if $is->{$_} < $was->{$_};
+        # An administrator has ways around the panel, and so has a plugin
+        $self->{'context'}->say( $text ) if $is->{$_} > $was->{$_};
     }
 }
 
@@ -282,13 +230,7 @@ sub _checkItems
 {
     my ( $self ) = @_;
 
-    my $context = $self->{'context'};
-    my @problems = ServerPlane::Migration::Checks->new( $context )->items();
-    if ( grep { /\d+ pending/ } @problems ) {
-        $context->run( [ '/usr/bin/perl', "$ROOT/engine/serverplane-rqst-mngr" ], status => \my $ignored );
-        @problems = ServerPlane::Migration::Checks->new( $context )->items();
-    }
-    $self->_fail( @problems );
+    $self->_fail( ServerPlane::Migration::Checks->new( $self->{'context'} )->settle( "$ROOT/engine/serverplane-rqst-mngr" ));
 }
 
 =item _checkMail( )
@@ -305,7 +247,9 @@ sub _checkMail
     my $context = $self->{'context'};
     my $host = lc( $context->config()->{'SERVER_HOSTNAME'} // '' );
     my ( %addresses, %domains );
-    for ( @{ $context->dbh()->selectall_arrayref( "SELECT mail_addr, mail_type FROM mail_users WHERE status = 'ok'" ) } ) {
+    for ( @{ $context->dbh()->selectall_arrayref(
+        "SELECT mail_addr, mail_type FROM mail_users WHERE status = 'ok' AND " . ServerPlane::Migration::Checks::belongs( 'mail_users' )
+    ) } ) {
         my ( $address, $type ) = ( lc $_->[0], $_->[1] );
         my ( $domain ) = $address =~ /\@([^\@]+)\z/ or next;
         # Mail for the server itself is in /etc/aliases, unless it is forwarded
@@ -362,6 +306,35 @@ sub _checkMarks
     }
 }
 
+=item _checkCronUsers( )
+
+ cron ignores a whole file that names a user who doesn't exist
+
+=cut
+
+sub _checkCronUsers
+{
+    my ( $self ) = @_;
+
+    my $context = $self->{'context'};
+    my %exists;
+    # cron doesn't look at files with other names
+    for my $path ( grep { m{/[\w-]+\z} && -f $context->path( $_ ) } expand( $context, '/etc/crontab', '/etc/cron.d/*' )) {
+        # A mistake that was there before isn't ours
+        my $saved = saved( $context, $path );
+        my %was = map { $_ => 1 } -f $saved
+            ? grep { $_ ne ServerPlane::Migration::Names::OLD_USER } ServerPlane::Migration::Names::cronUsers( slurp( $saved )) : ();
+        my %users = map { $_ => 1 } ServerPlane::Migration::Names::cronUsers( slurp( $context->path( $path )));
+        for my $user ( grep { !$was{$_} } sort keys %users ) {
+            $exists{$user} //= do {
+                $context->run( [ 'getent', 'passwd', $user ], status => \my $status );
+                $status == 0 ? 1 : 0;
+            };
+            $self->_fail( "cron ignores $path, because there is no user $user. Correct the name in it." ) unless $exists{$user};
+        }
+    }
+}
+
 =item _snapshot( ), _counts( ), _plugins( )
 
 =cut
@@ -396,36 +369,6 @@ sub _plugins
 =head1 PRIVATE FUNCTIONS
 
 =over 4
-
-=item _fetch( $context, @options )
-
- Param list @options More for wget
- Return list The panel's first page, and what wget says if it failed
-
-=cut
-
-sub _fetch
-{
-    my ( $context, @options ) = @_;
-
-    my $config = $context->config();
-    my $scheme = ( $config->{'BASE_SERVER_VHOST_PREFIX'} // '' ) =~ /^https/ ? 'https' : 'http';
-    my $port = $config->{ 'BASE_SERVER_VHOST_' . uc( $scheme ) . '_PORT' } // '';
-    my $ip = $config->{'BASE_SERVER_IP'} // '';
-    # Whatever address nginx listens on, the request comes from one that is let in
-    my $from = $ip =~ /:/ ? '::1' : '127.0.0.1';
-    my $host = $ip eq '' || $ip eq '0.0.0.0' ? $from : $ip;
-    $host = "[$host]" if $host =~ /:/;
-
-    my $page = $context->run(
-        [
-            'wget', '--no-verbose', '--output-document=-', '--no-check-certificate', '--no-proxy', '--tries=1', '--timeout=60',
-            '--max-redirect=0', "--bind-address=$from", @options, "--header=Host: $config->{'BASE_SERVER_VHOST'}", "$scheme://$host:$port/"
-        ],
-        status => \my $status, stderr => \my $errors
-    );
-    ( $page, $status ? $errors // '' : undef );
-}
 
 =item _entries( $content )
 

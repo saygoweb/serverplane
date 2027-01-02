@@ -48,7 +48,7 @@ Make a snapshot or a full backup of the server first.
   --help                     Show this text.
 
 The backup, the journal and the log are in /var/backups/serverplane-migration.
-Exit status: 0 done, 1 problems or failure, 2 wrong use.
+Exit status: 0 done, 1 problems, failure or done with warnings, 2 wrong use.
 EOT
 
 umask 022;
@@ -95,6 +95,8 @@ sub main
     $> == 0 or die( "serverplane-migrate must run as root.\n" );
     lockOrDie();
     if ( $options{'resume'} ) {
+        my $problem = ServerPlane::Migration::Checks->new( $context )->checkoutProblem();
+        die( "$problem\n" ) if defined $problem;
         $migration->resume();
     } elsif ( $options{'rollback'} ) {
         $migration->rollback();
@@ -110,7 +112,9 @@ sub main
         ? "The server runs $OLD again, and the panel is open."
         : 'The server runs ServerPlane. Everything has been checked, and the panel is open. --rollback is not possible any more.'
     );
-    0;
+    return 0 unless $context->warnings();
+    $context->say( 'But not everything went well: see the warnings above, or in the log.' );
+    1;
 }
 
 # Nothing is written here, not even the lock's file

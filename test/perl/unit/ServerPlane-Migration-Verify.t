@@ -51,6 +51,7 @@ sub migrated
         '/etc/cron.d/serverplane' => $CRON,
         '/etc/bind/named.conf.local' => "// serverplane [x.test] entry BEGIN\n// serverplane [x.test] entry ENDING\n"
     );
+    $s->{'gone'} = { 'php5.6-fpm' => 1 };
     $s->{'active'} = { map { $_ => 1 } @NEW, qw/ apache2 nginx named postfix dovecot php8.4-fpm / };
     spew( $s->backup( 'active.json' ), '["apache2","nginx","named","postfix","dovecot","php8.4-fpm","php5.6-fpm"]' );
     $s->{'dbh'} = bless {
@@ -91,7 +92,7 @@ sub fails
 my $s = migrated();
 is_deeply [ $VERIFY->new( $s )->run() ], [], 'a server that is as it should be';
 my ( $wget ) = $s->ran( qr/^wget/ );
-like $wget, qr{--bind-address=127\.0\.0\.1 --header=Host: panel\.test https://192\.0\.2\.5:8443/$},
+like $wget, qr{--bind-address=127\.0\.0\.1 --header=Host: panel\.test https://192\.0\.2\.5:8443/index\.php\?admin=1$},
     'the panel is asked where it listens, from an address that is let in';
 ok !grep( /x\.test|catch/, @{ $s->{'commands'} } ), "no customer's name gets into the log";
 ok $s->ran( qr/^\Q$_\E/ ), "$_ is run" for 'apache2ctl configtest', 'nginx -t', 'named-checkconf', 'postfix check', 'doveconf';
@@ -117,6 +118,7 @@ fails( 'a panel with an error', sub { $_[0]->{'answers'}->{'wget'} = sub { ${ $_
 fails( 'an error of PHP in the page', sub { $_[0]->{'answers'}->{'wget'} = sub { ( 0, 'name="uname" <b>Fatal error</b>' ) } }, qr/shows an error of PHP/ );
 fails( 'another page', sub { $_[0]->{'answers'}->{'wget'} = sub { ( 0, 'It works' ) } }, qr/not with its login page/ );
 fails( 'a mailbox too few', sub { $_[0]->{'dbh'}->{'count'} = { mail_users => 0 } }, qr/^The number of mail accounts is 0, and was 1 before the migration\.$/ );
+ok grep( /^The number of mail accounts is 3, and was 1/, @{ fails( 'mailboxes that are new', sub { $_[0]->{'dbh'}->{'count'} = { mail_users => 3 } } )->{'said'} } ), 'are only told';
 fails( 'a subdomain too few', sub { $_[0]->{'dbh'}->{'count'} = { subdomain_alias => 0 } }, qr/^The number of subdomains is 1, and was 2/ );
 fails( 'no numbers', sub { unlink $_[0]->backup( 'counts.json' ) }, qr/^Couldn't check the numbers of accounts/, qr/^Couldn't check the plugins/ );
 fails( 'a plugin that is off', sub { $_[0]->{'dbh'}->{'plugins'} = [] }, qr/^The plugin SGW_Mcp isn't enabled/ );
@@ -132,6 +134,17 @@ fails( 'an entry that is there twice', sub { spew( $_[0]->path( '/etc/cron.d/ser
 fails( 'one that was there twice before', sub {
     spew( $_[0]->path( '/etc/cron.d/x' ), "# serverplane [a] entry BEGIN\n" x 2 );
     spew( $_[0]->backup( 'files/etc/cron.d/x' ), "# imscp [a] entry BEGIN\n" x 2 );
+} );
+my $nobody = sub { my ( @names ) = @_; sub { my $s = shift; $s->{'answers'}->{'getent'} = sub { my $user = $_[1]->[-1]; grep( { $_ eq $user } @names ) ? 2 : 0 } } };
+fails( 'a job of a user who does not exist', sub {
+    my $s = shift;
+    spew( $s->path( '/etc/cron.d/x' ), "MAILTO=gone\n# * * * * * gone x\n*/5 1-3 * * mon\timscp  x\n\@daily imscp y\n" );
+    $nobody->( qw/ imscp gone / )->( $s );
+}, qr{^cron ignores /etc/cron\.d/x, because there is no user imscp\.} );
+fails( 'one who did not exist before', sub {
+    my $s = shift;
+    for ( $s->path( '/etc/crontab' ), $s->backup( 'files/etc/crontab' )) { spew( $_, "0 1 * * * gone x\n" ) }
+    $nobody->( 'gone' )->( $s );
 } );
 {
     my $s = migrated();

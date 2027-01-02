@@ -80,6 +80,7 @@ EOT
     {
         my ( $self, $query ) = @_;
         return $self->{'size'} if $query =~ /information_schema\.tables/;
+        return $self->{'orphans'}->{$1} // 0 if $query =~ /^SELECT COUNT\(\*\) FROM (\w+) WHERE NOT /;
         return map { $_->{'value'} } grep { $_->{'name'} eq 'DATABASE_REVISION' } @{ $self->{'config'} }
             if $query =~ /FROM config WHERE name = 'DATABASE_REVISION'/;
         return scalar grep { defined $_->{'plugin_error'} } @{ $self->{'plugin'} } if $query =~ /plugin_error IS NOT NULL/;
@@ -111,7 +112,7 @@ sub server
     my $root = File::Temp->newdir();
     my %files = (
         '/etc/os-release'         => qq{PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nVERSION_ID="12"\nID=debian\n},
-        '/etc/imscp/imscp.conf'   => "BACKUP_DOMAINS = no\nDATABASE_NAME = imscp\n",
+        '/etc/imscp/imscp.conf'   => "BACKUP_DOMAINS = no\nDATABASE_NAME = imscp\nBASE_SERVER_VHOST = panel.test\nBASE_SERVER_VHOST_HTTP_PORT = 8880\n",
         '/etc/imscp/listeners.d/10_local.pl' => "my \$file = '/etc/postfix/main.cf';\n",
         '/proc/self/mountinfo'    => $MOUNTS,
         '/var/lock/imscp.lock'    => '',
@@ -129,6 +130,9 @@ sub server
     $context->{'keepDir'} = $root;
     $context->{'answers'} = [
         [ qr/^getent /, [ '', 2 ] ],
+        [ qr/^systemctl list-units /, "nginx.service loaded active running X\napache2.service loaded active running X\n" ],
+        [ qr/^(?:nginx -t|apache2ctl configtest)/, '' ],
+        [ qr/^wget /, '<input type="text" name="uname">' ],
         [ qr/^apt-get .* update$/, '' ],
         [ qr/^apt-get .* --simulate .*dist-upgrade$/, "Calculating upgrade...\n0 upgraded, 0 newly installed, 0 to remove.\n" ],
         [ qr/^apt-get .* --download-only install -- wget php7\.4-cli$/, '' ],
@@ -218,9 +222,9 @@ problem( 'without systemd', sub { remove_tree( "$_[1]/run/systemd" ) }, qr/^syst
     my $before = snapshot( $context->{'root'} );
     is_deeply check( $context ), { problems => [], warnings => [] }, 'a server without problems';
     is_deeply snapshot( $context->{'root'} ), $before, 'nothing is changed';
-    my ( $du ) = grep { /^du / } @{ $context->{'commands'} };
-    like $du, qr{ \Q$context->{'root'}\E/var/www/imscp/gui( |$)}, 'what is backed up is measured';
-    like $du, qr{ \Q$context->{'root'}\E/etc/imscp( |$)}, 'the configuration too';
+    my $du = join "\n", grep { /^du / } @{ $context->{'commands'} };
+    like $du, qr{ \Q$context->{'root'}\E/var/www/imscp/gui( |$)}m, 'what is backed up is measured';
+    like $du, qr{ \Q$context->{'root'}\E/etc/imscp( |$)}m, 'the configuration too';
     unlike $du, qr{/var/local/imscp}, 'not what is not there';
     unlike $du, qr{\*}, 'and wildcards are expanded';
 }
@@ -375,7 +379,8 @@ problem( $_, $dir->( $_ ), qr/^\Q$_\E exists already/ )
 problem( 'a dangling link', sub { symlink 'gone', "$_[1]/etc/serverplane" or die $! }, qr{^/etc/serverplane exists} );
 problem( 'a service', $file->( '/etc/systemd/system/serverplane_panel.service' ), qr/a service serverplane_panel already/ );
 
-# 9. Free space: 1.1 times what is backed up, and 500 MB
+# 9. Free space: 1.1 times of the program twice, the other files twice, the database,
+# the release and the installer's copy of the old panel; and 500 MB
 my $MB = 1024 * 1024;
 my $space = sub {
     my ( $files, $database, $free ) = map { $_ * $MB } @_;
@@ -384,11 +389,47 @@ my $space = sub {
         $_[0]->{'database'}->{'size'} = $database;
     };
 };
-passes( 'just enough room', $space->( 600, 400, 1601 ));
-problem( 'not enough room', $space->( 600, 400, 1599 ),
-    qr{in /\S+/var/backups/serverplane-migration for the backup: 160\d MB are needed, and 1599 MB are free} );
+passes( 'just enough room', $space->( 100, 400, 1601 ));
+problem( 'not enough room', $space->( 100, 400, 1599 ), qr{
+    filesystem\ of\ /\S+:\ 160\d\ MB\ are\ needed\ for\ the\ backup\ in\ \S+/var/backups/serverplane-migration,
+    \ a\ second\ copy\ of\ the\ program\ in\ \S+/var/www/imscp,\ .+\ /\S+/tmp,\ new\ packages\ in\ \S+/usr,\ and\ 1599\ MB\ are\ free
+}x );
+{
+    my $context = server();
+    $space->( 100, 400, 1 )->( $context );
+    symlink '/dev/shm', "$context->{'root'}/tmp" or die $!;
+    my @found = @{ check( $context )->{'problems'} };
+    is scalar @found, 2, 'each filesystem is counted for itself';
+    like $found[0], qr{^There is not enough room on the filesystem of \S+/tmp: 221 MB are needed for the installer's working directory}, 'such as that of /tmp';
+}
 problem( 'an unknown size', $answer->( qr/^du /, [ '', 1 ] ), qr/^Couldn't check the free space/ );
 problem( 'unknown free space', $answer->( qr/^df /, '' ), qr/^Couldn't check the free space/ );
+
+# The panel and the services: what has to work at the end has to work now
+my $panel = sub { $answer->( qr/^wget /, [ '', 8, "http://x/:\n2027 ERROR $_[0].\n" ] ) };
+my $site = sub { my ( $rules ) = @_; sub {
+    spew( "$_[1]/etc/nginx/sites-available/00_master.conf", "server {\n    listen 1;\n$rules    location / {\n        x y;\n    }\n}\n" );
+    $panel->( '403: Forbidden' )->( @_ );
+} };
+problem( 'a panel that does not answer', $panel->( '502: Bad Gateway' ), qr/^The panel's login page can't be fetched: ERROR 502: Bad Gateway\. .*neither the migration nor --rollback/ );
+problem( 'a panel with a password', $panel->( '401: Unauthorized' ), qr/ERROR 401.*auth_basic/ );
+problem( 'another start page', $answer->( qr/^wget /, 'It works' ), qr/not with its login page/ );
+passes( 'rules for addresses in its server block', $site->( "    allow 192.0.2.1;\n    deny all;\n" ));
+problem( 'rules in a location', $site->( "    location ~ php {\n        deny all;\n    }\n" ), qr/ERROR 403.*deny in a location/ );
+problem( 'nginx with a fault', $answer->( qr/^nginx -t/, [ '', 1, "nginx: [emerg] unknown directive\n" ] ),
+    qr/^nginx -t -q finds a fault in its configuration: nginx: \[emerg\] unknown directive\. Repair that first/ );
+
+# A release that may be gone when it is needed
+{
+    my $checkout = File::Temp->newdir( DIR => '/tmp' );
+    my $checks = sub { FakeChecks->new( server(), checkout => "$_[0]" ) };
+    like $checks->( $checkout )->checkoutProblem(), qr{^This release of ServerPlane is in /tmp/.*such as /root}, 'a release in /tmp';
+    is $checks->( $CHECKOUT )->checkoutProblem(), undef, 'one in another directory';
+}
+
+# Rows that belong to nobody
+warns( 'a mailbox without a domain', sub { $_[0]->{'database'}->{'orphans'} = { mail_users => 2 } },
+    qr/belong to no account or domain.*\nMail accounts: 2\. To see them: SELECT \* FROM mail_users WHERE NOT EXISTS \(/s );
 
 # 10. Plugins
 problem( 'an unknown plugin', $addPlugin->( 'Mine', '1.0', plugin_status => 'disabled' ),

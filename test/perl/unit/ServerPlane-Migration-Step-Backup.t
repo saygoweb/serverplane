@@ -27,12 +27,18 @@ my $STEP = 'ServerPlane::Migration::Step::Backup';
         return [ 'GRANT x TO ' . ( $query =~ /FOR (.*)/ )[0], 'GRANT y' ] if $query =~ /^SHOW GRANTS/;
         die "unexpected query: $query";
     }
-    sub selectall_arrayref { [ [ 'imscp_user', 'localhost' ], [ 'vlogger_x', '%' ], [ 'broken', '%' ] ] }
-    sub selectrow_array { return 7 if $_[1] =~ /^SELECT COUNT/; die "no such grant\n" if $_[1] =~ /broken/; 'CREATE USER ' . ( $_[1] =~ /^SHOW CREATE USER (.*)/ )[0] }
+    sub selectall_arrayref
+    {
+        return $_[0]->{'items'} if $_[1] =~ /COUNT/;
+        return [] if $_[1] =~ /FROM plugin/;
+        [ [ 'imscp_user', 'localhost' ], [ 'vlogger_x', '%' ], [ 'broken', '%' ] ];
+    }
+    sub selectrow_array { return 0 if $_[1] =~ /plugin_error/; return 7 if $_[1] =~ /^SELECT COUNT/; die "no such grant\n" if $_[1] =~ /broken/; 'CREATE USER ' . ( $_[1] =~ /^SHOW CREATE USER (.*)/ )[0] }
 }
 
 no warnings qw/ redefine once /;
-*ServerPlaneTest::Migration::dbh = sub { bless {}, 'FakeDbh' };
+our $items = [];
+*ServerPlaneTest::Migration::dbh = sub { bless { items => $items }, 'FakeDbh' };
 *ServerPlaneTest::Migration::databasePassword = sub { 'pa"ss\\w' };
 
 sub old
@@ -104,6 +110,29 @@ subtest 'databases' => sub {
     $s = old();
     $s->{'answers'}->{ $s->path( '/usr/bin/mysqldump' ) } = sub { ( 0, "CREATE TABLE x;\n" ) };
     like error( sub { $STEP->apply( $s ) } ), qr/dump of .* is not complete/, 'a dump that breaks off';
+};
+
+subtest 'work that came after the check' => sub {
+    my $s = old();
+    $s->lock( '/var/lock/imscp.lock' );
+    my $other = ServerPlane::Migration::Context->new( root => $s->{'root'} );
+    my $free;
+    local $items = [ [ 'toadd', 1 ] ];
+    $s->{'answers'}->{'/usr/bin/perl'} = sub {
+        $free = $other->lock( '/var/lock/imscp.lock' );
+        $other->unlock( '/var/lock/imscp.lock' );
+        $items = [];
+        0;
+    };
+    $STEP->apply( $s );
+    is_deeply [ $s->ran( qr/^\/usr\/bin\/perl/ ) ], [ '/usr/bin/perl /var/www/imscp/engine/imscp-rqst-mngr' ], 'the old engine does it';
+    ok $free && !$other->lock( '/var/lock/imscp.lock' ), 'with its lock, which is ours again';
+
+    $s = old();
+    $items = [ [ 'toadd', 1 ], [ 'it broke', 2 ] ];
+    $s->{'answers'}->{'/usr/bin/perl'} = sub { 1 };
+    like error( sub { $STEP->apply( $s ) } ), qr/^Since the server was checked there is this:\n.* - Domains: 1 pending, 2 in error.*--rollback.*begin anew/s, 'or this ends';
+    ok !-e $s->backup( 'files' ), 'before anything is copied';
 };
 
 subtest 'packages on the way back' => sub {

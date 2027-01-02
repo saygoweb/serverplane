@@ -21,9 +21,12 @@ use warnings;
 use ServerPlane::Compat;
 use JSON::PP ();
 use ServerPlane::Migration;
+use ServerPlane::Migration::Checks;
 use ServerPlane::Migration::Database;
 use ServerPlane::Migration::Files qw/ copy expand load makeDir remove save saved slurp survey /;
+use ServerPlane::Migration::Names;
 use ServerPlane::Migration::Services;
+use ServerPlane::Migration::Step::Close;
 use ServerPlane::Migration::Verify;
 
 =head1 DESCRIPTION
@@ -73,6 +76,8 @@ sub apply
     my $complete = $context->backup( 'backup-complete' );
     return if -f $complete;
 
+    _finishWork( $context );
+
     remove( $context->backup( 'files' ));
     my %before;
     for my $path ( expand( $context, ServerPlane::Migration->backupPaths())) {
@@ -111,6 +116,28 @@ sub undo
 =head1 PRIVATE FUNCTIONS
 
 =over 4
+
+=item _finishWork( $context )
+
+ Since the check somebody may have changed something in the panel, which is closed
+ now. The engine of version 1.6 does that before anything is copied or counted
+
+=cut
+
+sub _finishWork
+{
+    my ( $context ) = @_;
+
+    my $lock = ( ServerPlane::Migration::Names::jobs())[0];
+    $context->unlock( $lock );
+    my @problems = ServerPlane::Migration::Checks->new( $context )->settle(
+        ServerPlane::Migration::Names::OLD_ROOT . '/engine/imscp-rqst-mngr' # old name
+    );
+    ServerPlane::Migration::Step::Close->lockJobs( $context, $lock );
+    die( join( "\n - ", 'Since the server was checked there is this:', @problems )
+        . "\nSo far only the panel was closed. Go back with --rollback, solve that in the panel, and begin anew.\n"
+    ) if @problems;
+}
 
 =item _packages( $context )
 
