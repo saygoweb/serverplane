@@ -42,7 +42,8 @@ eval {
         "
     );
 
-    ( my $from = $ARGV[0] ) =~ s/serverplane-arpl\.//;
+    # Mail that was in the queue when the server became ServerPlane has the other
+    ( my $from = $ARGV[0] ) =~ s/\@(?:serverplane|imscp)-arpl\./\@/; # old name
 
     my $message = do {
         local $/;

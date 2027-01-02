@@ -548,12 +548,8 @@ sub addMail
         );
         return $rs if $rs;
 
-        my $responderEntry
-            = "$data->{'MAIL_ACC'}\@serverplane-arpl.$data->{'DOMAIN_NAME'}";
-        $rs ||= $self->deleteMapEntry(
-            $self->{'config'}->{'MTA_TRANSPORT_HASH'},
-            qr/\Q$responderEntry\E\s+[^\n]*/
-        );
+        my ( $responderEntry, $oldResponderEntry ) = $self->_responderEntries( $data );
+        $rs ||= $self->_deleteResponders( $data );
         return $rs if $rs;
 
         local $@;
@@ -624,12 +620,15 @@ sub addMail
         return $rs if $rs;
 
         if ( $data->{'MAIL_HAS_AUTO_RESPONDER'} ) {
-            # Add transport map entry for auto-responder
-            $rs = $self->addMapEntry(
-                $self->{'config'}->{'MTA_TRANSPORT_HASH'},
-                "$responderEntry\tserverplane-arpl:"
-            );
-            return $rs if $rs;
+            # Add transport map entries for auto-responder. Mail that was in the
+            # queue when the server became ServerPlane has the old one
+            for my $entry ( $responderEntry, $oldResponderEntry ) {
+                $rs = $self->addMapEntry(
+                    $self->{'config'}->{'MTA_TRANSPORT_HASH'},
+                    "$entry\tserverplane-arpl:"
+                );
+                return $rs if $rs;
+            }
         }
     }
 
@@ -668,11 +667,7 @@ sub disableMail
         );
         return $rs if $rs;
 
-        my $responderEntry = "$data->{'MAIL_ACC'}\@serverplane-arpl.$data->{'DOMAIN_NAME'}";
-        $rs = $self->deleteMapEntry(
-            $self->{'config'}->{'MTA_TRANSPORT_HASH'},
-            qr/\Q$responderEntry\E\s+[^\n]*/
-        );
+        $rs = $self->_deleteResponders( $data );
     }
 
     $rs ||= $self->{'events'}->trigger( 'afterMtaDisableMail', $data );
@@ -710,11 +705,7 @@ sub deleteMail
         );
         return $rs if $rs;
 
-        my $responderEntry = "$data->{'MAIL_ACC'}\@serverplane-arpl.$data->{'DOMAIN_NAME'}";
-        $rs = $self->deleteMapEntry(
-            $self->{'config'}->{'MTA_TRANSPORT_HASH'},
-            qr/\Q$responderEntry\E\s+[^\n]*/
-        );
+        $rs = $self->_deleteResponders( $data );
         return $rs if $rs;
 
         local $@;
@@ -1192,6 +1183,45 @@ sub _init
         nodeferring => ( defined $::execmode && $::execmode eq 'setup' );
     $self->{'_maps'} = {};
     $self;
+}
+
+=item _responderEntries( \%data )
+
+ Param hashref \%data Mail data
+ Return list The address that stands for the auto-responder of the account, and
+             the one that it had before ServerPlane 1.7.0
+
+=cut
+
+sub _responderEntries
+{
+    my ( undef, $data ) = @_;
+
+    map { "$data->{'MAIL_ACC'}\@$_-arpl.$data->{'DOMAIN_NAME'}" } 'serverplane', 'imscp'; # old name
+}
+
+=item _deleteResponders( \%data )
+
+ Delete the transport map entries of the account's auto-responder
+
+ Param hashref \%data Mail data
+ Return int 0 on success, other on failure
+
+=cut
+
+sub _deleteResponders
+{
+    my ( $self, $data ) = @_;
+
+    for my $entry ( $self->_responderEntries( $data )) {
+        my $rs = $self->deleteMapEntry(
+            $self->{'config'}->{'MTA_TRANSPORT_HASH'},
+            qr/\Q$entry\E\s+[^\n]*/
+        );
+        return $rs if $rs;
+    }
+
+    0;
 }
 
 =item _mergeConfig( )
