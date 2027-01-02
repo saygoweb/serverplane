@@ -111,6 +111,24 @@ function generateDMYlists(TemplateEngine $tpl, $day, $month, $year, $nPastYears)
 }
 
 /**
+ * Get the navigation page of a custom menu
+ *
+ * @param array $customMenu Row of the custom_menus table
+ * @return array
+ */
+function customMenuPage(array $customMenu)
+{
+    return [
+        'order'  => $customMenu['menu_order'],
+        'label'  => tohtml($customMenu['menu_name']),
+        'uri'    => $customMenu['menu_link'],
+        'target' => !empty($customMenu['menu_target'])
+            ? tohtml($customMenu['menu_target']) : '_self',
+        'class'  => 'custom_link'
+    ];
+}
+
+/**
  * Generate navigation
  *
  * @param TemplateEngine $tpl
@@ -138,14 +156,7 @@ function generateNavigation(TemplateEngine $tpl)
     // Custom menus
     if ($customMenus = getCustomMenus($_SESSION['user_type'])) {
         foreach ($customMenus as $customMenu) {
-            $navigation->addPage([
-                'order'  => $customMenu['menu_order'],
-                'label'  => tohtml($customMenu['menu_name']),
-                'uri'    => $customMenu['menu_link'],
-                'target' => !empty($customMenu['menu_target']
-                    ? tohtml($customMenu['menu_target']) : '_self'),
-                'class'  => 'custom_link'
-            ]);
+            $navigation->addPage(customMenuPage($customMenu));
         }
     }
 
