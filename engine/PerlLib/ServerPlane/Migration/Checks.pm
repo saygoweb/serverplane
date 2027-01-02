@@ -347,7 +347,7 @@ sub _checkRelease
     my ( $id, $release ) = ( $os{'ID'} // '', $os{'VERSION_ID'} // '' );
     if ( $id eq 'debian' && exists $RELEASES{$release} ) {
         $self->_warning(
-            "Debian $release has reached its end of life. Migrating there is supported on a best effort basis only, and isn't tested. "
+            "Debian $release has reached its end of life and is not supported. The migration isn't tested there. Bug reports are accepted on a best effort basis. "
                 . 'It is better to upgrade the server to Debian 12 first.'
         ) if $RELEASES{$release};
         return;

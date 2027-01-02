@@ -239,7 +239,7 @@ my $os = sub { $file->( '/etc/os-release', "ID=$_[0]\nVERSION_ID=\"$_[1]\"\nPRET
 # 1. User and distribution
 problem( 'another user', sub { $_[0]->{'notRoot'} = 1 }, qr/must run as root/ );
 passes( 'Debian 13', $os->( 'debian', 13 ));
-warns( "Debian $_", $os->( 'debian', $_ ), qr/^Debian $_ has reached its end of life\. .*best effort basis only, and isn't tested\. .*Debian 12 first/ )
+warns( "Debian $_", $os->( 'debian', $_ ), qr/^Debian $_ has reached its end of life and is not supported\. .*Bug reports are accepted on a best effort basis\. .*Debian 12 first/ )
     for 10, 11;
 problem( "$_->[0] $_->[1]", $os->( @{ $_ } ), qr/runs $_->[0] $_->[1]\. .*Debian 10, 11, 12, 13/ )
     for [ 'debian', 9 ], [ 'debian', 14 ], [ 'ubuntu', '12' ], [ 'devuan', 12 ];
