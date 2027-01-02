@@ -28,7 +28,7 @@ my %mail = (
 my $entries = sub { [ grep { length && !/^#/ } split /\n/, slurp( "$dir/$_[0]" ) ] };
 
 is $mta->addMail( { %mail } ), 0, 'an account with an auto-responder';
-is_deeply $entries->( 'transport' ), [ map { "box\@$_-arpl.x.test\tserverplane-arpl:" } qw/ serverplane imscp / ], '  has it by both names';
+is_deeply $entries->( 'transport' ), [ map { "box\@$_-arpl.x.test\tserverplane-arpl:" } qw/ serverplane imscp / ], '  has it by both names'; # old name
 is_deeply $entries->( 'aliases' ), [ "box\@x.test\ta\@y.test,box\@serverplane-arpl.x.test" ], '  and new mail goes to the new one';
 is $mta->addMail( { %mail } ), 0, 'again';
 is scalar @{ $entries->( 'transport' ) }, 2, '  without doubling them';

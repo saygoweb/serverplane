@@ -32,6 +32,7 @@ use ServerPlane::Execute 'execute';
 use ServerPlane::EventManager;
 use ServerPlane::File;
 use ServerPlane::Getopt;
+use ServerPlane::Migration::Mail;
 use ServerPlane::Net;
 use ServerPlane::Service;
 use ServerPlane::SystemGroup;
