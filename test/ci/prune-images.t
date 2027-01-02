@@ -35,6 +35,11 @@ my @versions = (
     [ 14, '2026-10-08T00:00:00Z', [] ],
     [ 15, '2026-10-09T00:00:00Z', [ 'pr-1234567' ] ],
     [ 16, '2026-10-10T00:00:00Z', [ 'trixie-20261021' ] ],
+    # The old servers of migrate.yml, which are built once
+    [ 17, '2026-01-06T00:00:00Z', [ 'old-1.6.0-bookworm' ] ],
+    [ 18, '2026-01-06T00:00:00Z', [ 'old-1.6.0-trixie' ] ],
+    [ 19, '2026-01-07T00:00:00Z', [ 'old-1.6.9-bookworm' ] ],
+    [ 20, '2026-01-07T00:00:00Z', [ 'old-1.6.9-trixie' ] ],
 );
 
 my ( $fh, $file ) = tempfile( UNLINK => 1 );

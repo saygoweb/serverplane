@@ -147,15 +147,17 @@ plugins get by default.
   and `docker commit`s it. `.github/workflows/ci-image.yml` runs it on every
   change to `main` that could change the installation, weekly, and for pull
   requests (as `:pr-<number>`), then pushes the result.
+- `docker/ci/install-start-test.sh [<suite>]...` starts the installation in a
+  clean Debian 12 and 13, with the packages that `docs/Debian/INSTALL.md` names
+  and no others, and ends it at the installer's first question. `test.yml` runs
+  it for every pull request.
 - `docker/ci/upgrade-test.sh [<image>] [<installer option>...]` upgrades a server
   of the published image to this checkout, in place, and checks that it still
   works. `ci-image.yml` runs it before it pushes an image. Given an image from
   before the rename, which has to be migrated instead, it checks that the
   installer refuses to run and changes nothing.
-- `docker/ci/migrate-test.sh <image>` turns a server of an image from before the
-  rename into ServerPlane with `serverplane-migrate`, and runs the same checks
-  as for an upgrade. Before that it breaks a migration, which must be found while
-  the panel is still closed to others, and rolls it back.
+- `docker/ci/migrate-test.sh` turns a server from before the rename into
+  ServerPlane with `serverplane-migrate`: see "Tests of the migration" below.
 - `docker/ci/engine-test.sh [--image <ref>]` runs the engine's integration tests
   on an image with the new names.
 - `docker/ci/prune-images.sh` keeps the registry from growing without end:
@@ -192,6 +194,56 @@ docker/ci/plugin-test.sh --image serverplane-ci:local .. imscp-php-version -- 'c
 ```
 
 Add `--keep` to leave the container running for a look inside.
+
+## Tests of the migration
+
+`serverplane-migrate` changes a server with customers on it, so its tests do too:
+
+```shell
+docker/ci/build-old-image.sh 1.6.9 trixie old:1.6.9-trixie      # once, about 15 minutes
+docker/ci/migrate-test.sh old:1.6.9-trixie                      # --scenario migrate
+docker/ci/migrate-test.sh --scenario all old:1.6.9-trixie       # about 50 minutes
+```
+
+- `docker/ci/build-old-image.sh <version> <suite> <image:tag>` builds a server
+  from the tag of a version from 1.6.0 to 1.6.9, with that version's own
+  `build-image.sh`, on `bookworm` or `trixie`.
+- `docker/ci/migrate-test.sh [--scenario <name>]... <image>` makes customers on
+  it once, and starts a server for each scenario from the result:
+
+  | Scenario | What happens | Time |
+  | --- | --- | --- |
+  | `migrate` | The server is migrated. | 5 minutes |
+  | `rollback` | The migration is stopped after each step in turn and rolled back; the last time because its verification finds a mailbox missing. | 14 minutes |
+  | `resume` | It is stopped after each step in turn and continued. | 4 minutes |
+  | `kill-resume` | It is killed several times in each step and at three points of the installer, once with a restart of the server, and continued. | 6 minutes |
+  | `kill-rollback` | It is killed in each step and at three points of the installer, and rolled back. That is killed too. | 16 minutes |
+
+  Making the customers takes 3 minutes more, once. These are the times of a
+  laptop.
+
+- `docker/ci/migrate-fixture.sh` makes the customers of two resellers: sites with
+  and without PHP, aliases, subdomains, mail addresses of each kind, FTP, a
+  database, protected areas, DNS records, a disabled customer, and what
+  administrators add by hand. It installs the plugins of
+  `docker/ci/migrate/plugins`, which are public, and a small one of its own.
+- `docker/ci/migrate-compare.sh` records what the server has and does for them:
+  answers of the sites, logins, delivery of mail, DNS zones, files, the panel's
+  rows, jobs, mounts and services. Before and after must be equal, except for the
+  differences that `expected()` in the script names. After a rollback nothing is
+  excepted but what it says there, and `/etc`, packages, units, users and rights
+  in the database count too.
+- `docker/ci/migrate/plant.sh` then takes away or changes one thing of each kind,
+  and the comparison has to find every one. If you add a kind to the comparison,
+  add it there.
+- `docker/ci/migrate/StopAt.pm` is loaded into the command from outside to stop or
+  kill it at a chosen place.
+
+Exit status 3 means that packages or plugins could not be fetched, which says
+nothing about the migration. The script names the directory with its logs.
+
+`.github/workflows/migrate.yml` runs this on GitHub, for 1.6.0 and 1.6.9 on
+Debian 12 and 13. Its beginning says when it runs which scenarios.
 
 ## Everyday use
 

@@ -64,9 +64,17 @@ sub setupInstallFiles
 
         # Process cleanup to avoid any security risks and conflicts
         for my $service ( qw/ daemon engine gui / ) {
-            ServerPlane::Dir->new(
-                dirname => "$::serverplaneConfig{'ROOT_DIR'}/$service"
-            )->remove();
+            my $path = "$::serverplaneConfig{'ROOT_DIR'}/$service";
+            my $dir = ServerPlane::Dir->new( dirname => $path );
+            my ( $user, $group ) = ( lstat $path )[4, 5];
+            $dir->remove();
+            next unless defined $user;
+
+            # The panel's data, with customers' private keys, is copied into it,
+            # and the files get their permissions only later. So nobody gets into
+            # the directory meanwhile who didn't get into the old one.
+            local $UMASK = 077;
+            $dir->make( { user => $user, group => $group, mode => 0750 } );
         }
 
         my $dir = ServerPlane::Dir->new( dirname => $::{'INST_PREF'} );

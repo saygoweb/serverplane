@@ -13,6 +13,7 @@ use lib "$FindBin::Bin/../lib";
 use ServerPlane::Config;
 use ServerPlane::Migration;
 use ServerPlane::Migration::Files qw/ expand load save saved survey /;
+use ServerPlane::Migration;
 use ServerPlane::Migration::Step::Installer;
 use ServerPlaneTest::Migration qw/ error server slurp spew survives /;
 use Test::More;
@@ -121,6 +122,19 @@ EOT
     ok !-e $s->path( '/etc/nginx/imscp_pma.conf' ), 'what the installer has replaced is gone';
     ok -f $s->path( $GUARD ), 'the panel is still closed';
     ok !$s->ran( qr/^dpkg/ ), 'dpkg has nothing to finish';
+};
+
+subtest 'what it is told' => sub {
+    my $s = old();
+    my $mark;
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { $mark = $_[2]->{'env'}->{ ServerPlane::Migration::INSTALLER_MARK() }; install( @_ ) };
+    for my $try ( 'first', 'next' ) {
+        undef $mark;
+        $STEP->apply( $s );
+        ok $mark, "the installer knows who starts it, at the $try try";
+    }
+    is $s->{'said'}->[0], 'This can take half an hour.', 'the administrator knows that it takes long';
+    unlike $STEP->description(), qr/hour/, 'but undoing it does not';
 };
 
 subtest 'locks' => sub {

@@ -7,6 +7,8 @@
 
 use strict;
 use warnings;
+use Config;
+use Cwd 'realpath';
 use File::Temp;
 use FindBin;
 use POSIX ();
@@ -114,7 +116,7 @@ subtest 'verifying' => sub {
     my $server = server();
     my $error = run( $server, 'migrate', verify => sub { ( "One is wrong.\n", 'Two is' ) } );
     like $error, qr/^The server is not as it should be:\n - One is wrong\.\n - Two is\n\n/, 'what is wrong is named';
-    like $error, qr/stays closed.*--resume.*--rollback/s, 'with the ways on';
+    like $error, qr{stays closed.* /\S+/serverplane-migrate --resume.* /\S+/serverplane-migrate --rollback}s, 'with the ways on';
     is_deeply \@calls, [ 'apply A', 'apply B', 'apply C', 'verify' ], 'and nothing is opened';
     ok !$server->{'journal'}->verified(), 'it is not verified';
     like run( $server, 'migrate' ), qr/--resume.*--rollback/, 'a second migration is refused';
@@ -253,6 +255,14 @@ subtest 'steps' => sub {
         'a done step that can not take its locks again';
     is_deeply \@calls, [ 'resume A' ], 'stops it';
 
+    like run( $server, 'resume', 'resume A' => $fail ), qr/--resume.*--rollback/, 'with the ways on';
+    my @options;
+    no warnings 'redefine';
+    local *FakeStep::A::resume = sub { shift; shift; push @options, { @_ } };
+    run( $server, 'resume', 'apply B' => $fail );
+    run( $server, 'rollback' );
+    is_deeply [ map { !!$_->{'back'} } @options ], [ !!0, !!1 ], 'a step is told which way it goes';
+
     is join( ' ', map { $_->name() } ServerPlane::Migration->steps()),
         'Close Backup User Directories Configuration Markers SystemFiles Cache Installer', 'the steps, in their order';
     for my $step ( ServerPlane::Migration->steps()) {
@@ -283,6 +293,73 @@ subtest 'interrupted' => sub {
     is run( $server, 'rollback', 'undo C' => sub { kill 'INT', $$; sleep 1 } ), '', 'the way back goes on to its end';
     is states( $server ), 'none none none', 'all undone';
     like $server->{'output'}, qr/Interrupted\. But/, 'and says so';
+
+    $server = server();
+    run( $server, 'migrate', 'apply A' => sub { $_[0]->run( [ $^X, '-e', "kill 'INT', getppid; sleep 1", 'the', 'job' ] ) } );
+    like $server->{'output'}, qr/finished first.*\nRunning at the moment: \S*perl .* the job$/ms, 'what runs is said';
+
+    $server = server();
+    my $start = time;
+    my $error = run( $server, 'migrate', 'apply A' => sub { $_[0]->run( [ $^X, '-e', "kill 'INT', getppid; sleep 30", 'engine' ], limit => 60 ) } );
+    cmp_ok time - $start, '<', 20, 'what may be ended is';
+    like $error, qr/^The step A failed: \S*perl .* engine was ended because of the interruption\.\n.*--resume.*--rollback/s, 'and named';
+    like $server->{'output'}, qr/^Interrupted\. This is ended now: \S*perl .* engine$/m, 'also in the notice';
+    unlike $server->{'output'}, qr/finished first/, 'which promises nothing else';
+};
+
+subtest 'the installer during a migration' => sub {
+    my $refusal = sub { FakeMigration->installerRefusal( $_[0]->{'root'} ) };
+    my $server = server();
+    is $refusal->( $server ), undef, 'runs on a server without a migration';
+    my $seen = 'not asked';
+    run( $server, 'migrate', 'apply B' => $fail, 'apply A' => sub { $seen = $refusal->( $server ) } );
+    my $command = ServerPlane::Migration->command();
+    like $command, qr{^/.*/serverplane-migrate\z}, 'the command has its path';
+    ok -x $command, 'which is that of the release';
+    for ( $seen, $refusal->( $server )) {
+        like $_, qr/^A migration has begun .*\Q$command\E --resume.*\Q$command\E --rollback/s, 'is refused, with the ways on';
+    }
+    {
+        local $ENV{ ServerPlane::Migration::INSTALLER_MARK() } = 1;
+        is $refusal->( $server ), undef, 'but not when the migration starts it';
+    }
+    unlink $server->{'context'}->backup( 'command' ) or die $!;
+    like $refusal->( $server ), qr/serverplane-migrate --resume.*directory of the release/s, 'also when nobody knows where the release is';
+    run( $server, 'rollback', 'undo A' => $fail );
+    ok $refusal->( $server ), 'refused halfway back';
+    is run( $server, 'rollback' ), '', 'rolled back';
+    is $refusal->( $server ), undef, 'it runs';
+
+    run( $server, 'migrate', 'verify' => sub { 'x' } );
+    ok $refusal->( $server ), 'refused after a failed verification';
+    run( $server, 'resume', 'finish A' => $fail );
+    is $refusal->( $server ), undef, 'not after one that has passed';
+
+    # Before they write anything, the log included
+    for ( qw{ serverplane-autoinstall engine/setup/serverplane-reconfigure engine/setup/serverplane-uninstaller } ) {
+        like slurp( "$FindBin::Bin/../../../$_" ), qr/^(?:(?!newDebug\(|system\(\s*'rm).)*installerRefusal\(.*?exit 1;.*newDebug\(/s, "$_ asks";
+    }
+};
+
+subtest 'the start of the installer on a new server' => sub {
+    # Perl has the packages that the installer needs only after it has installed them
+    my $root = realpath( "$FindBin::Bin/../../.." );
+    my $uses = join ' ', slurp( "$root/serverplane-autoinstall" ) =~ /^(use (?!lib ).*?;)$/mg;
+    like $uses, qr/use autoinstaller::Functions .*use ServerPlane::Migration;/, 'what it loads';
+
+    my $unfinished = server();
+    run( $unfinished, 'migrate', 'apply A' => $fail );
+    for ( [ 'without a migration', server() ], [ 'with an unfinished one', $unfinished ] ) {
+        my ( $name, $server ) = @{ $_ };
+        open my $h, '-|', $^X, "-I$root", ( map { "-I$root/engine/$_" } qw/ PerlLib PerlVendor / ), '-e',
+            $uses . ' print ServerPlane::Migration->installerRefusal( shift ) ? 1 : 0, "\n", map { "$_\n" } values %INC;',
+            $server->{'root'} or die $!;
+        chomp( my ( $refused, @files ) = <$h> );
+        ok close( $h ), "it starts $name";
+        is $refused, $name =~ /^with an/ ? 1 : 0, 'and knows that';
+        my $core = join '|', map { quotemeta } $root, @Config{qw/ privlibexp archlibexp /};
+        is_deeply [ grep { !m{^(?:$core|/usr/lib/[^/]+/perl-base)/} } @files ], [], 'with modules of ours and of Perl only';
+    }
 };
 
 subtest 'a lost terminal' => sub {

@@ -2,11 +2,12 @@
 
 ## Supported Debian versions
 
-- Debian Stretch (9.x)
-- Debian Buster (10.x)
-- Debian Bullseye (11.x)
 - Debian Bookworm (12.x)
 - Debian Trixie (13.x)
+
+Debian Buster (10.x) and Debian Bullseye (11.x) have reached their end of life
+and are not supported. ServerPlane can't be newly installed there, because
+packages.sury.org has removed its PHP packages for both.
 
 ## Installation
 
@@ -20,9 +21,12 @@ apt-get --assume-yes --auto-remove --no-install-recommends dist-upgrade
 ### 2. Install the pre-required packages
 
 ```
-apt-get -y --auto-remove --no-install-recommends install ca-certificates perl \
-whiptail wget
+apt-get -y --auto-remove --no-install-recommends install ca-certificates \
+debconf-i18n perl whiptail wget
 ```
+
+Most servers have `debconf-i18n` already. A minimal Debian 12, such as that of a
+container, doesn't, and the installer fails there without it.
 
 ### 3. Download and un-tar the distribution files
 
@@ -57,6 +61,9 @@ You can have a look at the [preseeding template file](../preseed.pl) to know
 the default values used by the installer.
 
 ## ServerPlane Upgrade
+
+**Does the server have a version before 1.7.0?** Then don't follow this section,
+but the [migration guide](../migration.md).
 
 ### 1. Make sure to read the errata file
 

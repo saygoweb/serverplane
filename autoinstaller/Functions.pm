@@ -27,8 +27,10 @@ use strict;
 use warnings;
 use autouse 'ServerPlane::Stepper' => qw/ step /;
 use Digest::SHA;
+use Fcntl ':mode';
 use File::Basename qw/ basename dirname fileparse /;
 use File::Find 'find';
+use File::Temp 'tempdir';
 use ServerPlane::Boolean;
 use ServerPlane::Bootstrapper;
 use ServerPlane::Config;
@@ -497,7 +499,43 @@ sub _buildLayout
         . $::serverplaneConfig{'DISTRO_ID'} . '.xml';
     my $defaultLayout = "$FindBin::Bin/autoinstaller/Layout/Debian.xml";
 
+    $::{'INST_PREF'} = eval { _makeStagingDir( '/tmp' ) };
+    if ( $@ ) {
+        error( $@ );
+        return 1;
+    }
+
     _processXmlFile( -f $distroLayout ? $distroLayout : $defaultLayout );
+}
+
+=item _makeStagingDir( $parent )
+
+ Make the directory in which everything is put together before it is installed
+
+ The panel's data is in it for a while, with customers' private keys and the
+ passwords of plugins. So only root can enter it, and its name can't be known
+ before, as anybody can make directories in /tmp.
+
+ Param string $parent Directory in which to make it. What an installation has
+                      left there that failed is removed
+ Return string Its path, die on failure
+
+=cut
+
+sub _makeStagingDir
+{
+    my ( $parent ) = @_;
+
+    for my $dir ( glob "$parent/serverplane-install-*" ) {
+        # Only what tempdir() made below. An administrator may have unpacked a
+        # release as serverplane-install-1.7.0
+        next unless $dir =~ m{/serverplane-install-[A-Za-z0-9_]{10}\z};
+        my ( $mode, $uid ) = ( lstat $dir )[2, 4];
+        next unless defined $mode && S_ISDIR( $mode ) && S_IMODE( $mode ) == 0700 && $uid == $>;
+        ServerPlane::Dir->new( dirname => $dir )->remove();
+    }
+
+    tempdir( 'serverplane-install-XXXXXXXXXX', DIR => $parent );
 }
 
 =item _buildConfigFiles( )
@@ -700,6 +738,14 @@ sub _savePersistentData
         "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent",
         { preserve => 'no' }
     ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent";
+
+    # Save customers' certificates. The engine writes them anew, but after the
+    # plugins have been updated, and until then Apache's configuration has a fault
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs"
+    )->rcopy(
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs"
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs";
 
     # Save RainLoop data directory to new location if any
     if ( !-l "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop" &&
@@ -1148,14 +1194,7 @@ sub _processFolder
 {
     my ( $data ) = @_;
 
-    my $dir = ServerPlane::Dir->new( dirname => $data->{'content'} );
-
-    # Needed to be sure to not keep any file from a previous build that has failed
-    if ( defined $::{'INST_PREF'} && $::{'INST_PREF'} eq $data->{'content'} ) {
-        $dir->remove();
-    }
-
-    $dir->make( {
+    ServerPlane::Dir->new( dirname => $data->{'content'} )->make( {
         user  => defined $data->{'user'}
             ? _expandVars( $data->{'owner'} ) : undef,
         group => defined $data->{'group'}

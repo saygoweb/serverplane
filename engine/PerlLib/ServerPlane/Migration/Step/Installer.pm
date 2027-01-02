@@ -75,13 +75,14 @@ sub name
 
 sub description
 {
-    'Run the installer of ServerPlane. This can take half an hour';
+    'Run the installer of ServerPlane';
 }
 
 sub apply
 {
     my ( $class, $context ) = @_;
 
+    $context->say( 'This can take half an hour.' );
     my $state = load( $context->backup( $STATE )) // {};
     if ( $state->{'state'} ) {
         _finishPackages( $context );
@@ -106,7 +107,8 @@ sub apply
     chdir $checkout or die( "Couldn't change to $checkout: $!\n" );
     $context->run(
         [ "$checkout/serverplane-autoinstall", '--noprompt', '--verbose', '--debug' ],
-        outputToLog => 1, holdLock => ServerPlane::Migration::Context::LOCK_FILE, status => \my $status
+        outputToLog => 1, holdLock => ServerPlane::Migration::Context::LOCK_FILE, status => \my $status,
+        env => { ServerPlane::Migration::INSTALLER_MARK() => 1 }
     );
     my $log = $context->backup( 'migrate.log' );
     if ( $status ) {

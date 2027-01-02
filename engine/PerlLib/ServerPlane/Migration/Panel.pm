@@ -105,7 +105,8 @@ sub close
         $context->run( [ 'nginx', '-t', '-q' ], status => \my $status );
         next if $status;
 
-        ServerPlane::Migration::Services::reloadNginx( $context ) if $changed;
+        # An earlier try may have ended after the files were changed
+        ServerPlane::Migration::Services::reloadNginx( $context ) if $changed || _others( $context ) ne 'refused';
         # nginx goes on with its old processes for a moment
         my $end = time + $PATIENCE;
         while ( _others( $context ) eq 'let in' ) {

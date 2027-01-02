@@ -19,7 +19,12 @@ package ServerPlane::Migration;
 use strict;
 use warnings;
 use ServerPlane::Compat;
+use Cwd 'realpath';
+use File::Basename 'dirname';
 use ServerPlane::InstalledNames;
+
+# In the environment of the installer that the migration itself starts
+use constant INSTALLER_MARK => 'SERVERPLANE_MIGRATION_RUNS_INSTALLER';
 
 =head1 DESCRIPTION
 
@@ -34,9 +39,10 @@ use ServerPlane::InstalledNames;
   apply( $context )   Do it. This may have been done already, or half
   undo( $context )    Undo it. The same: it may find the step half done, or
                       half undone
-  resume( $context )  OPTIONAL. Called in a later run, before anything else, for
+  resume( $context [, back => FALSE ] )
+                      OPTIONAL. Called in a later run, before anything else, for
                       a step that is done: to take again what doesn't outlive a
-                      process, such as locks
+                      process, such as locks. back: the steps are undone then
   finish( $context )  OPTIONAL. Called when the migration has been verified, and
                       again if that failed: to end what was only for the time of
                       the migration
@@ -109,6 +115,9 @@ my @BACKUP_PATHS = (
     '/var/spool/cron/crontabs'
 );
 
+# That of the release that this is a part of. It isn't in PATH
+my $COMMAND = ( realpath( dirname( __FILE__ ) . '/../../..' ) // '' ) . '/serverplane-migrate';
+
 my $FORWARDS = "Interrupted. The step that is at work is finished first, so that customers' sites and mail work, and then this ends.\n"
     . 'The installer needs up to half an hour for that. Wait for it.';
 
@@ -155,6 +164,55 @@ sub directories
 sub backupPaths
 {
     @BACKUP_PATHS;
+}
+
+=item command( )
+
+ Return string The path of serverplane-migrate
+
+=cut
+
+sub command
+{
+    $COMMAND;
+}
+
+=item installerRefusal( [ $root = '' ] )
+
+ For the installer, the script that reconfigures the server and the uninstaller.
+ Before they change or log anything: while a migration is neither verified nor
+ rolled back completely, they would destroy the way back
+
+ Param string $root OPTIONAL Directory that stands for the root directory, for
+                    the tests
+ Return string|undef Why they must not run. Die if the journal can't be read
+
+=cut
+
+sub installerRefusal
+{
+    my ( undef, $root ) = @_;
+
+    return undef if $ENV{ +INSTALLER_MARK };
+
+    # Only what comes with Perl, as nothing else may be installed yet: not
+    # ServerPlane::Migration::Files, which needs Bit::Vector
+    require ServerPlane::Migration::Context;
+    require ServerPlane::Migration::Journal;
+    my $context = ServerPlane::Migration::Context->new( root => $root // '' );
+    my $journal = ServerPlane::Migration::Journal->new( $context->backup( 'journal' ));
+    return undef if $journal->verified() || !$journal->steps();
+
+    # Where the release was that the migration was last run from
+    my $command = '';
+    if ( open my $fh, '<', $context->backup( 'command' )) {
+        local $/;
+        $command = <$fh> // '';
+    }
+    my $where = -f $command ? '' : ' It is in the directory of the release that the migration was begun with.';
+    $command = 'serverplane-migrate' if length $where;
+    "A migration has begun and is not finished, and this would destroy the way back. Nothing was changed.\n"
+        . "Continue with $command --resume, or go back with $command --rollback.$where";
 }
 
 =back
@@ -290,14 +348,14 @@ sub rollback
     $self->_assertKnownSteps();
 
     $self->_begin( 'Interrupted. But nobody is helped by a server that is halfway back, so this goes on to its end. It takes a few minutes.' );
-    $self->_resumeSteps();
+    $self->_resumeSteps( back => 1 );
     my @left = grep { $journal->state( $_->name()) ne 'none' } reverse $self->steps();
     while ( my $step = $left[0] ) {
         $context->say( 'Undoing: ' . $step->description());
         $journal->undoing( $step->name());
         eval { $step->undo( $context ); 1 } or die( sprintf(
             "Undoing the step %s failed: %s\n\nStill to be undone, in this order:\n%s\n\n"
-                . "Solve the problem, then run serverplane-migrate --rollback again.\n",
+                . "Solve the problem, then run $COMMAND --rollback again.\n",
             $step->name(), _reason( $@ ), join( "\n", map { '  ' . $_->name() . ': ' . $_->description() } @left )
         ));
         $journal->undone( $step->name());
@@ -327,6 +385,9 @@ sub _begin
 
     $SIG{'HUP'} = 'IGNORE';
     $self->{'context'}->openBackup();
+    # For installerRefusal()
+    require ServerPlane::Migration::Files;
+    ServerPlane::Migration::Files::save( $self->{'context'}->backup( 'command' ), $COMMAND );
     $self->{'context'}->holdInterrupts( $notice );
 }
 
@@ -344,7 +405,7 @@ sub _endIfInterrupted
     die( "Ended because of the interruption. Nothing was changed.\n" ) unless $self->{'journal'}->steps();
     die(
         "Ended because of the interruption. Customers' sites and mail work, and the panel is closed to others.\n"
-            . "Continue with serverplane-migrate --resume, or go back with serverplane-migrate --rollback.\n"
+            . "Continue with $COMMAND --resume, or go back with $COMMAND --rollback.\n"
     );
 }
 
@@ -367,7 +428,7 @@ sub _apply
         $journal->start( $step->name());
         eval { $step->apply( $context ); 1 } or die( sprintf(
             "The step %s failed: %s\n\n"
-                . "Solve the problem and run serverplane-migrate --resume, or go back with serverplane-migrate --rollback.\n",
+                . "Solve the problem and run $COMMAND --resume, or go back with $COMMAND --rollback.\n",
             $step->name(), _reason( $@ )
         ));
         $journal->done( $step->name());
@@ -391,8 +452,8 @@ sub _verify
     my @failures = $self->_failures();
     die( sprintf(
         "The server is not as it should be:\n%s\n\n"
-            . "So the panel stays closed to others. Solve the problem and run serverplane-migrate --resume, which checks again,\n"
-            . "or go back with serverplane-migrate --rollback.\n",
+            . "So the panel stays closed to others. Solve the problem and run $COMMAND --resume, which checks again,\n"
+            . "or go back with $COMMAND --rollback.\n",
         join "\n", map { ' - ' . _reason( $_ ) =~ s/\n/\n   /gr } @failures
     )) if @failures;
     $journal->verified( 1 );
@@ -425,14 +486,14 @@ sub _finish
         next unless $step->can( 'finish' );
         eval { $step->finish( $context ); 1 } or die( sprintf(
             "The server has been moved to ServerPlane and verified, but opening it again failed: %s\n\n"
-                . "Solve the problem and run serverplane-migrate --resume.\n",
+                . "Solve the problem and run $COMMAND --resume.\n",
             _reason( $@ )
         ));
     }
     $journal->finished( 1 );
 }
 
-=item _resumeSteps( )
+=item _resumeSteps( [ back => FALSE ] )
 
  Let the steps that are done take again what ended with the earlier process
 
@@ -440,12 +501,13 @@ sub _finish
 
 sub _resumeSteps
 {
-    my ( $self ) = @_;
+    my ( $self, %options ) = @_;
 
     for my $step ( $self->steps()) {
         next unless $self->{'journal'}->state( $step->name()) eq 'done' && $step->can( 'resume' );
-        eval { $step->resume( $self->{'context'} ); 1 } or die( sprintf(
-            "The step %s could not be taken up again: %s\n", $step->name(), _reason( $@ )
+        eval { $step->resume( $self->{'context'}, %options ); 1 } or die( sprintf(
+            "The step %s could not be taken up again: %s\n%s", $step->name(), _reason( $@ ), $options{'back'} ? ''
+                : "\nSolve the problem and run $COMMAND --resume, or go back with $COMMAND --rollback.\n"
         ));
     }
 }

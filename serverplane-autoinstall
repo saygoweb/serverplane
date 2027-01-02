@@ -46,6 +46,7 @@ use ServerPlane::Requirements;
 use ServerPlane::Dialog;
 use ServerPlane::Getopt;
 use ServerPlane::InstalledNames;
+use ServerPlane::Migration;
 use POSIX 'locale_h';
 
 @{ENV}{qw/ LANG PATH SERVERPLANE_SETUP /} = (
@@ -75,9 +76,14 @@ ServerPlane::Getopt->parse( sprintf( 'Usage: perl %s [OPTION]...', basename( $0 
 # Local listener files may use the questions by their old names
 ServerPlane::InstalledNames::tieSettings( \%::questions );
 
-# Before anything is written, the log included: an old server must be left as it is
+# Before anything is written, the log included: a server that is being moved, or an
+# old one, must be left as it is
+if ( defined( my $refusal = ServerPlane::Migration->installerRefusal())) {
+    print STDERR "$refusal\n";
+    exit 1;
+}
 if ( isOldServer() ) {
-    print STDERR 'This server runs i-MSCP. Run serverplane-migrate to move it to ServerPlane; ' # old name
+    print STDERR "This server runs i-MSCP. Run $FindBin::Bin/serverplane-migrate to move it to ServerPlane; " # old name
         . "see docs/migration.md.\n";
     exit 1;
 }

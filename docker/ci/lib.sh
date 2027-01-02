@@ -46,8 +46,13 @@ ci_boot() {
         "$@" \
         "$image" >/dev/null
 
+    ci_wait_booted "$container"
+}
+
+# ci_wait_booted <container>: after a start or a restart
+ci_wait_booted() {
     local waited=0
-    until docker exec "$container" systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded'; do
+    until docker exec "$1" systemctl is-system-running 2>/dev/null | grep -qE 'running|degraded'; do
         waited=$((waited + 2))
         [ "$waited" -lt 180 ] || die "systemd did not finish booting within 180s"
         sleep 2

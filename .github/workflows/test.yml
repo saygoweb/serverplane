@@ -8,6 +8,8 @@ name: Test
 #                booted, so the tests see production's Perl and library versions
 #   ci-scripts   the tests of the docker/ci scripts and test/run.sh, on the runner
 #   php          the panel's PHPUnit tests, through test/php/run.sh
+#   start        the installer's start in a clean Debian 12 and 13, which don't have
+#                the packages of the CI image: docker/ci/install-start-test.sh
 #   integration  same-repo pull requests that change the integration tests, their
 #                kit or their runner, and that ci-image.yml does not already
 #                cover: the published image, booted, with the checkout's engine
@@ -86,6 +88,15 @@ jobs:
       - uses: actions/checkout@v7
       - name: PHP unit tests
         run: test/php/run.sh
+
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the installer on new servers
+        run: docker/ci/install-start-test.sh
 
   changes:
     if: github.event_name == 'pull_request'

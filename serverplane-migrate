@@ -63,7 +63,7 @@ GetOptions(
     \%options, 'check', 'resume', 'rollback', 'allow-untested-plugins', 'yes', 'help'
 ) && !@ARGV && ( grep { $options{$_} } qw/ check resume rollback / ) < 2 or do {
     print STDERR "--check, --resume and --rollback can't be used together, and there are no arguments.\n"
-        . "See serverplane-migrate --help.\n";
+        . 'See ' . ServerPlane::Migration->command() . " --help.\n";
     exit 2;
 };
 if ( $options{'help'} ) {
@@ -163,9 +163,11 @@ sub confirm
     -t STDIN or die( "There is no terminal to ask whether to go on. Use --yes to migrate without a question.\n" );
     $context->say( <<'EOT' );
 This moves the server to ServerPlane. The panel is closed until it is finished.
-Web sites, mail, FTP and DNS go on working, with short interruptions. Make a
-snapshot or a full backup of the server first: packages that the installer
-changes are not changed back by --rollback.
+Customers' web sites are down while the installer works: about a minute on a
+small server, longer on a large one. Mail is delayed meanwhile, not lost. FTP and
+DNS are interrupted too.
+Make a snapshot or a full backup of the server first: packages that the
+installer changes are not changed back by --rollback.
 
 Type "yes" to go on:
 EOT

@@ -120,6 +120,9 @@ my @PASSING = qw{ /tmp /var/tmp /run /dev/shm };
 # Room for the packages that the installer adds
 my $RESERVE = 500 * 1024 * 1024;
 
+# Seconds that the engine gets for its pending work
+our $PATIENCE = 1800;
+
 =head1 PUBLIC METHODS
 
 =over 4
@@ -213,10 +216,11 @@ sub items
 
 =item settle( $engine )
 
- The same, after pending work has been done
+ The same, after pending work has been done. The engine is ended when it takes too
+ long, or when somebody interrupts us: what it hasn't done is still pending then
 
  Param string $engine Path of the engine's request manager
- Return list of texts, the problems
+ Return list of texts, the problems. Die if the engine had to be ended
 
 =cut
 
@@ -228,7 +232,7 @@ sub settle
     # What belongs to something that was pending itself may have to wait
     for ( 1 .. 3 ) {
         last unless grep { /\d+ pending/ } @problems;
-        $self->{'context'}->run( [ '/usr/bin/perl', $engine ], status => \my $ignored );
+        $self->{'context'}->run( [ '/usr/bin/perl', $engine ], status => \my $ignored, limit => $PATIENCE );
         @problems = $self->items();
     }
     @problems;
@@ -343,7 +347,7 @@ sub _checkRelease
     my ( $id, $release ) = ( $os{'ID'} // '', $os{'VERSION_ID'} // '' );
     if ( $id eq 'debian' && exists $RELEASES{$release} ) {
         $self->_warning(
-            "Debian $release has reached its end of life. Migrating there is supported on a best effort basis only, and isn't tested. "
+            "Debian $release has reached its end of life and is not supported. The migration isn't tested there. Bug reports are accepted on a best effort basis. "
                 . 'It is better to upgrade the server to Debian 12 first.'
         ) if $RELEASES{$release};
         return;
@@ -806,7 +810,8 @@ sub _checkDomainBackups
 
     $self->_warning(
         "The setting BACKUP_DOMAINS is 0: customers' domains are not backed up, and that stays so. Older versions "
-            . 'could set this by mistake. To change it, run serverplane-reconfigure after the migration.'
+            . 'could set this by mistake. To change it, run perl /var/www/serverplane/engine/setup/serverplane-reconfigure '
+            . 'after the migration.'
     ) if ( $self->{'context'}->config()->{'BACKUP_DOMAINS'} // '' ) eq '0';
 }
 

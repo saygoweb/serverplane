@@ -236,7 +236,8 @@ sub _checkItems
 =item _checkMail( )
 
  Postfix knows each address that has mail, and its domain. As soon as this has
- passed, it refuses for good what it doesn't know
+ passed, it refuses for good what it doesn't know. The domains of a disabled
+ customer aren't there, and weren't before
 
 =cut
 
@@ -257,6 +258,14 @@ sub _checkMail
         $addresses{$address} = 1;
         $domains{$domain} = 1 if $domain ne $host;
     }
+    delete @domains{ map { lc } @{ $context->dbh()->selectcol_arrayref( <<'EOT' ) } };
+SELECT domain_name FROM domain WHERE domain_status = 'disabled'
+UNION SELECT alias_name FROM domain_aliasses WHERE alias_status = 'disabled'
+UNION SELECT CONCAT(subdomain_name, '.', domain_name) FROM subdomain JOIN domain USING (domain_id)
+    WHERE subdomain_status = 'disabled'
+UNION SELECT CONCAT(subdomain_alias_name, '.', alias_name) FROM subdomain_alias JOIN domain_aliasses USING (alias_id)
+    WHERE subdomain_alias_status = 'disabled'
+EOT
 
     my $missing = sub {
         my ( $wanted, @tables ) = @_;

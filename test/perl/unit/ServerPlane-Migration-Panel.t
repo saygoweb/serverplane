@@ -54,6 +54,20 @@ subtest 'closed and open' => sub {
     is_deeply $s->contents(), \%before, 'open, everything is as it was';
 };
 
+subtest 'ended before nginx was told' => sub {
+    for ( [ 'let in', sub { ( 0, 'page' ) } ], [ "can't be asked", $answer->( 4, "failed: Connection refused.\n" ) ] ) {
+        my ( $name, $open ) = @{ $_ };
+        my $s = old();
+        $PANEL->close( $s );
+        my $closed = $s->contents();
+        $s->{'commands'} = [];
+        $s->{'answers'}->{'wget'} = sub { ( $s->ran( qr/reload nginx/ ) ? $forbidden : $open )->( @_ ) };
+        is error( sub { $PANEL->close( $s ) } ), 'no error', "$name: closed";
+        is scalar( () = $s->ran( qr/reload nginx/ )), 1, 'nginx reads its files';
+        is_deeply $s->contents(), $closed, 'which stay as they are';
+    }
+};
+
 subtest "what isn't closed" => sub {
     my $s = old();
     my %before = %{ $s->contents() };

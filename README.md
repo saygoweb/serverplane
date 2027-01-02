@@ -16,11 +16,28 @@ ServerPlane is derived from i-MSCP (internet Multi Server Control Panel),
 * [Repository](https://github.com/saygoweb/serverplane)
 * [Releases](https://github.com/saygoweb/serverplane/releases)
 
+### Supported systems
+
+Debian 12 and 13. Debian 10 and 11 have reached their end of life and are not
+supported. Bug reports for them are accepted on a best effort basis.
+
+### Moving a server to ServerPlane
+
+Does your server run i-MSCP? <!-- old name -->
+Don't use the installer. Follow the [migration guide](./docs/migration.md): one
+command turns the server into a ServerPlane server, and sites, mail and
+databases stay. What changes for plugins, listener files and scripts is in the
+[errata of 1.7](./docs/1.7.x_errata.md).
+
 ### Installation instructions
 
 * [Debian](./docs/Debian/INSTALL.md)
 * [Devuan](./docs/Devuan/INSTALL.md)
 * [Ubuntu](./docs/Ubuntu/INSTALL.md)
+
+### Bug reports
+
+[GitHub issues](https://github.com/saygoweb/serverplane/issues)
 
 ### License
 

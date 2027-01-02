@@ -16,6 +16,9 @@ name: Tag
 # the workflow as it is in the tagged commit, so a tag on a commit older than
 # the tags: trigger below gets no release.
 #
+# Before a release, run the Migration workflow by hand with scenario "all" on the
+# branch tip, and wait for it. Nothing here does that or checks it.
+#
 # The tags pushed from here don't start another run, because they are pushed
 # with GITHUB_TOKEN: the run that makes the tag publishes its release itself.
 

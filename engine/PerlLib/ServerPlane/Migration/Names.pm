@@ -348,6 +348,38 @@ sub revertCron
     revertMarkers( $_[0] ) =~ s/($WHEN)${\NEW_USER}(?=[ \t])/$1${\OLD_USER}/gr;
 }
 
+=item mergeCron( $saved, $new )
+
+ When the engine of version 1.6 adds a job and there is no file, it makes one with
+ that job only. What such a file has is added to the one with all the others
+
+ Param string $saved The file with all jobs
+ Param string $new The other one
+ Return string The first one, with the entries and lines of the second. An entry
+               takes the place of the one with the same name
+
+=cut
+
+sub mergeCron
+{
+    my ( $saved, $new ) = @_;
+
+    my $add = sub {
+        $saved .= "\n" if length $saved && $saved !~ /\n\z/;
+        $saved .= $_[0];
+    };
+    $new =~ s{^(# \S+ (\[[^\]\n]*\]) entry )BEGIN\n.*?^\1ENDING(?:\n|\z)}{
+        my ( $entry, $id ) = ( $&, $2 );
+        $saved =~ s/^(# \S+ \Q$id\E entry )BEGIN\n.*?^\1ENDING(?:\n|\z)/$entry/ms or $add->( "\n$entry" );
+        '';
+    }gmse;
+    my %known = map { $_ => 1 } split /\n/, $saved;
+    # Without the head that the engine gives a new file
+    my @lines = grep { !/^\s*(?:#|\z)|^PATH=/ && !$known{$_} } split /\n/, $new;
+    $add->( join '', "\n", map { "$_\n" } @lines ) if @lines;
+    $saved;
+}
+
 =back
 
 =head1 PRIVATE FUNCTIONS
