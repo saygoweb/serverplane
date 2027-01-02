@@ -1,0 +1,190 @@
+name: Migration
+
+# Turns servers with a version from before the rename into ServerPlane with
+# serverplane-migrate, and compares what their customers have before and after.
+# See docker/ci/migrate-test.sh, which does all of it and can be run locally.
+#
+# The servers have the first and the last of the versions that the migration
+# supports, 1.6.0 and 1.6.9, on Debian 12 and 13.
+#
+#   a pull request that    migrate and rollback on all four servers, and
+#   changes what the       kill-resume and kill-rollback on 1.6.9 with Debian 13
+#   migration depends on
+#   a tag X.Y.Z that       all scenarios on all four. GitHub doesn't start this
+#   somebody pushes        for the tags that tag.yml makes: start it by hand
+#   by hand                the same, or one scenario
+#
+# The old servers are built once, from their tags, and kept in the registry as
+# ghcr.io/saygoweb/serverplane-ci:old-<version>-<suite>; prune-images.sh doesn't
+# touch them. To build one anew, delete it there. Anyone can pull them, so a pull
+# request from a fork is tested too. It can't push: as long as an image is
+# missing, its jobs build it for themselves.
+#
+# The packages, Composer's and the plugins come from public repositories. When
+# one of them can't be reached, the job fails with the title "Not the migration".
+
+on:
+  pull_request:
+    paths:
+      # The migration
+      - serverplane-migrate
+      - configs/migration/**
+      - engine/PerlLib/ServerPlane/InstalledNames.pm
+      - engine/PerlLib/ServerPlane/Migration.pm
+      - engine/PerlLib/ServerPlane/Migration/**
+      # The installer and the packages
+      - serverplane-autoinstall
+      - autoinstaller/**
+      - configs/**
+      - engine/setup/**
+      - engine/PerlLib/Package/**
+      - engine/PerlLib/Servers/**
+      - gui/composer.json
+      - gui/src/Update/**
+      # These tests
+      - docker/ci/build-old-image.sh
+      - docker/ci/installed-old-names.pl
+      - docker/ci/lib.sh
+      - docker/ci/migrate*
+      - docker/ci/migrate/**
+      - .github/workflows/migrate.yml
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario
+        type: choice
+        options: [all, migrate, rollback, resume, kill-resume, kill-rollback]
+        default: all
+
+permissions:
+  contents: read
+  packages: write
+
+# As in ci-image.yml: one group per pull request, keyed on its number
+concurrency:
+  group: migrate-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/saygoweb/serverplane-ci
+
+jobs:
+  # Build the old servers that the registry doesn't have
+  servers:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        version: ['1.6.0', '1.6.9']
+        suite: [bookworm, trixie]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OLD: old-${{ matrix.version }}-${{ matrix.suite }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Look for the image
+        id: image
+        run: |
+          if docker manifest inspect "$IMAGE:$OLD" > /dev/null; then
+              echo "there=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build it and push it
+        if: steps.image.outputs.there != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker/ci/build-old-image.sh "${{ matrix.version }}" "${{ matrix.suite }}" "$IMAGE:$OLD"
+          docker push "$IMAGE:$OLD"
+
+  # What to run, as a list of jobs of less than an hour
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+
+    steps:
+      - id: plan
+        env:
+          SCENARIO: ${{ github.event_name == 'pull_request' && 'pull-request' || inputs.scenario || 'all' }}
+        run: |
+          jobs=()
+          job() { jobs+=("{\"version\":\"$1\",\"suite\":\"$2\",\"scenarios\":\"$3\"}"); }
+          for version in 1.6.9 1.6.0; do
+              for suite in trixie bookworm; do
+                  case "$SCENARIO" in
+                      pull-request) job "$version" "$suite" 'migrate rollback' ;;
+                      all)
+                          job "$version" "$suite" 'migrate rollback resume'
+                          job "$version" "$suite" 'kill-resume kill-rollback'
+                          ;;
+                      *) job "$version" "$suite" "$SCENARIO" ;;
+                  esac
+              done
+          done
+          [ "$SCENARIO" != pull-request ] || job 1.6.9 trixie 'kill-resume kill-rollback'
+          (IFS=,; echo "jobs=[${jobs[*]}]") | tee -a "$GITHUB_OUTPUT"
+
+  migrate:
+    needs: [servers, plan]
+    # On a fork's pull request "servers" is skipped
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.servers.result != 'failure' }}
+    name: ${{ matrix.job.version }} ${{ matrix.job.suite }} (${{ matrix.job.scenarios }})
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Get the old server
+        env:
+          VERSION: ${{ matrix.job.version }}
+          SUITE: ${{ matrix.job.suite }}
+        run: |
+          docker pull -q "$IMAGE:old-$VERSION-$SUITE" \
+              || docker/ci/build-old-image.sh "$VERSION" "$SUITE" "$IMAGE:old-$VERSION-$SUITE"
+          docker tag "$IMAGE:old-$VERSION-$SUITE" old-server
+
+      - name: Migrate
+        env:
+          SCENARIOS: ${{ matrix.job.scenarios }}
+          # For the logs, which the script puts into a temporary directory
+          TMPDIR: ${{ runner.temp }}/logs
+        run: |
+          mkdir -p "$TMPDIR"
+          options=()
+          for scenario in $SCENARIOS; do options+=(--scenario "$scenario"); done
+          status=0
+          docker/ci/migrate-test.sh "${options[@]}" old-server || status=$?
+          if [ "$status" -eq 3 ]; then
+              echo "::error title=Not the migration::Packages or plugins could not be fetched. Run the job again."
+          fi
+          exit "$status"
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: logs-${{ matrix.job.version }}-${{ matrix.job.suite }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
