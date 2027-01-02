@@ -457,6 +457,8 @@ scenario_kill_resume() {
         done
         stopped_after "$step"
         next=(--resume)
+        # Each step changes something. If this kills none, it tests nothing
+        [ "$kills" -gt 0 ] || die "$step was not killed"
         log "killed $kills times in $step"
         customers_served
     done
@@ -488,19 +490,16 @@ scenario_kill_rollback() {
     for step in "${STEPS[@]:0:${#STEPS[@]}-1}"; do
         changes="$(inside sed -n "s/^$step //p" /root/counts)"
         undoing="$(inside sed -n "s/^-$step //p" /root/counts)"
-        if [ -n "$changes" ]; then
-            log "killing $step before change $((changes / 2 + 1)) of $changes, and going back"
-            run "kill-$step" "$step,$((changes / 2 + 1))" "${MIGRATE[@]}"
-            killed "$step"
-        else
-            log "stopping after $step, in which no change can be interrupted, and going back"
-            run "kill-$step" "$step" "${MIGRATE[@]}"
-            stopped_after "$step"
-        fi
+        [ -n "$changes" ] || die "$step has no change that can be interrupted"
+        log "killing $step before change $((changes / 2 + 1)) of $changes, and going back"
+        run "kill-$step" "$step,$((changes / 2 + 1))" "${MIGRATE[@]}"
+        killed "$step"
         customers_served
         # Early, as a step that was killed has less to undo than one that was done
         again "kill-back-$step" "-$step,$((undoing / 4 + 1))" --rollback
-        if [ "$STATUS" -eq 137 ]; then
+        # Of a backup that isn't complete there is nothing to undo
+        if [ "$step" != Backup ]; then
+            killed "undoing $step"
             log "killed while undoing it"
             again "back-$step" - --rollback
         fi
