@@ -25,7 +25,7 @@ On a throwaway trixie server with no customers or plugins, I renamed the user an
 - **Old servers cannot be upgraded on the rebrand branch between 3a and 3b.** `main` is unaffected.
 - **Docker dev servers are recreated, not migrated.** Container, volume and image names change, and `docker/imscp` stays as a link.
 - **Panel sessions:** the cookie name changes, so everyone signs in again after migrating.
-- **Ubuntu, Devuan and upstart files** are renamed but not tested. Migration refuses anything except Debian 11 to 13.
+- **Ubuntu, Devuan and upstart files** are renamed but not tested. Migration refuses anything except Debian 11 to 13. Debian 12 and 13 are supported; Debian 11 has reached its end of life and is best effort, with a warning and without tests.
 
 ## Gaps in the spec this plan covers
 
@@ -184,7 +184,7 @@ On a throwaway trixie server with no customers or plugins, I renamed the user an
 
 ### Task 8: Migration tests
 **Files:** `docker/ci/migrate-test.sh`, `docker/ci/migrate-fixture.sh` (new), workflow
-- [ ] Build old servers from 1.6.0 and 1.6.9 on Debian 11, 12 and 13, with sites, mail, DNS, FTP, SQL, a protected area and plugins
+- [ ] Build old servers from 1.6.0 and 1.6.9 on Debian 12 and 13, with sites, mail, DNS, FTP, SQL, a protected area and plugins
 - [ ] Migrate each, then compare accounts, files, owners, page contents, logins and mail delivery
 - [ ] Stop after each step and kill the run inside the installer step; test resume and rollback each time
 - [ ] Run on installer or migration changes and before a release, two servers at a time

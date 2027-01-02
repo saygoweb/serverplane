@@ -26,7 +26,7 @@ Success:
 | Product name | ServerPlane (`serverplane` in paths and identifiers) |
 | Migration style | In place, on the existing server |
 | Source versions | Database revision 287 or later, up to the revision the target release ships (288 today) |
-| Operating systems | Debian 10 to 13; Debian 10 is refused until it has been tested |
+| Operating systems | Debian 12 and 13 are supported. Debian 11 is best effort: it has reached its end of life, and its PHP packages are gone from packages.sury.org. Debian 10 is refused until it has been tested |
 | Old code names and paths | Kept as aliases until the next major release |
 | Database name and SQL user | Unchanged on migrated servers |
 
@@ -323,8 +323,8 @@ The documentation tells admins to take a full server snapshot first.
   the PHP and Perl aliases, including that no module loads twice.
 - **Migration:** in Docker, install the old version, create sample accounts
   (sites, mailboxes, DNS, FTP, SQL, a protected area and plugins), migrate, and
-  compare. Runs start from 1.6.0 (287) and the latest 1.6.x (288), on Debian 11,
-  12 and 13.
+  compare. Runs start from 1.6.0 (287) and the latest 1.6.x (288), on Debian 12
+  and 13.
 - **Failure:** stop the run after each step, then test both `--resume` and
   `--rollback`. After a rollback the old version must work.
 - **Plugins:** all seven pass their own tests, unmodified, through the

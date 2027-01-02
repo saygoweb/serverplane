@@ -234,7 +234,8 @@ my $os = sub { $file->( '/etc/os-release', "ID=$_[0]\nVERSION_ID=\"$_[1]\"\nPRET
 
 # 1. User and distribution
 problem( 'another user', sub { $_[0]->{'notRoot'} = 1 }, qr/must run as root/ );
-passes( "Debian $_", $os->( 'debian', $_ )) for 11, 13;
+passes( 'Debian 13', $os->( 'debian', 13 ));
+warns( 'Debian 11', $os->( 'debian', 11 ), qr/^Debian 11 has reached its end of life\. .*best effort basis only, and isn't tested\. .*Debian 12 first/ );
 problem( 'Debian 10', $os->( 'debian', 10 ), qr/^Migrating on Debian 10 has not been tested yet/ );
 problem( "$_->[0] $_->[1]", $os->( @{ $_ } ), qr/runs $_->[0] $_->[1]\. .*Debian 11, 12, 13/ )
     for [ 'debian', 9 ], [ 'debian', 14 ], [ 'ubuntu', '12' ], [ 'devuan', 12 ];

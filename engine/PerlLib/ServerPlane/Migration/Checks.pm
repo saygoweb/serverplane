@@ -266,11 +266,17 @@ sub _checkRelease
 
     my %os = _slurp( $self->_path( '/etc/os-release' )) =~ /^(\w+)="?([^"\n]*)"?$/mg;
     my ( $id, $release ) = ( $os{'ID'} // '', $os{'VERSION_ID'} // '' );
-    return if $id eq 'debian' && $SUPPORTED_RELEASES{$release};
+    if ( $id eq 'debian' && $SUPPORTED_RELEASES{$release} ) {
+        $self->_warning(
+            "Debian 11 has reached its end of life. Migrating there is supported on a best effort basis only, and isn't tested. "
+                . 'It is better to upgrade the server to Debian 12 first.'
+        ) if $release eq '11';
+        return;
+    }
 
     return $self->_problem(
         "Migrating on Debian 10 has not been tested yet, and isn't possible in this version. "
-            . 'Upgrade the server to Debian 11 or later first.'
+            . 'Upgrade the server to Debian 12 or later first.'
     ) if $id eq 'debian' && $release eq '10';
 
     $self->_problem( sprintf(
