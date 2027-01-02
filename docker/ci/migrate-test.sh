@@ -129,10 +129,9 @@ use warnings;
 use iMSCP::Database; # old name
 use iMSCP::EventManager; # old name
 iMSCP::EventManager->getInstance()->register( 'afterInstall', sub { # old name
-    my $db = iMSCP::Database->factory(); # old name
-    $db->useDatabase( ::setupGetQuestion( 'DATABASE_NAME' ));
-    $db->getRawDb()->do(
-        "INSERT INTO admin (admin_name, admin_pass, admin_type, created_by, admin_status) VALUES ('ci-extra', '', 'admin', 0, 'ok')"
+    my $database = ::setupGetQuestion( 'DATABASE_NAME' );
+    iMSCP::Database->factory()->getRawDb()->do( # old name
+        "INSERT INTO `$database`.admin (admin_name, admin_pass, admin_type, created_by, admin_status) VALUES ('ci-extra', '', 'admin', 0, 'ok')"
     );
     0;
 } );
