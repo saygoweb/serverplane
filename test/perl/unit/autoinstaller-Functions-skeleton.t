@@ -251,6 +251,23 @@ my $logo = 'domain_disabled_pages/images/imscp_logo32.png';
         'a leftover apache/skel does not overwrite the skeleton in use';
 }
 
+# Apache's configuration names them, and plugins that are updated before the
+# engine writes them again refuse a configuration with a fault
+{
+    my $server = tree( 'gui/data/certs/x.test.pem' => 'certificate' );
+    my $inst = tempdir( 'serverplane-inst-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+    chmod 0600, "$server/gui/data/certs/x.test.pem" or die $!;
+    no warnings 'once';
+    local $FindBin::Bin = $root;
+    local $::{'INST_PREF'} = $inst;
+    local %::serverplaneConfig = (
+        GUI_ROOT_DIR => "$server/gui", map { $_ => "$server/none" } qw/ CONF_DIR PLUGINS_DIR ENGINE_ROOT_DIR /
+    );
+    is autoinstaller::Functions::_savePersistentData(), 0, '_savePersistentData() succeeds';
+    is_deeply files( $inst ), { substr( "$server/gui/data/certs/x.test.pem", 1 ) => 'certificate' }, "customers' certificates are kept";
+    is(( stat "$inst$server/gui/data/certs/x.test.pem" )[2] & 07777, 0600, 'and stay private' );
+}
+
 my ( $before, $after ) = upgrade();
 is_deeply $before, {}, 'fresh install: no skeleton before the files are installed';
 is_deeply $after, { map { ( "skel/$_" => $current{$_} ) } keys %current }, 'fresh install: the shipped skeleton';

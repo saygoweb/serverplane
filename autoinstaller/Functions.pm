@@ -701,6 +701,14 @@ sub _savePersistentData
         { preserve => 'no' }
     ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/persistent";
 
+    # Save customers' certificates. The engine writes them anew, but after the
+    # plugins have been updated, and until then Apache's configuration has a fault
+    ServerPlane::Dir->new(
+        dirname => "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs"
+    )->rcopy(
+        "$destdir$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs"
+    ) if -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/data/certs";
+
     # Save RainLoop data directory to new location if any
     if ( !-l "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop" &&
         -d "$::serverplaneConfig{'GUI_ROOT_DIR'}/public/tools/rainloop/data"
