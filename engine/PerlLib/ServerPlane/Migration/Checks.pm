@@ -810,7 +810,8 @@ sub _checkDomainBackups
 
     $self->_warning(
         "The setting BACKUP_DOMAINS is 0: customers' domains are not backed up, and that stays so. Older versions "
-            . 'could set this by mistake. To change it, run serverplane-reconfigure after the migration.'
+            . 'could set this by mistake. To change it, run perl /var/www/serverplane/engine/setup/serverplane-reconfigure '
+            . 'after the migration.'
     ) if ( $self->{'context'}->config()->{'BACKUP_DOMAINS'} // '' ) eq '0';
 }
 

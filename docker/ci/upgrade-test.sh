@@ -122,7 +122,7 @@ if [ "$CI_NAME" != serverplane ]; then
         --debug --verbose --noprompt --preseed docker/preseed.pl "$@" > "$logs/new.log" 2>&1 || rc=$?
     cat "$logs/new.log"
     [ "$rc" -eq 1 ] || die "the installer exited with status $rc, not 1"
-    message='This server runs i-MSCP. Run serverplane-migrate' # old name
+    message='This server runs i-MSCP. Run /var/www/serverplane-git/serverplane-migrate to move it' # old name
     grep -qF "$message" "$logs/new.log" || die "the installer does not say why it refuses"
 
     snapshot > "$logs/after" || die "cannot record the state of the server"

@@ -114,7 +114,7 @@ subtest 'verifying' => sub {
     my $server = server();
     my $error = run( $server, 'migrate', verify => sub { ( "One is wrong.\n", 'Two is' ) } );
     like $error, qr/^The server is not as it should be:\n - One is wrong\.\n - Two is\n\n/, 'what is wrong is named';
-    like $error, qr/stays closed.*--resume.*--rollback/s, 'with the ways on';
+    like $error, qr{stays closed.* /\S+/serverplane-migrate --resume.* /\S+/serverplane-migrate --rollback}s, 'with the ways on';
     is_deeply \@calls, [ 'apply A', 'apply B', 'apply C', 'verify' ], 'and nothing is opened';
     ok !$server->{'journal'}->verified(), 'it is not verified';
     like run( $server, 'migrate' ), qr/--resume.*--rollback/, 'a second migration is refused';
@@ -303,6 +303,40 @@ subtest 'interrupted' => sub {
     like $error, qr/^The step A failed: \S*perl .* engine was ended because of the interruption\.\n.*--resume.*--rollback/s, 'and named';
     like $server->{'output'}, qr/^Interrupted\. This is ended now: \S*perl .* engine$/m, 'also in the notice';
     unlike $server->{'output'}, qr/finished first/, 'which promises nothing else';
+};
+
+subtest 'the installer during a migration' => sub {
+    my $refusal = sub { FakeMigration->installerRefusal( $_[0]->{'root'} ) };
+    my $server = server();
+    is $refusal->( $server ), undef, 'runs on a server without a migration';
+    my $seen = 'not asked';
+    run( $server, 'migrate', 'apply B' => $fail, 'apply A' => sub { $seen = $refusal->( $server ) } );
+    my $command = ServerPlane::Migration->command();
+    like $command, qr{^/.*/serverplane-migrate\z}, 'the command has its path';
+    ok -x $command, 'which is that of the release';
+    for ( $seen, $refusal->( $server )) {
+        like $_, qr/^A migration has begun .*\Q$command\E --resume.*\Q$command\E --rollback/s, 'is refused, with the ways on';
+    }
+    {
+        local $ENV{ ServerPlane::Migration::INSTALLER_MARK() } = 1;
+        is $refusal->( $server ), undef, 'but not when the migration starts it';
+    }
+    unlink $server->{'context'}->backup( 'command' ) or die $!;
+    like $refusal->( $server ), qr/serverplane-migrate --resume.*directory of the release/s, 'also when nobody knows where the release is';
+    run( $server, 'rollback', 'undo A' => $fail );
+    ok $refusal->( $server ), 'refused halfway back';
+    is run( $server, 'rollback' ), '', 'rolled back';
+    is $refusal->( $server ), undef, 'it runs';
+
+    run( $server, 'migrate', 'verify' => sub { 'x' } );
+    ok $refusal->( $server ), 'refused after a failed verification';
+    run( $server, 'resume', 'finish A' => $fail );
+    is $refusal->( $server ), undef, 'not after one that has passed';
+
+    # Before they write anything, the log included
+    for ( qw{ serverplane-autoinstall engine/setup/serverplane-reconfigure engine/setup/serverplane-uninstaller } ) {
+        like slurp( "$FindBin::Bin/../../../$_" ), qr/^(?:(?!newDebug\(|system\(\s*'rm).)*installerRefusal\(.*?exit 1;.*newDebug\(/s, "$_ asks";
+    }
 };
 
 subtest 'a lost terminal' => sub {
