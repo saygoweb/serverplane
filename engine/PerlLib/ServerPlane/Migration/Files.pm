@@ -267,8 +267,12 @@ sub putBack
 
     my ( $from, $to ) = ( saved( $context, $path ), $context->path( $path ));
     return remove( $to ) unless isThere( $from );
-    return copy( $context, $from, $to ) if -l $from || !-d $from;
-    swap( $context, $from, $to );
+    if ( !-l $from && -d $from ) {
+        my ( $was, $is ) = map { survey( $_ ) } $from, $to;
+        return tidy( $to ) unless grep { ( $was->{$_} // '' ) ne ( $is->{$_} // '' ) } keys %{ { %{ $was }, %{ $is } } };
+        remove( $to );
+    }
+    copy( $context, $from, $to );
 }
 
 =item putLink( $target, $path )

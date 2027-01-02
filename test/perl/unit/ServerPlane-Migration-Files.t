@@ -65,6 +65,13 @@ subtest 'from the backup' => sub {
     putBack( $s, $_ ) for '/etc/a', '/etc/new', '/etc/none';
     is $s->contents()->{'/etc/a'}, 'file 600 saved', 'put back';
     ok !isThere( $s->path( '/etc/new' )), 'what is not in the backup goes';
+
+    $s = server( '/etc/same/a' => '1', '/etc/other/a' => '1', '/etc/other/more' => '' );
+    spew( saved( $s, "/etc/$_/a" ), '1' ) for qw/ same other gone /;
+    my $inode = ( stat $s->path( '/etc/same' ))[1];
+    putBack( $s, "/etc/$_" ) for qw/ same other gone /;
+    is(( stat $s->path( '/etc/same' ))[1], $inode, 'a directory that is the same is left alone' );
+    is_deeply [ grep { m{^/etc/(?:other|gone)/} } sort keys %{ $s->contents() } ], [ '/etc/gone/a', '/etc/other/a' ], 'another is put back';
 };
 
 subtest 'wildcards' => sub {
