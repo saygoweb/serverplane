@@ -44,6 +44,7 @@ use ServerPlane::EventManager;
 use ServerPlane::Execute 'execute';
 use ServerPlane::File;
 use ServerPlane::Getopt;
+use ServerPlane::Migration::Panel;
 use ServerPlane::Service;
 use ServerPlane::SystemGroup;
 use ServerPlane::SystemUser;
@@ -879,6 +880,9 @@ sub buildConfFile
     my $fileHandler = ServerPlane::File->new(
         filename => $options->{'destination'}
     );
+    # While serverplane-migrate is at work, the panel stays closed to others
+    my $current = -f $options->{'destination'} ? $fileHandler->get() : undef;
+    $cfgTpl = ServerPlane::Migration::Panel->carryOver( $current, $cfgTpl ) if defined $current;
     $rs = $fileHandler->set( $cfgTpl );
     $rs ||= $fileHandler->save();
     $rs ||= $fileHandler->owner(

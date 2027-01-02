@@ -1,0 +1,178 @@
+#!/usr/bin/perl
+
+=head1 NAME
+
+ serverplane-migrate Turn an i-MSCP server into a ServerPlane server, in place (old name)
+
+=head1 SYNOPSIS
+
+ serverplane-migrate [OPTION]...
+
+=cut
+
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin/engine/PerlLib", "$FindBin::Bin/engine/PerlVendor";
+use Getopt::Long 'GetOptions';
+use ServerPlane::Migration;
+use ServerPlane::Migration::Checks;
+use ServerPlane::Migration::Context;
+use ServerPlane::Migration::Journal;
+
+my $OLD = 'i-MSCP'; # old name
+my $USAGE = <<"EOT";
+Usage: serverplane-migrate [OPTION]...
+
+Turns the $OLD server on which it runs into a ServerPlane server.
+Without an option it checks the server, asks whether to go on, and migrates it.
+Make a snapshot or a full backup of the server first.
+
+  --check                    Only report what would stop the migration. This
+                             changes nothing.
+  --resume                   Continue a migration that was interrupted or failed.
+  --rollback                 Go back to $OLD. Possible until the migration
+                             has been verified.
+  --allow-untested-plugins   Migrate with plugins that haven't been tested.
+  --yes                      Don't ask whether to go on.
+  --help                     Show this text.
+
+The backup, the journal and the log are in /var/backups/serverplane-migration.
+Exit status: 0 done, 1 problems, failure or done with warnings, 2 wrong use.
+EOT
+
+umask 022;
+$ENV{'PATH'} = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+# The standard handles may be closed, and a file must not get their numbers
+for ( [ \*STDIN, '<' ], [ \*STDOUT, '>' ], [ \*STDERR, '>' ] ) {
+    open $_->[0], $_->[1], '/dev/null' unless defined fileno $_->[0];
+}
+
+my %options;
+GetOptions(
+    \%options, 'check', 'resume', 'rollback', 'allow-untested-plugins', 'yes', 'help'
+) && !@ARGV && ( grep { $options{$_} } qw/ check resume rollback / ) < 2 or do {
+    print STDERR "--check, --resume and --rollback can't be used together, and there are no arguments.\n"
+        . "See serverplane-migrate --help.\n";
+    exit 2;
+};
+if ( $options{'help'} ) {
+    print $USAGE;
+    exit 0;
+}
+
+# The shell may stand in a directory that is renamed or removed
+chdir '/' or die( "Couldn't change to /: $!\n" );
+
+my $context = ServerPlane::Migration::Context->new();
+my $status = eval { main() } // do {
+    ( my $error = $@ ) =~ s/\s+\z//;
+    $context->say( "\n$error" );
+    1;
+};
+exit $status;
+
+# Return int Exit status, die on failure
+sub main
+{
+    my $migration = ServerPlane::Migration->new(
+        $context, ServerPlane::Migration::Journal->new( $context->backup( 'journal' ))
+    );
+
+    # Reports that it isn't root like any other problem
+    return check( $migration ) if $options{'check'};
+
+    $> == 0 or die( "serverplane-migrate must run as root.\n" );
+    lockOrDie();
+    if ( $options{'resume'} ) {
+        my $problem = ServerPlane::Migration::Checks->new( $context )->checkoutProblem();
+        die( "$problem\n" ) if defined $problem;
+        $migration->resume();
+    } elsif ( $options{'rollback'} ) {
+        $migration->rollback();
+    } else {
+        if ( defined( my $refusal = $migration->refusal())) {
+            die( "$refusal\n" );
+        }
+        return 1 unless report() && confirm();
+        $migration->migrate();
+    }
+
+    $context->say( $options{'rollback'}
+        ? "The server runs $OLD again, and the panel is open."
+        : 'The server runs ServerPlane. Everything has been checked, and the panel is open. --rollback is not possible any more.'
+    );
+    return 0 unless $context->warnings();
+    $context->say( 'But not everything went well: see the warnings above, or in the log.' );
+    1;
+}
+
+# Nothing is written here, not even the lock's file
+sub check
+{
+    my ( $migration ) = @_;
+
+    lockOrDie( create => 0 ) if $> == 0;
+    if ( $> == 0 && defined( my $unfinished = $migration->unfinished())) {
+        die( "$unfinished\n" );
+    }
+    return 1 unless report();
+    $context->say( 'This server can be migrated.' );
+    0;
+}
+
+sub lockOrDie
+{
+    $context->lock( ServerPlane::Migration::Context::LOCK_FILE, @_ ) or die(
+        "Another serverplane-migrate is running, or what it started still is.\n"
+    );
+}
+
+# Check the server and say what was found. Return bool Whether it can be migrated
+sub report
+{
+    $context->say( 'Checking the server. This can take some minutes.' );
+    my $found = ServerPlane::Migration::Checks->new( $context )->run(
+        allowUntestedPlugins => $options{'allow-untested-plugins'}
+    );
+    for ( [ 'Problems, which stop the migration:', 'problems' ], [ 'Warnings:', 'warnings' ] ) {
+        my ( $title, $kind ) = @{ $_ };
+        my @texts = @{ $found->{$kind} } or next;
+        s/\n/\n   /g for @texts;
+        $context->say( join "\n", '', $title, map { " - $_" } @texts );
+    }
+    $context->say( '' );
+    !@{ $found->{'problems'} };
+}
+
+# Return bool Whether to go on
+sub confirm
+{
+    return 1 if $options{'yes'};
+
+    -t STDIN or die( "There is no terminal to ask whether to go on. Use --yes to migrate without a question.\n" );
+    $context->say( <<'EOT' );
+This moves the server to ServerPlane. The panel is closed until it is finished.
+Web sites, mail, FTP and DNS go on working, with short interruptions. Make a
+snapshot or a full backup of the server first: packages that the installer
+changes are not changed back by --rollback.
+
+Type "yes" to go on:
+EOT
+    my $answer = <STDIN> // '';
+    return 1 if $answer =~ /^\s*yes\s*$/i;
+    $context->say( 'Nothing was changed.' );
+    0;
+}
+
+__END__

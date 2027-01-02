@@ -4,6 +4,8 @@
 # root. Every name that ServerPlane::InstalledNames lists must be there and lead
 # to the new one, and nothing else may have an old name.
 #
+# A server that serverplane-migrate has turned into ServerPlane keeps a few more.
+#
 # The lists come from the module that is installed on the server.
 
 use strict;
@@ -29,10 +31,16 @@ my @links = (
 );
 @services && @links > @services or die "ServerPlane::InstalledNames lists nothing\n";
 
+my $migrated = -d '/var/backups/serverplane-migration';
+
 # Plugins' CI needs these two. They are the image's, not the installer's: see
-# docker/Dockerfile.
+# docker/Dockerfile. An image from before the rename has them by the old name.
 push @links, map { [ "$_->[0]/imscp-$_->[1]", "$_->[0]/serverplane-$_->[1]" ] } # old name
-    [ '/var/www', 'plugins' ], [ '/usr/local/lib', 'docker' ];
+    [ '/var/www', 'plugins' ], [ '/usr/local/lib', 'docker' ] unless $migrated;
+
+# What local files may lead to, on a server that had it
+push @links, map { [ "$_/imscp", "$_/serverplane" ] } grep { -d "$_/serverplane" } '/etc/apache2', '/etc/vsftpd' # old name
+    if $migrated;
 
 # And this one in the directory of the second
 $allowed{'/usr/local/lib/serverplane-docker/install-imscp.sh'} = 1; # old name
@@ -77,12 +85,27 @@ for ( keys %package ) {
 
 # 2. What else has an old name
 
+# The databases keep their names and the old logs stay where they are. The image
+# has the checkout and the scripts of its version, and /run is empty after a
+# restart.
+my $kept = $migrated ? qr{
+    ^(?:
+        /var/lib/mysql/imscp(?:_pma|_rainloop|_roundcube)?  # old name
+        | /var/log/(?:serverplane/)?imscp[^/]*              # old name
+        | /var/www/imscp-(?:git|plugins)                    # old name
+        | /usr/local/lib/imscp-docker(?:/.*)?               # old name
+        | /run/imscp                                        # old name
+        | /run/lock/imscp[^/]*\.lock                        # old name
+        | /run/systemd/units/invocation:imscp_\w+\.service  # old name
+    )$
+}x : qr/(?!)/;
+
 my $seen = 0;
 sub check
 {
     my ( $path ) = @_;
     $seen++;
-    return if $allowed{$path} || ( split '/', $path )[-1] !~ $name;
+    return if $allowed{$path} || $path =~ $kept || ( split '/', $path )[-1] !~ $name;
     push @wrong, "$path has an old name";
 }
 

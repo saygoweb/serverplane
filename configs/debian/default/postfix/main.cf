@@ -62,5 +62,7 @@ smtpd_data_restrictions = reject_multi_recipient_bounce, reject_unauth_pipelinin
 # ServerPlane responder parameters
 serverplane-arpl_destination_concurrency_limit = 2
 serverplane-arpl_destination_recipient_limit = 1
+imscp-arpl_destination_concurrency_limit = 2
+imscp-arpl_destination_recipient_limit = 1
 
 # Parameters added at run-time by ServerPlane or 3rd-party components

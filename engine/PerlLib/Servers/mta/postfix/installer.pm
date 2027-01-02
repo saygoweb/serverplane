@@ -32,6 +32,7 @@ use ServerPlane::Execute 'execute';
 use ServerPlane::EventManager;
 use ServerPlane::File;
 use ServerPlane::Getopt;
+use ServerPlane::Migration::Mail;
 use ServerPlane::Net;
 use ServerPlane::Service;
 use ServerPlane::SystemGroup;
@@ -492,6 +493,9 @@ sub _buildMainCfFile
     my $file = ServerPlane::File->new(
         filename => $self->{'config'}->{'POSTFIX_CONF_FILE'}
     );
+    # While serverplane-migrate is at work, no mail may be refused for good
+    my $current = -f $self->{'config'}->{'POSTFIX_CONF_FILE'} ? $file->get() : undef;
+    $cfgTpl = ServerPlane::Migration::Mail->carryOver( $current, $cfgTpl ) if defined $current;
     $file->set( $cfgTpl );
 
     $rs = $file->save();

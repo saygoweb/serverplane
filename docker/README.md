@@ -152,6 +152,10 @@ plugins get by default.
   works. `ci-image.yml` runs it before it pushes an image. Given an image from
   before the rename, which has to be migrated instead, it checks that the
   installer refuses to run and changes nothing.
+- `docker/ci/migrate-test.sh <image>` turns a server of an image from before the
+  rename into ServerPlane with `serverplane-migrate`, and runs the same checks
+  as for an upgrade. Before that it breaks a migration, which must be found while
+  the panel is still closed to others, and rolls it back.
 - `docker/ci/engine-test.sh [--image <ref>]` runs the engine's integration tests
   on an image with the new names.
 - `docker/ci/prune-images.sh` keeps the registry from growing without end:

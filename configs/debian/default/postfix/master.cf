@@ -39,3 +39,6 @@ anvil     unix  -       -       y       -       1       anvil
 scache    unix  -       -       y       -       1       scache
 serverplane-arpl unix  -      n       n       -       -       pipe
  flags=O user={MTA_MAILBOX_UID_NAME}:{SERVERPLANE_GROUP} argv={ARPL_PATH} $recipient
+# The same, for transport maps of local files that have its name from before 1.7.0
+imscp-arpl unix -      n       n       -       -       pipe
+ flags=O user={MTA_MAILBOX_UID_NAME}:{SERVERPLANE_GROUP} argv={ARPL_PATH} $recipient

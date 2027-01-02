@@ -21,6 +21,7 @@ my @files = (
     [ qr{^gui/include/BcAutoload\.php$},    'registers that autoloader' ],
     [ qr{^(?:docker|test)/.*old-names[^/]*$}, 'tests that the old names work' ],
     [ qr{^test/perl/unit/ServerPlane-(?:InstalledNames|Service-oldNames)\.t$}, 'tests that the old names work' ],
+    [ qr{^test/perl/unit/ServerPlane-Migration[\w-]*\.t$}, 'tests what serverplane-migrate does with an old server' ],
     [ qr{^test/perl/unit/old-(?:settings|markers)\.t$}, 'tests that the old names work' ],
     [ qr{^test/php/OldSettingsTest\.php$},  'tests that the old names work' ],
     [ qr{^test/ci/(?:dev-server-old-stack|image-layout)\.t$}, 'tests what the Docker tools do with an old server' ],
@@ -90,6 +91,7 @@ my @text = (
     [ qr{Events renamed from i-MSCP},       'heads the list of those' ],
     [ qr{\$\.imscp(?=\s*=\s*\$\.serverplane)}, 'the JavaScript object by its old name' ],
     [ qr{\bo\.imscp(?=\s*=\s*o\.serverplane)}, 'the same, minified' ],
+    [ qr{^imscp-arpl(?:_destination_\w+)?(?= )}, 'the autoreply transport by its old name; Postfix has no comments at the end of a line' ],
     [ qr{^Alias=imscp_\w+\.service$},       'old name of a service; a unit has no comments at the end of a line' ],
 
     # What older versions left on a server

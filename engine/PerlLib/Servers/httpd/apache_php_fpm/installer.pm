@@ -708,7 +708,8 @@ sub _setupVlogger
         );
 
         my $rs = execute(
-            '/usr/bin/mysql '
+            # Not with the .my.cnf of root, which may have another user
+            'HOME=/nonexistent /usr/bin/mysql '
                 . escapeShell( ::setupGetQuestion( 'DATABASE_NAME' ))
                 . ' < ' . escapeShell( "$self->{'apacheCfgDir'}/vlogger.sql" ),
             \my $stdout,
