@@ -27,8 +27,8 @@ use ServerPlane::Migration::Services;
 
  The user and its group keep their numeric IDs, so nothing of what they own
  changes. Dovecot doesn't start with a group that doesn't exist, and Postfix
- can't answer mail then: their files follow at once, because the server may be
- restarted before the installer writes them anew.
+ can't answer mail then, and the server may be restarted at any moment. So there
+ are two groups with the same ID until their files have the other name.
 
  A user that has another name, by the configuration, keeps it.
 
@@ -59,9 +59,9 @@ sub description
 
 sub apply
 {
-    my ( $class, $context ) = @_;
+    my ( undef, $context ) = @_;
 
-    if ( my $user = _only( $context, 'passwd', 'user', $OLD, $NEW )) {
+    if ( my $user = _user( $context, $OLD, $NEW )) {
         $context->run( [ 'usermod', '-l', $NEW, '-d', ServerPlane::Migration::Names::convertPath( $user->[5] ), $OLD ] );
     }
     # The installer would try to move the home of the panel's web user
@@ -70,8 +70,7 @@ sub apply
         my $new = ServerPlane::Migration::Names::convertPath( $home );
         $context->run( [ 'usermod', '-d', $new, $name ] ) if $new ne $home;
     }
-    $context->run( [ 'groupmod', '-n', $NEW, $OLD ] ) if _only( $context, 'group', 'group', $OLD, $NEW );
-    $class->nameGroup( $context );
+    _renameGroup( $context, $OLD, $NEW );
     _further( $context, $OLD, $NEW );
 }
 
@@ -79,7 +78,7 @@ sub undo
 {
     my ( undef, $context ) = @_;
 
-    $context->run( [ 'usermod', '-l', $OLD, $NEW ] ) if _only( $context, 'passwd', 'user', $NEW, $OLD );
+    $context->run( [ 'usermod', '-l', $OLD, $NEW ] ) if _user( $context, $NEW, $OLD );
     # The installer gives the panel's users and the customers' another comment
     for ( _accounts( $context->backup( 'accounts/passwd' ))) {
         my ( $name, $id, $comment, $home ) = @{ $_ }[0, 2, 4, 5];
@@ -87,23 +86,22 @@ sub undo
         $context->run( [ 'usermod', '-c', $comment, '-d', $home, $name ] )
             if $is->[2] == $id && "$is->[4]:$is->[5]" =~ /serverplane/i && "$is->[4]:$is->[5]" ne "$comment:$home";
     }
-    $context->run( [ 'groupmod', '-n', $OLD, $NEW ] ) if _only( $context, 'group', 'group', $NEW, $OLD );
-    _nameGroup( $context, $NEW, $OLD );
+    _renameGroup( $context, $NEW, $OLD );
     _further( $context, $NEW, $OLD );
 }
 
-=item nameGroup( $context )
+=item keepOldGroup( $context )
 
- Write the group's new name into the files of the mail services, if it has that
- name. Undoing the installer needs it too, when it has put the old files back
+ For undoing the installer, which puts the old files back before this step is
+ undone: let the group have both names from now on
 
 =cut
 
-sub nameGroup
+sub keepOldGroup
 {
     my ( undef, $context ) = @_;
 
-    _nameGroup( $context, $OLD, $NEW ) if ServerPlane::Migration::Names::account( $context, 'group', $NEW );
+    _addGroup( $context, $NEW, $OLD );
 }
 
 =back
@@ -112,21 +110,56 @@ sub nameGroup
 
 =over 4
 
-=item _only( $context, $database, $what, $from, $to )
+=item _addGroup( $context, $from, $to )
 
- Return arrayref|undef The account $from, undef if there is none. Die if there
-                       are both
+ Give a group a second name, if it has the first one
+
+ Return bool Whether it has the first one
 
 =cut
 
-sub _only
+sub _addGroup
 {
-    my ( $context, $database, $what, $from, $to ) = @_;
+    my ( $context, $from, $to ) = @_;
 
-    my $account = ServerPlane::Migration::Names::account( $context, $database, $from ) or return undef;
-    die( "There is a $what $OLD and a $what $NEW. Remove the one that isn't the panel's.\n" )
-        if ServerPlane::Migration::Names::account( $context, $database, $to );
-    $account;
+    my $is = ServerPlane::Migration::Names::account( $context, 'group', $from ) or return !!0;
+    my $other = ServerPlane::Migration::Names::account( $context, 'group', $to );
+    my ( $id, $members ) = @{ $is }[2, 3];
+    die( "There is a group $OLD and a group $NEW. Remove the one that isn't the panel's.\n" ) if $other && $other->[2] != $id;
+    $context->run( [ 'groupadd', '-o', '-g', $id, $to ] ) unless $other;
+    $context->run( [ 'gpasswd', '-M', $members, $to ] ) if length $members;
+    !!1;
+}
+
+=item _renameGroup( $context, $from, $to )
+
+=cut
+
+sub _renameGroup
+{
+    my ( $context, $from, $to ) = @_;
+
+    my $found = _addGroup( $context, $from, $to );
+    _nameGroup( $context, $from, $to ) if ServerPlane::Migration::Names::account( $context, 'group', $to );
+    # It is a user's primary group, but only by its ID, and that stays
+    $context->run( [ 'groupdel', '-f', $from ] ) if $found;
+}
+
+=item _user( $context, $from, $to )
+
+ Return arrayref|undef The user $from, undef if there is none. Die if there are
+                       both
+
+=cut
+
+sub _user
+{
+    my ( $context, $from, $to ) = @_;
+
+    my $user = ServerPlane::Migration::Names::account( $context, 'passwd', $from ) or return undef;
+    die( "There is a user $OLD and a user $NEW. Remove the one that isn't the panel's.\n" )
+        if ServerPlane::Migration::Names::account( $context, 'passwd', $to );
+    $user;
 }
 
 =item _accounts( $file )

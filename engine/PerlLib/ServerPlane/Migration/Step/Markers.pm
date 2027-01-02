@@ -195,7 +195,8 @@ sub _edit
         close $fh or die( "$!\n" );
     } or do {
         # Half of it may have been written. The next try begins with the copy
-        die( { reason => $@ =~ s/\s+\z//r } );
+        # The path would tell who the customer is
+        die( { reason => $@ =~ s/\Q$file\E/the file/gr =~ s/\s+\z//r } );
     };
     remove( $torn );
 }

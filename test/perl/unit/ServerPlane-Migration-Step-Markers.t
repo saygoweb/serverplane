@@ -88,9 +88,10 @@ subtest 'killed while a file was written' => sub {
             sysseek $_[0], 0, 0;
             syswrite $_[0], $torn;
             truncate $_[0], length $torn;
-            die "killed\n";
+            die "Couldn't write to $_[1]: killed\n";
         };
-        like error( sub { $STEP->apply( $s ) } ), qr/^The \.htaccess file of the protected area 1 .*killed/, 'ends the step';
+        like error( sub { $STEP->apply( $s ) } ), qr/^The \.htaccess file of the protected area 1 couldn't be written: Couldn't write to the file: killed/,
+            "ends the step, and doesn't name the customer";
         is slurp( $file ), $torn, "half of it, then $action";
         *ServerPlane::Migration::Files::overwrite = $inPlace;
         $STEP->$action( $s );

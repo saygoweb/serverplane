@@ -140,10 +140,11 @@ sub undo
     ServerPlane::Migration::Services::stop( $context, @NEW_SERVICES );
     _finishPackages( $context );
 
+    # Dovecot's old file has the old name
+    ServerPlane::Migration::Step::User->keepOldGroup( $context );
     my $after = $state->{'state'} eq 'running' ? undef : load( $context->backup( 'after.json' ));
     my $found = ServerPlane::Migration::Restore::restore( $context, $after );
     _tell( $context, $found, $after );
-    ServerPlane::Migration::Step::User->nameGroup( $context );
     remove( $context->path( $_ )) for ServerPlane::Migration::Names::added();
 
     ServerPlane::Migration::Services::reloadUnits( $context );
