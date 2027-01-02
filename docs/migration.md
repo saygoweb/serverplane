@@ -18,10 +18,13 @@ server, in place. Sites, mail, databases, passwords and plugin settings stay.
 You need both of these:
 
 - **Debian 12 or 13.** Ubuntu, Devuan and Debian 9 are refused.
-- **i-MSCP 1.6.0 to 1.6.9**, or the last state of the `1.5.3-maintenance`
-  branch. What counts is the database revision, 287 or later. The check in
-  step 4 tells you if yours is too old. Then update to
-  [1.6.9](https://github.com/saygoweb/serverplane/releases/tag/1.6.9) first.
+- **i-MSCP 1.6.0 to 1.6.9.**
+
+**i-MSCP 1.5.3 and older**, the `1.5.3-maintenance` branch too: upgrade the
+server to Debian 12, install
+[i-MSCP 1.6.9](https://github.com/saygoweb/serverplane/releases/tag/1.6.9) over
+the old version, and then migrate. Nobody has tried this way. The migration does
+accept the database of the branch's last state (revision 287).
 
 **Debian 10 and 11** have reached their end of life and are not supported.
 Upgrade to Debian 12 first. The command does run there, with a warning. But
@@ -103,10 +106,14 @@ Read the warnings too. They don't stop the migration:
 | `The setting BACKUP_DOMAINS is 0` | Customers' domains are not backed up. See [Customer backups](#customer-backups). |
 | `… contain old paths.` and the names of listener files, plugins or settings | They go on working until ServerPlane 2.0.0. Change them after the migration. |
 
+From now until the migration has started, don't install, remove or change
+plugins.
+
 ### 5. Plan the time
 
 Nobody can use the panel from the beginning to the end. Customers' sites are
-down for part of that. Mail is delayed, not lost.
+down while the installer works. FTP and DNS are interrupted too. Mail is delayed,
+not lost.
 
 On a small server with one customer and all packages installed:
 
@@ -147,7 +154,7 @@ cd /root/serverplane-1.7.0
 ```
 
 It checks the server again, and asks. Type `yes`. Then leave it alone: don't
-press Ctrl-C, don't restart the server, and don't run `serverplane-autoinstall`.
+press Ctrl-C, and don't restart the server.
 
 If your connection breaks, the migration goes on. Log in again and type
 `tmux attach -t migrate`.
@@ -181,7 +188,9 @@ Until you have finished:
 
 - Don't delete `/var/backups/serverplane-migration`. The way back is in it.
 - Don't delete `/root/serverplane-1.7.0`.
-- Don't run `serverplane-autoinstall`.
+- Don't run i-MSCP's own installer. ServerPlane's installer,
+  `serverplane-reconfigure` and the uninstaller refuse to run:
+  `A migration has begun and is not finished, and this would destroy the way back. Nothing was changed.`
 
 You have two ways on. Both can be repeated.
 
@@ -212,6 +221,8 @@ cd /root/serverplane-1.7.0
 |---|---|
 | `Problems, which stop the migration:` | Nothing was changed. See [step 4](#4-check-the-server). |
 | `The server is not as it should be:` | See [The result is not right](#the-result-is-not-right). |
+| `The step … could not be taken up again:` | `--resume` can't close the panel or protect mail, and has done nothing. `nginx -t` or `systemctl status postfix` shows why. Repair it, then `--resume`. |
+| `… hadn't finished after 30 minutes, and was ended.` | The panel's pending work hangs. Look in `/var/log/imscp` for the plugin or the item. Then `--resume` or `--rollback`. |
 | `The step Installer failed:` | See [The installer failed](#the-installer-failed). |
 | `The step … failed:` | The reason follows. Solve it, then `--resume`. Or `--rollback`. |
 | `Since the server was checked there is this:` | Somebody changed something in the panel at the last moment, and it failed. `--resume` doesn't help. Run `--rollback`, correct it in the panel, and begin again. |
@@ -221,8 +232,13 @@ cd /root/serverplane-1.7.0
 | `The server has been moved to ServerPlane and verified, but opening it again failed:` | Solve the reason that follows, then `--resume`. `--rollback` is not possible. |
 | `Undoing the step … failed:` | Solve the reason that follows, then `--rollback` again. |
 
-After Ctrl-C you see `Interrupted. The step that is at work is finished first`.
-Wait until the command has ended. That can take as long as the installer does.
+After Ctrl-C you see one of these. In both cases wait until the command has
+ended:
+
+- `Interrupted. The step that is at work is finished first`: this can take as long
+  as the installer does.
+- `Interrupted. This is ended now:`: this takes a few seconds. What was pending is
+  done by the next `--resume`, or by the panel after `--rollback`.
 
 ### The result is not right
 
@@ -325,6 +341,9 @@ You can go back until the result has been checked and found right. After that
 cd /root/serverplane-1.7.0
 ./serverplane-migrate --rollback
 ```
+
+If nginx has a fault in its configuration (`nginx -t`), repair that first.
+Otherwise the way back can't be finished.
 
 It took 17 seconds on the small server above. Once begun it can't be
 interrupted. It is done when you see:
@@ -430,7 +449,7 @@ Nobody has tried it with:
   the migration
 - a remote SQL server
 - vsftpd, or webmail (Roundcube, RainLoop)
-- the last state of the `1.5.3-maintenance` branch
+- i-MSCP 1.5.3 and older, by way of Debian 12 and 1.6.9
 - a panel that is reached only by IPv6
 - Debian 10 and 11
 

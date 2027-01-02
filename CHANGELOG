@@ -64,7 +64,8 @@ INSTALLER
            i-MSCP 1.6.0 or later
     Added: Release archives carry their version in a VERSION file, which the
            installer records
-    Changed: The installer refuses to run on an i-MSCP server
+    Changed: The installer refuses to run on an i-MSCP server, and while a
+             migration is unfinished
     Changed: --skip-composer-update is ignored when the PHP packages predate
              the rename to ServerPlane, or were not installed completely
     Review: Rebrand the installer, engine and daemon messages as ServerPlane

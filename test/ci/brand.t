@@ -19,7 +19,9 @@ my %allowed = (
         # Attribution
         qr/^ServerPlane is derived from i-MSCP \(internet Multi Server Control Panel\),$/,
         qr/^ +© 2010-2020, Laurent Declercq \(i-MSCP™\)$/,
-        qr/^i-MSCP is a trademark of its owner\. ServerPlane is not affiliated with it\.$/
+        qr/^i-MSCP is a trademark of its owner\. ServerPlane is not affiliated with it\.$/,
+        # By this administrators know that the migration guide is for them
+        qr/^Does your server run i-MSCP\? <!-- old name -->$/
     ],
     # Code comments
     'contrib/Listeners/Backup/10_backup_storage_outsourcing.pl' => [

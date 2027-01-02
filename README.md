@@ -21,8 +21,9 @@ ServerPlane is derived from i-MSCP (internet Multi Server Control Panel),
 Debian 12 and 13. Debian 10 and 11 have reached their end of life and are not
 supported. Bug reports for them are accepted on a best effort basis.
 
-### Do you have an i-MSCP server? <!-- old name -->
+### Moving a server to ServerPlane
 
+Does your server run i-MSCP? <!-- old name -->
 Don't use the installer. Follow the [migration guide](./docs/migration.md): one
 command turns the server into a ServerPlane server, and sites, mail and
 databases stay. What changes for plugins, listener files and scripts is in the

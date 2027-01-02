@@ -59,8 +59,8 @@ the default values used by the installer.
 
 ## ServerPlane Upgrade
 
-**Does the server still run i-MSCP?** <!-- old name --> Then don't follow this section, but the
-[migration guide](../migration.md).
+**Does the server have a version before 1.7.0?** Then don't follow this section,
+but the [migration guide](../migration.md).
 
 ### 1. Make sure to read the errata file
 
