@@ -867,7 +867,8 @@ sub _updateServerConfig
             # Filter all "duplicate column", "duplicate key" and "unknown column"
             # errors as the command is designed to be idempotent.
             $rs = execute(
-                '/usr/bin/mysql_upgrade 2>&1 | '
+                # Not with the .my.cnf of root, which may have another user
+                'HOME=/nonexistent /usr/bin/mysql_upgrade 2>&1 | '
                     . " egrep -v '^(1|\@had|ERROR (1054|1060|1061))'",
                 \$stdout
             );
@@ -1060,7 +1061,8 @@ sub _setupDatabase
         }
 
         $rs = execute(
-            '/usr/bin/mysql ' . escapeShell( $dbName ) . ' < '
+            # Not with the .my.cnf of root, which may have another user
+            'HOME=/nonexistent /usr/bin/mysql ' . escapeShell( $dbName ) . ' < '
                 . "$::serverplaneConfig{'CONF_DIR'}/database/database.sql",
             \my $stdout,
             \my $stderr

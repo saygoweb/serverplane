@@ -111,6 +111,27 @@ subtest 'what somebody else has changed since' => sub {
     is slurp( $s->backup( 'replaced/etc/apache2/a.conf' )), 'both', 'and is kept in the backup';
 };
 
+subtest "the panel's data" => sub {
+    my $s = migrated();
+    my $data = '/var/www/serverplane/gui/data';
+    spew( $s->path( "$data/mine/both" ), '1' );
+    installed( $s );
+    spew( $s->path( "$data/p" ), 'persistent' );
+    my $after = ServerPlane::Migration::Restore::look( $s );
+    spew( $s->path( "$data/new/file" ), 'somebody' );
+    spew( $s->path( "$data/p" ), 'changed' );
+    spew( $s->path( "$data/mine/both" ), '2' );
+    spew( $s->path( "$data/cache/x" ), 'cache' );
+    my $done = ServerPlane::Migration::Restore::restore( $s, $after );
+    my $old = '/var/www/imscp/gui/data';
+    is_deeply $done, { kept => [ "$old/new/file", "$old/p" ], replaced => [ "$old/mine/both" ] }, 'what was written since is told';
+    is slurp( $s->path( "$data/new/file" )), 'somebody', 'a new file stays';
+    is slurp( $s->path( "$data/p" )), 'changed', 'so does one that the installer had left alone';
+    is slurp( $s->backup( "replaced$old/mine/both" )), '2', 'what both have written is kept in the backup';
+    ok !-e $s->path( "$data/$_" ), "$_ is gone" for 'mine', 'cache';
+    is slurp( $s->path( '/var/www/serverplane/gui/index.php' )), 'old', 'the program is the old one';
+};
+
 subtest 'the installer was killed' => sub {
     my $s = migrated();
     installed( $s );
@@ -121,6 +142,9 @@ subtest 'the installer was killed' => sub {
     is slurp( $s->backup( "replaced$_" )), $_ =~ /a\.conf/ ? 'by the installer' : 'new', "$_ is kept in the backup"
         for '/etc/apache2/a.conf', '/etc/apache2/new/n';
     ok !-e $s->backup( 'replaced/var/www' ), 'the program is not';
+    spew( $s->path( '/var/www/imscp/gui/data/new' ), 'x' );
+    ServerPlane::Migration::Restore::restore( $s, undef );
+    is slurp( $s->backup( 'replaced/var/www/imscp/gui/data/new' )), 'x', "the panel's data is";
     is_deeply $done->{'kept'}, [], 'nothing stays';
 };
 

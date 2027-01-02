@@ -20,6 +20,7 @@ use strict;
 use warnings;
 use ServerPlane::Compat;
 use File::Basename 'dirname';
+use File::Find 'find';
 use ServerPlane::Migration;
 use ServerPlane::Migration::Files qw/ copy expand isThere load makeDir remove saved survey swap tidy /;
 use ServerPlane::Migration::Names;
@@ -34,15 +35,18 @@ use ServerPlane::Migration::Names;
  - Of a file that both have changed there is a copy in replaced/, by its path.
 
  When the installer was killed, nobody knows what it did and what somebody else
- did. Then everything goes back, and replaced/ has all that was in /etc.
+ did. Then everything goes back, and replaced/ has all that was in /etc and in
+ the panel's data.
 
  The names are those of version 1.6, whether or not the directories have been
  renamed by now.
 
 =cut
 
-# Replaced as a whole. Nobody but the installer changes anything there
+# Replaced as a whole. Nobody but the installer changes anything there, except for
+# the panel's data
 my @PROGRAM = map { ServerPlane::Migration::Names::OLD_ROOT . "/$_" } qw/ daemon engine gui /;
+my $DATA = qr{^\Q${\ServerPlane::Migration::Names::OLD_ROOT}\E/gui/data/(?!(?:cache|logs|sessions|tmp)(?:/|\z))};
 
 =head1 PUBLIC FUNCTIONS
 
@@ -87,7 +91,16 @@ sub restore
         my ( $was, $is, $then ) = map { $_->{$top} // {} } $before, $now, $after // {};
         my @differ = grep { ( $was->{$_} // '' ) ne ( $is->{$_} // '' ) } sort keys %{ { %{ $was }, %{ $is } } };
         if ( $program{$top} ) {
+            # Before the directory goes, and back into it from there: this may be
+            # killed in between
+            for ( grep { "$top$_" =~ $DATA && ( $is->{$_} // 'directory' ) !~ /^directory/ } @differ ) {
+                next if $after && $is->{$_} eq ( $then->{$_} // '' );
+                my $isKept = $after && ( $then->{$_} // '' ) eq ( $was->{$_} // '' );
+                push @replaced, "$top$_" if $after && !$isKept;
+                keep( $context, "$top$_", $isKept ? 'data' : 'replaced' );
+            }
             @differ ? putProgram( $context, $top ) : tidy( $context->path( $top ));
+            push @kept, _putData( $context, $top );
             next;
         }
 
@@ -192,6 +205,40 @@ sub _tops
     my $before = load( $context->backup( 'before.json' )) or die( "The backup is not complete\n" );
     my %tops = map { $_ => 1 } keys %{ $before }, expand( $context, ServerPlane::Migration->backupPaths());
     sort keys %tops;
+}
+
+=item _putData( $context, $top )
+
+ Put back what keep() has kept of the panel's data. A directory that is new gets
+ the owner and the permissions of the one that it is in
+
+ Return list Paths of the files
+
+=cut
+
+sub _putData
+{
+    my ( $context, $top ) = @_;
+
+    my $from = $context->backup( 'data' );
+    return unless -d "$from$top";
+    my @files;
+    find( { no_chdir => 1, wanted => sub { push @files, substr $_, length $from if -l $_ || !-d _ } }, "$from$top" );
+    for my $file ( sort @files ) {
+        my $dir = dirname( $file );
+        my @missing;
+        for ( ; !-d $context->path( $dir ); $dir = dirname( $dir )) {
+            unshift @missing, $context->path( $dir );
+        }
+        my @stat = stat $context->path( $dir );
+        for ( @missing ) {
+            mkdir $_, 0700 or die( "Couldn't create $_: $!\n" );
+            chown @stat[4, 5], $_ or die( "Couldn't set the owner of $_: $!\n" );
+            chmod $stat[2] & 07777, $_ or die( "Couldn't set the permissions of $_: $!\n" );
+        }
+        copy( $context, "$from$file", $context->path( $file ));
+    }
+    sort @files;
 }
 
 =item _putBack( $context, $copies, $path, $was, $isTop )

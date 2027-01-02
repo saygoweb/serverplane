@@ -11,6 +11,7 @@ use FindBin;
 use JSON::PP;
 use lib "$FindBin::Bin/../lib";
 use ServerPlane::Migration::Database;
+use ServerPlane::Migration::Files 'saved';
 use ServerPlaneTest::Migration qw/ error server slurp spew /;
 use Test::More;
 
@@ -55,6 +56,11 @@ sub migrated
     spew( $s->backup( 'sql-users.json' ), encode_json( [
         map { my ( $user, $host ) = /'(.*)'\@'(.*)'/; { user => $user, host => $host, create => $before{$_}->[0], grants => $before{$_}->[1] } } sort keys %before
     ] ));
+    # As the configuration of both versions has them
+    spew( $s->path( '/etc/imscp/dovecot/dovecot-sql.conf' ), "connect = host=localhost user=dovecot_x password=y\n" );
+    spew( $s->path( '/etc/proftpd/sql.conf' ), "SQLConnectInfo imscp\@localhost proftpd_new y\n" );
+    spew( saved( $s, '/etc/imscp/apache/vlogger.conf' ), "user = vlogger_x\n" );
+    ServerPlane::Migration::Database::rememberNames( $s );
     $s->{'dbh'} = bless {
         done   => [],
         tables => { imscp => [ [ 'admin', 'BASE TABLE' ], [ 'php_new', 'BASE TABLE' ], [ 'v', 'VIEW' ] ], imscp_pma => [] },
@@ -86,7 +92,8 @@ subtest 'users' => sub {
     my $users = $s->{'dbh'}->{'users'};
     delete $users->{q{'vlogger_x'@'localhost'}};
     %{ $users } = ( %{ $users }, user( q{'dovecot_x'@'localhost'}, 'other', 'G9' ), user( q{'imscp_user'@'localhost'}, 'other', 'G9' ),
-        user( q{'proftpd_new'@'localhost'}, 'n' ), user( q{'customer'@'%'}, 'n' ), user( q{'dovecot_ofCustomer'@'%'}, 'n' ), user( q{'admin'@'%'}, 'n' ) );
+        user( q{'proftpd_new'@'localhost'}, 'n' ), user( q{'customer'@'%'}, 'n' ), user( q{'dovecot_ofCustomer'@'%'}, 'n' ), user( q{'admin'@'%'}, 'n' ),
+        user( q{'roundcube_mine'@'%'}, 'n' ) );
     ServerPlane::Migration::Database::restore( $s );
     my @done = grep { /USER|REVOKE|^G\d/ } @{ $s->{'dbh'}->{'done'} };
     my %done = map { $_ => 1 } @done;
@@ -95,6 +102,34 @@ subtest 'users' => sub {
     ok $done{q{REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'dovecot_x'@'localhost'}}, 'has no more than it had';
     ok !$done{q{REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'imscp_user'@'localhost'}}, 'but never the one that this connection uses';
     is_deeply [ grep { /^DROP/ } @done ], [ q{DROP USER 'proftpd_new'@'localhost'} ], "a new one of the installer goes, nobody else's";
+};
+
+subtest "somebody else's users" => sub {
+    my ( $mine, $both, $gone ) = map { "'$_'\@'%'" } qw/ customer installer deleted /;
+    for my $known ( 1, 0 ) {
+        my $s = migrated();
+        my $users = $s->{'dbh'}->{'users'};
+        my $was = decode_json( slurp( $s->backup( 'sql-users.json' )));
+        push @{ $was }, map { { user => /'(.*)'\@/, host => '%', create => "CREATE USER $_ IDENTIFIED BY PASSWORD 'old'", grants => [ 'G' ] } } $mine, $both, $gone;
+        spew( $s->backup( 'sql-users.json' ), encode_json( $was ));
+        %{ $users } = ( %{ $users }, user( $mine, 'old', 'G' ), user( $both, 'changed', 'G' ), user( $gone, 'old', 'G' ) );
+        ServerPlane::Migration::Database::rememberUsers( $s ) if $known;
+        %{ $users } = ( %{ $users }, user( $mine, 'new', 'G' ));
+        delete $users->{$gone};
+        ServerPlane::Migration::Database::restore( $s );
+        is_deeply [ grep { /^(?:CREATE|ALTER) USER/ } @{ $s->{'dbh'}->{'done'} } ],
+            $known ? [ "ALTER USER $both IDENTIFIED BY PASSWORD 'old'" ] : [], 'only what the installer has changed goes back';
+        ok grep( { $_ =~ ( $known ? qr{^2 SQL users} : qr{^3 SQL users} ) } @{ $s->{'said'} } ), 'the others are counted';
+        ok !grep( /customer/, @{ $s->{'said'} } ), 'without their names';
+    }
+};
+
+subtest 'an option file of root' => sub {
+    my $s = migrated();
+    my $home;
+    $s->{'answers'}->{ $s->path( '/usr/bin/mysql' ) } = sub { $home = $_[2]->{'env'}->{'HOME'}; 0 };
+    ServerPlane::Migration::Database::restore( $s );
+    is $home, '/nonexistent', 'is not read';
 };
 
 subtest 'a failure' => sub {

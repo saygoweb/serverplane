@@ -430,7 +430,8 @@ sub _setupDatabase
     $schemaFile->close();
 
     my $rs = execute(
-        '/usr/bin/mysql  < ' . escapeShell( $schemaFile ),
+        # Not with the .my.cnf of root, which may have another user
+        'HOME=/nonexistent /usr/bin/mysql  < ' . escapeShell( $schemaFile ),
         \my $stdout,
         \my $stderr
     );
