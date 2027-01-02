@@ -35,6 +35,7 @@ sub old
         '/etc/imscp/bind/working/a.db'      => $OLD_ZONE,
         '/etc/bind/named.conf.local'        => "// imscp [a] entry BEGIN\n// imscp [a] entry ENDING\n",
         '/etc/cron.d/own'                   => "# imscp [X] entry BEGIN\n# imscp [X] entry ENDING\n",
+        '/etc/crontab'                      => "17 * * * * root a\n* * * * * imscp b imscp c\n\@daily imscp d\n",
         '/etc/network/interfaces'           => "# i-MSCP [192.0.2.1] entry BEGIN\n# i-MSCP [192.0.2.1] entry ENDING\n",
         "$HOME/htdocs/private/.htaccess"    => $PROTECTED,
         "$HOME/htdocs/open/.htaccess"       => "# no marker\n",
@@ -61,6 +62,7 @@ subtest 'applied' => sub {
     is_deeply [ ( stat $file )[1, 9] ], [ $inode, 2000 ], 'it is the same file, and has its time';
     is slurp( $s->path( '/etc/bind/named.conf.local' )), "// serverplane [a] entry BEGIN\n// serverplane [a] entry ENDING\n", 'BIND';
     is slurp( $s->path( '/etc/cron.d/own' )), "# serverplane [X] entry BEGIN\n# serverplane [X] entry ENDING\n", 'cron';
+    is slurp( $s->path( '/etc/crontab' )), "17 * * * * root a\n* * * * * serverplane b imscp c\n\@daily serverplane d\n", 'the user of a job, and nothing else of it';
     is slurp( $s->path( '/etc/network/interfaces' )),
         "# serverplane [192.0.2.1] entry BEGIN\n# serverplane [192.0.2.1] entry ENDING\n", 'network';
     is slurp( $s->path( '/etc/imscp/bind/working/a.db' )), $ZONE, 'zone file';

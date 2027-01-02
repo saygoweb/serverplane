@@ -28,7 +28,7 @@ use ServerPlane::Migration::Names;
 
  The engine finds its entries in files of the system and of customers by these
  comments. It knows the old ones too, so a file that can't be changed is no
- reason to stop.
+ reason to stop. Files of cron also name the user who runs a job.
 
  Customers' .htaccess files are written in place, because the directory may be
  immutable, and with care: a customer can put anything there, such as a link.
@@ -38,6 +38,7 @@ use ServerPlane::Migration::Names;
 my @FILES = (
     '/etc/bind/named.conf*',
     '/etc/cron.d/*',
+    '/etc/crontab',
     '/etc/imscp/bind/working/*', # old name
     '/etc/network/interfaces',
     '/etc/network/interfaces.d/*'
@@ -68,7 +69,9 @@ sub apply
     my ( undef, $context ) = @_;
 
     for ( _files( $context )) {
-        rewrite( $context, $context->path( $_ ), \&ServerPlane::Migration::Names::convertMarkers );
+        rewrite( $context, $context->path( $_ ), ServerPlane::Migration::Names::isCrontab( $_ )
+            ? \&ServerPlane::Migration::Names::convertCron : \&ServerPlane::Migration::Names::convertMarkers
+        );
     }
     _eachArea( $context, sub {
         my ( $file, $copy ) = @_;
@@ -83,7 +86,11 @@ sub undo
     for my $path ( _files( $context )) {
         my ( $file, $saved ) = ( $context->path( $path ), saved( $context, $path ));
         my $name = $path =~ m{/network/} ? 'i-MSCP' : undef; # old name
-        rewrite( $context, $file, sub { ServerPlane::Migration::Names::revertMarkers( $_[0], $name ) } );
+        rewrite( $context, $file, sub {
+            ServerPlane::Migration::Names::isCrontab( $path )
+                ? ServerPlane::Migration::Names::revertCron( $_[0] )
+                : ServerPlane::Migration::Names::revertMarkers( $_[0], $name );
+        } );
 
         # That's not enough for zone files, and the time was another
         copy( $context, $saved, $file )

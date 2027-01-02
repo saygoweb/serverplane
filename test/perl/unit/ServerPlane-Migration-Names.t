@@ -123,4 +123,14 @@ subtest 'accounts' => sub {
     is $account->( $s, 'passwd', 'none' ), undef, 'not found';
 };
 
+subtest 'the users of jobs' => sub {
+    my $old = "MAILTO=imscp\n# * * * * * imscp x\n*/5 1-3 * jan mon\timscp  a imscp b\n-0 1 * * * imscp a\n\@reboot imscp a\n"
+        . "* * * * * imscpx a\n* * * * * root imscp a\n# imscp [X] entry BEGIN\n";
+    my $new = ServerPlane::Migration::Names::convertCron( $old );
+    is $new, "MAILTO=imscp\n# * * * * * imscp x\n*/5 1-3 * jan mon\tserverplane  a imscp b\n-0 1 * * * serverplane a\n\@reboot serverplane a\n"
+        . "* * * * * imscpx a\n* * * * * root imscp a\n# serverplane [X] entry BEGIN\n", 'only the user, and the marks';
+    is ServerPlane::Migration::Names::revertCron( $new ), $old, 'and back';
+    is_deeply [ ServerPlane::Migration::Names::cronUsers( $old ) ], [ qw/ imscp imscp imscp imscpx root / ], 'who runs them';
+};
+
 done_testing;

@@ -312,6 +312,42 @@ sub revertMarkers
     $content;
 }
 
+=item isCrontab( $path )
+
+ Return bool Whether it is a file of cron whose entries name a user
+
+=cut
+
+sub isCrontab
+{
+    $_[0] =~ m{^/etc/(?:crontab|cron\.d/[^/]+)\z};
+}
+
+=item cronUsers( $content ), convertCron( $content ), revertCron( $content )
+
+ The same as convertMarkers() and revertMarkers() for such a file, and with the
+ system user: cron ignores a file as a whole when it names one that doesn't exist
+
+=cut
+
+# A minus at the beginning keeps an entry out of Debian's log
+my $WHEN = qr{^[ \t]*-?(?:\@[a-z]+|[\d*]\S*(?:[ \t]+\S+){4})[ \t]+}m;
+
+sub cronUsers
+{
+    $_[0] =~ /$WHEN(\S+)[ \t]/g;
+}
+
+sub convertCron
+{
+    convertMarkers( $_[0] ) =~ s/($WHEN)${\OLD_USER}(?=[ \t])/$1${\NEW_USER}/gr;
+}
+
+sub revertCron
+{
+    revertMarkers( $_[0] ) =~ s/($WHEN)${\NEW_USER}(?=[ \t])/$1${\OLD_USER}/gr;
+}
+
 =back
 
 =head1 PRIVATE FUNCTIONS
