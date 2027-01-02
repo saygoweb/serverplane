@@ -40,6 +40,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The kinds that only a rollback brings back: a migration changes them
 BACK_ONLY="system packages units users sql"
+# The database revision of this release
+REVISION="$(sed -n 's/^ *protected \$lastUpdate = \([0-9]*\);$/\1/p' "$HERE/../../gui/src/Update/DatabaseUpdate.php")"
+[ -n "$REVISION" ] || { echo "DatabaseUpdate.php has no revision" >&2; exit 1; }
 
 usage() { sed -n '7,9s/^# *//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
 
@@ -298,7 +301,7 @@ check() {
     has 1 mail 'auto-reply, signed'
     has 4 mailboxes '^\* STATUS INBOX \(MESSAGES 1 '
     has 2 mailboxes '^\* STATUS INBOX \(MESSAGES 0 '
-    # Dovecot names the quota of one mailbox on Debian 12, and of each on Debian 13
+    # Of one mailbox on Debian 12, and of each on Debian 13: see corrected()
     grep -qE '^\* QUOTA .*\(STORAGE 1 [1-9]' "$record/mailboxes" || { echo 'mailboxes: no quota'; failed=1; }
     has 4 mailboxes '^It is for '
     has 3 mailboxes 'Login denied'
@@ -333,8 +336,7 @@ expected() {
         migrated\ cron | migrated\ services) sort ;;
         # The new version has more columns and translations. The engine fills
         # mail_disk_usage once in an hour
-        migrated\ data) sort | sed -E '/ (mail_disk_usage|domain_disk_usage_time): /d; /^config AVAILABLE_LANGUAGES value: /d
-            s/^(config DATABASE_REVISION value:) 28[0-9]$/\1 of this version/' ;;
+        migrated\ data) sort | sed -E '/ (mail_disk_usage|domain_disk_usage_time): /d; /^config AVAILABLE_LANGUAGES value: /d' ;;
         # What the panel brings with it, and the times of its own files
         migrated\ customers) sed -E '\#^/var/www/virtual/domain_disabled_pages/|/data/persistent/\.composer|^/etc/serverplane/listeners\.d/README\.md #d' \
             | without_time "$WRITTEN|/var/www/serverplane/" ;;
@@ -342,6 +344,20 @@ expected() {
         # Going back writes some files again, as they were. The users are in
         # another order then: see the kind "users"
         back\ system) without_time '' | sed -E 's#^(/etc/(passwd|group|shadow|gshadow)-? .*) - .*#\1#' ;;
+        *) cat ;;
+    esac
+}
+
+# corrected <kind>: the old server's record as a migration has to change it
+corrected() {
+    case "$WHAT $1" in
+        # To the revision of this release, whatever it was
+        migrated\ data) sed -E "s/^(config DATABASE_REVISION value:) 28[789]\$/\\1 $REVISION/" ;;
+        # On Debian 13 the old versions gave each mailbox 1 GB, whatever its limit
+        # was. That of box@one.test is 50 MB, and the others have none
+        migrated\ mailboxes) awk '/^== / { box = $2 }
+            box != "box@one.test" && /^\* QUOTA(ROOT INBOX)? user_quota/ { next }
+            { sub(/^\* QUOTA user_quota \(STORAGE 1 1048576\)/, "* QUOTA user_quota (STORAGE 1 51200)"); print }' ;;
         *) cat ;;
     esac
 }
@@ -365,7 +381,7 @@ compare() {
             continue
         fi
         # The titles of a file's parts are kept, to tell where a line belongs
-        diff -U0 <(names "$kind" < "$before/$file" | expected "$kind") <(names "$kind" < "$after/$file" | expected "$kind") \
+        diff -U0 <(names "$kind" < "$before/$file" | corrected "$kind" | expected "$kind") <(names "$kind" < "$after/$file" | expected "$kind") \
             | sed -E "1,2d; /^@@/d; s/^/$kind /" > "$after/$kind.differences" || true
         [ ! -s "$after/$kind.differences" ] || { cat "$after/$kind.differences"; failed=1; }
     done

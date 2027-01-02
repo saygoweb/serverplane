@@ -22,9 +22,10 @@ use ServerPlane::Ext2Attributes;
 
 my $renamed = @ARGV && $ARGV[0] eq '--renamed' && shift;
 
-# Caches and sessions, and a link that PHP's units set to one of the versions
-# whenever they start. Of logs, only that they are there counts
-my $skip = qr{/gui/data/(?:cache|sessions|tmp)/|/dovecot[.-][^/]*$|/maildirsize$|^/var/cache/bind/_[^/]+\.nta$|^/var/local/[^/]+/traffic_index\.db$|^/etc/alternatives/php-fpm\.sock$|/var/www/serverplane-git$};
+# Caches and sessions, what Dovecot keeps beside the messages, and a link that
+# PHP's units set to one of the versions whenever they start. Of logs, only that
+# they are there counts
+my $skip = qr{/gui/data/(?:cache|sessions|tmp)/|^/var/mail/virtual/.*/(?:dovecot[.-][^/]*|maildirsize)$|^/var/cache/bind/_[^/]+\.nta$|^/var/local/[^/]+/traffic_index\.db$|^/etc/alternatives/php-fpm\.sock$|/var/www/serverplane-git$};
 my $log = qr{\.log$|/logs/|^/var/www/[^/]+/gui/data/logs/};
 
 sub same

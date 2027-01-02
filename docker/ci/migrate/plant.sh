@@ -37,6 +37,10 @@ sql "UPDATE domain SET domain_disk_limit = 1 WHERE domain_name = 'two.test'"
 planted "a customer's limit" '^data \+domain [0-9]+ domain_disk_limit: 1$'
 sql "UPDATE mail_users SET quota = 1048576 WHERE mail_addr = 'box@two.test'"
 planted "a mailbox' quota" '^data \+mail_users [0-9]+ quota: 1048576$'
+# On Debian 13 the old version doesn't keep to it
+[ "$WHAT" = back ] || planted "a mailbox' quota, for Dovecot" '^mailboxes \+\* QUOTA .*\(STORAGE [0-9]+ 1024\)'
+sql "UPDATE config SET value = '286' WHERE name = 'DATABASE_REVISION'"
+planted 'the revision of the database' '^data \+config DATABASE_REVISION value: 286$'
 
 # Files
 perl -I"$(dirname "$0")/../../../engine/PerlLib" -I"$(dirname "$0")/../../../engine/PerlVendor" \
@@ -144,6 +148,10 @@ planted 'the signature' '^mail -arrived in two\.test/box: to box@two\.test, sign
 # What only going back brings back
 echo '# x' >> /etc/nginx/nginx.conf
 planted 'a file of the system' '^system \+/etc/nginx/nginx\.conf '
+echo '# x' >> /etc/dovecot/dovecot.conf
+planted "Dovecot's configuration" '^system \+/etc/dovecot/dovecot\.conf '
+chmod 644 /etc/dovecot/dovecot-sql.conf
+planted "the mode of Dovecot's passwords" '^system \+/etc/dovecot/dovecot-sql\.conf 100644 '
 mkdir /etc/left-over
 planted 'something new that is left' '^system \+/etc/left-over '
 usermod -c changed "$NAME"

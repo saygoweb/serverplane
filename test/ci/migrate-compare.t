@@ -22,7 +22,8 @@ my %old = (
     sites     => "== http://one.test/\nHTTP/1.1 200 OK\nX-Listener: works\n",
     panel     => "== admin\n200 http://127.0.0.1:8880/admin/users.php action=logout one.test\nhello, kept by the plugin\n",
     mail      => "arrived in one.test/box: to box\@one.test\n",
-    mailboxes => "== box\@one.test\n* STATUS INBOX (MESSAGES 1 UIDVALIDITY 1)\n* QUOTA user_quota (STORAGE 1 51200)\n",
+    mailboxes => "== box\@one.test\n* STATUS INBOX (MESSAGES 1 UIDVALIDITY 1)\n* QUOTAROOT INBOX user_quota\n* QUOTA user_quota (STORAGE 1 1048576)\n"
+        . "== box\@two.test\n* STATUS INBOX (MESSAGES 0 UIDVALIDITY 1)\n* QUOTAROOT INBOX user_quota\n* QUOTA user_quota (STORAGE 1 1048576)\n",
     ftp       => "== ftp\@one.test\nhtdocs\n",
     dns       => "== the zone one.test\none.test. 10800 IN A 192.0.2.1\n",
     data      => "admin 4 admin_name: one.test\nadmin 4 admin_status: ok\n"
@@ -40,7 +41,11 @@ my %old = (
     sql       => "CREATE USER `one_shop`\@`localhost`\n"
 );
 my %new = ( %old, map { $_ => $old{$_} =~ s/IMSCP/SERVERPLANE/gr =~ s/i-?mscp/serverplane/gir } qw/ data cron services users / ); # old name
-$new{'data'} =~ s/287/289/;
+my ( $revision ) = do { local ( @ARGV, $/ ) = "$FindBin::Bin/../../gui/src/Update/DatabaseUpdate.php"; <> } =~ /\$lastUpdate = (\d+);/;
+$new{'data'} =~ s/287/$revision/;
+# The old version gives each mailbox 1 GB on Debian 13
+$new{'mailboxes'} =~ s/1048576/51200/;
+$new{'mailboxes'} =~ s/(box\@two.*\n.*\n)\* QUOTAROOT.*\n.*\n/$1/;
 $new{'data'} .= "mail_users 1 mail_disk_usage: 0\n";
 $new{'customers'} =~ s{/var/www/imscp(.*) 1700000000}{/var/www/serverplane$1 1800000000}; # old name
 # Another order of files
@@ -80,6 +85,23 @@ is_deeply [ compare( 'back', \%old, \%old ) ], [ 0, '' ], 'a server that went ba
     my ( $status, $output ) = compare( 'migrated', \%before, { %new, databases => "(2,'a book about ServerPlane')\n" } );
     is $status, 1, "a customer's text that was changed";
     like $output, qr/^databases \+\(2,'a book about ServerPlane'\)$/m, 'and it is shown';
+}
+
+# The quotas and the revision have to be those of the new version
+for (
+    [ 'the old revision', 'data', "DATABASE_REVISION value: $revision", 'DATABASE_REVISION value: 287' ],
+    [ 'another revision', 'data', "DATABASE_REVISION value: $revision", 'DATABASE_REVISION value: 288' ],
+    [ 'a mailbox with the limit of all', 'mailboxes', 'STORAGE 1 51200', 'STORAGE 1 1048576' ],
+    [ 'a mailbox with a limit that it did not have', 'mailboxes', '(?<=MESSAGES 0 UIDVALIDITY 1\)\n)', "* QUOTA user_quota (STORAGE 1 1048576)\n" ]
+) {
+    my ( $name, $kind, $from, $to ) = @{ $_ };
+    my $changed = $new{$kind} =~ s/$from/$to/r;
+    isnt $changed, $new{$kind}, $name;
+    is(( compare( 'migrated', \%old, { %new, $kind => $changed } ))[0], 1, 'is a difference' );
+}
+{
+    my %before = ( %old, mailboxes => $old{'mailboxes'} =~ s/user_quota/"User quota"/gr =~ s/1048576/51200/r =~ s/(box\@two.*\n.*\n)\* QUOTAROOT.*\n.*\n/$1/r );
+    is_deeply [ compare( 'migrated', \%before, { %new, mailboxes => $before{'mailboxes'} } ) ], [ 0, '' ], 'on Debian 12 the quotas stay';
 }
 
 # Each line of each kind is lost, and one is added
@@ -126,6 +148,16 @@ my $output = `'$script' check '${\ record( %old )}' 2>&1`;
 is $? >> 8, 1, 'a record without most of the customers';
 like $output, qr/^mail: 1 instead of 13 of "\^arrived in "$/m, 'what is missing is named';
 unlike $output, qr/^databases: 1/m, 'and what is there is not';
+
+# What is left out of the files is not what an administrator writes
+{
+    my $files = do { local ( @ARGV, $/ ) = "$FindBin::Bin/../../docker/ci/migrate/files.pl"; <> };
+    my ( $skip ) = $files =~ /^my \$skip = (qr\{.*\});$/m or die 'no $skip in files.pl';
+    $skip = eval $skip or die $@;
+    unlike $_, $skip, "$_ is compared" for qw{ /etc/dovecot/dovecot.conf /etc/dovecot/dovecot-sql.conf /etc/dovecot/private/dovecot.key
+        /etc/serverplane/dovecot/dovecot.data /etc/dovecot/maildirsize };
+    like $_, $skip, "$_ is not" for map { "/var/mail/virtual/one.test/$_" } qw{ box/dovecot.index.cache box/.Trash/dovecot-uidlist box/maildirsize };
+}
 
 # Wrong use
 for ( '', 'compare', 'compare other /tmp /tmp', 'record', 'record a b', 'check' ) {
