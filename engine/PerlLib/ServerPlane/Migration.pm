@@ -86,6 +86,7 @@ my @BACKUP_PATHS = (
     '/etc/cron.d',
     '/etc/cron.daily',
     '/etc/cron.weekly',
+    '/etc/crontab',
     '/etc/default',
     '/etc/gai.conf',
     '/etc/hostname',
@@ -107,6 +108,9 @@ my @BACKUP_PATHS = (
     '/usr/local/sbin/vlogger',
     '/var/spool/cron/crontabs'
 );
+
+my $FORWARDS = "Interrupted. The step that is at work is finished first, so that customers' sites and mail work, and then this ends.\n"
+    . 'The installer needs up to half an hour for that. Wait for it.';
 
 =head1 CLASS METHODS
 
@@ -231,7 +235,7 @@ sub migrate
 
     # What an earlier run backed up before it was rolled back is out of date
     my $aside = $self->{'journal'}->isEmpty() ? undef : $self->{'context'}->setBackupAside();
-    $self->_begin();
+    $self->_begin( $FORWARDS );
     $self->{'context'}->say( "The backup of the migration that was rolled back is in $aside now." ) if defined $aside;
     $self->_apply();
     $self->_verify();
@@ -256,7 +260,7 @@ sub resume
     $journal->steps() or die( "There is no unfinished migration to resume.\n" );
     $self->_assertKnownSteps();
 
-    $self->_begin();
+    $self->_begin( $FORWARDS );
     unless ( $journal->verified()) {
         $self->_resumeSteps();
         $self->_apply();
@@ -285,7 +289,7 @@ sub rollback
     $journal->steps() or die( "There is no migration to roll back.\n" );
     $self->_assertKnownSteps();
 
-    $self->_begin();
+    $self->_begin( 'Interrupted. But nobody is helped by a server that is halfway back, so this goes on to its end. It takes a few minutes.' );
     $self->_resumeSteps();
     my @left = grep { $journal->state( $_->name()) ne 'none' } reverse $self->steps();
     while ( my $step = $left[0] ) {
@@ -307,19 +311,41 @@ sub rollback
 
 =over 4
 
-=item _begin( )
+=item _begin( $notice )
 
- From here on the server changes: don't end because the terminal is closed.
- The commands that are run inherit it.
+ From here on the server changes: don't end because the terminal is closed, which
+ the commands that are run inherit, nor in the middle of a step because somebody
+ wants an end.
+
+ Param string $notice What to tell them
 
 =cut
 
 sub _begin
 {
-    my ( $self ) = @_;
+    my ( $self, $notice ) = @_;
 
     $SIG{'HUP'} = 'IGNORE';
     $self->{'context'}->openBackup();
+    $self->{'context'}->holdInterrupts( $notice );
+}
+
+=item _endIfInterrupted( )
+
+ Between two steps the server works for customers, and both ways on are open
+
+=cut
+
+sub _endIfInterrupted
+{
+    my ( $self ) = @_;
+
+    return unless $self->{'context'}->interrupted();
+    die( "Ended because of the interruption. Nothing was changed.\n" ) unless $self->{'journal'}->steps();
+    die(
+        "Ended because of the interruption. Customers' sites and mail work, and the panel is closed to others.\n"
+            . "Continue with serverplane-migrate --resume, or go back with serverplane-migrate --rollback.\n"
+    );
 }
 
 =item _apply( )
@@ -336,6 +362,7 @@ sub _apply
     for my $step ( $self->steps()) {
         next if $journal->state( $step->name()) eq 'done';
 
+        $self->_endIfInterrupted();
         $context->say( $step->description());
         $journal->start( $step->name());
         eval { $step->apply( $context ); 1 } or die( sprintf(
@@ -359,6 +386,7 @@ sub _verify
     my ( $self ) = @_;
 
     my ( $context, $journal ) = @{ $self }{qw/ context journal /};
+    $self->_endIfInterrupted();
     $context->say( 'Check the result' );
     my @failures = $self->_failures();
     die( sprintf(

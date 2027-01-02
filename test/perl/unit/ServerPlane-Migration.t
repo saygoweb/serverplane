@@ -80,7 +80,7 @@ sub run
     my $context = $server->{'context'} = ServerPlane::Migration::Context->new( root => "$server->{'root'}" );
     my $migration = $class->new( $context, $server->{'journal'} );
 
-    local $SIG{'HUP'} = 'DEFAULT';
+    local @SIG{qw/ HUP INT TERM QUIT /} = ( 'DEFAULT' ) x 4;
     open my $stdout, '>&', \*STDOUT or die $!;
     open STDOUT, '>', "$server->{'root'}/output" or die $!;
     my $ok = eval { $migration->$method(); 1 };
@@ -259,6 +259,30 @@ subtest 'steps' => sub {
         can_ok $step, qw/ name description apply undo /;
         is "ServerPlane::Migration::Step::" . $step->name(), $step, "the name of $step";
     }
+};
+
+subtest 'interrupted' => sub {
+    for my $signal ( qw/ INT TERM / ) {
+        my $server = server();
+        my $seen;
+        my $error = run( $server, 'migrate', 'apply B' => sub {
+            my ( $context ) = @_;
+            # The whole foreground group gets it, as from a terminal
+            $seen = $context->run( [ $^X, '-e', "print getpgrp == getppid || getpgrp == \$\$ ? 'own' : 'same'; kill '$signal', getppid; sleep 1; print ' ended'" ] );
+        } );
+        is $seen, 'own ended', "SIG$signal: the command is not in our group, and runs to its end";
+        is_deeply \@calls, [ 'apply A', 'apply B' ], 'so does the step, and no other begins';
+        is states( $server ), 'done done none', 'the journal says so';
+        like $error, qr/^Ended because of the interruption\. Customers' sites and mail work.*--resume.*--rollback/s, 'what to do is told';
+        like $server->{'output'}, qr/Do B\nInterrupted\. The step that is at work is finished first/, 'and at once that it takes a while';
+        is run( $server, 'resume' ), '', 'it can go on';
+        ok $server->{'journal'}->finished(), 'to the end';
+    }
+
+    my $server = server( map { ( "start $_", "done $_" ) } qw/ A B C / );
+    is run( $server, 'rollback', 'undo C' => sub { kill 'INT', $$; sleep 1 } ), '', 'the way back goes on to its end';
+    is states( $server ), 'none none none', 'all undone';
+    like $server->{'output'}, qr/Interrupted\. But/, 'and says so';
 };
 
 subtest 'a lost terminal' => sub {

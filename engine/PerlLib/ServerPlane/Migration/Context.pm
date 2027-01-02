@@ -239,6 +239,38 @@ sub databasePassword
     $password;
 }
 
+=item holdInterrupts( $notice )
+
+ From now on Ctrl-C and SIGTERM don't end this process, and Ctrl-C doesn't reach
+ the commands that it runs. Somebody who asks for an end gets this notice at once,
+ and interrupted() tells the caller, who ends at the next safe point.
+
+ Param string $notice What happens now
+
+=cut
+
+sub holdInterrupts
+{
+    my ( $self, $notice ) = @_;
+
+    $self->{'interrupts'} //= 0;
+    $SIG{$_} = sub {
+        $self->{'interrupts'}++;
+        $self->say( $notice );
+    } for qw/ INT TERM QUIT /;
+}
+
+=item interrupted( )
+
+ Return int How often somebody has asked for an end since holdInterrupts()
+
+=cut
+
+sub interrupted
+{
+    $_[0]->{'interrupts'} // 0;
+}
+
 =item run( \@command [, %options ] )
 
  Run a command and wait for it. There is no shell, so no argument is ever taken
@@ -298,7 +330,9 @@ sub run
     defined( my $pid = fork ) or die( "Couldn't start $name: $!\n" );
     unless ( $pid ) {
         # An ignored SIGHUP stays ignored in the program
-        $SIG{'PIPE'} = 'DEFAULT';
+        $SIG{$_} = 'DEFAULT' for qw/ PIPE INT TERM QUIT /;
+        # The terminal sends Ctrl-C to all of its session
+        POSIX::setsid() if defined $self->{'interrupts'};
         delete $ENV{'LANGUAGE'};
         $ENV{'LC_ALL'} = 'C.UTF-8';
         for ( keys %{ $options{'env'} // {} } ) {
@@ -436,6 +470,31 @@ sub say
     # status that of a failure
     print STDOUT "$text\n" or open STDOUT, '>', '/dev/null';
     return;
+}
+
+=item warning( $text )
+
+ Tell the administrator what doesn't stop us, but needs a look
+
+=cut
+
+sub warning
+{
+    my ( $self, $text ) = @_;
+
+    $self->{'warnings'}++;
+    $self->say( "WARNING: $text" );
+}
+
+=item warnings( )
+
+ Return int How many there were
+
+=cut
+
+sub warnings
+{
+    $_[0]->{'warnings'} // 0;
 }
 
 =back
