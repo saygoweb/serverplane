@@ -77,6 +77,37 @@ from there.
 - **Firewall rules** that use the chains `IMSCP_INPUT` or `IMSCP_OUTPUT`. They
   are `SERVERPLANE_INPUT` and `SERVERPLANE_OUTPUT` afterwards.
 
+**On Debian 13, look for mailboxes over their limit.** i-MSCP gives each mailbox
+1 GB there, whatever limit the panel shows. After the migration the limits of the
+panel count for the first time. A mailbox that is over its limit then **refuses
+new mail**: the sender gets a message that the mailbox is full. Postfix's log
+still says `status=sent`, as it is Dovecot that refuses the mail.
+
+This lists such mailboxes. Run it as root. If `DATABASE_NAME` in
+`/etc/imscp/imscp.conf` isn't `imscp`, put that name in:
+
+```
+mysql -BN imscp -e "SELECT mail_addr, quota FROM mail_users
+    WHERE quota > 0 AND status = 'ok' AND po_active = 'yes'" |
+while read -r box limit; do
+    used=$(doveadm -f tab quota get -u "$box" < /dev/null | awk -F '\t' '$2 == "STORAGE" { print $3 }')
+    if [ -z "$used" ]; then
+        echo "$box: unknown"
+    elif [ $((used * 1024)) -gt "$limit" ]; then
+        echo "$box has $((used / 1024)) MiB, its limit is $((limit / 1048576)) MiB"
+    fi
+done
+```
+
+If it prints nothing, there are none. Otherwise raise the limit of each in the
+panel, as the customer: edit the mail account there. Or have its owner delete
+mail. The limits of all mailboxes of a customer together can't be more than the
+mail quota that the reseller gave the customer, so that may have to be raised
+first. Mailboxes that are switched off, and those of disabled customers, are not
+listed.
+
+On Debian 12 the limits have always counted.
+
 ### 4. Check the server
 
 ```

@@ -19,7 +19,8 @@ BACKEND
            backup feature is reconfigured
     Fixed: Mail accounts can't be deleted while RainLoop is installed
     Fixed: On Debian 13 each mailbox has a limit of 1 GB, whatever is set in the
-           panel, and nobody is warned when a mailbox is nearly full
+           panel, and nobody is warned when a mailbox is nearly full. Mailboxes
+           that are over their limit refuse new mail now: see docs/migration.md
     Fixed: The server traffic script reports a failure when it succeeds
     Fixed: The uninstaller doesn't give the default sites of Apache2 and the
            configuration files of Postfix and vsftpd back
