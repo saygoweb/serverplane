@@ -10,7 +10,7 @@ use File::Basename 'dirname';
 use File::Find 'find';
 use File::Path 'make_path';
 use File::Temp;
-use POSIX ();
+use POSIX qw/ SIGKILL SIGUSR1 /;
 use ServerPlane::Migration::Context;
 use ServerPlane::Migration::Files;
 use Test::More;
@@ -93,7 +93,12 @@ sub run
     my ( $name, @arguments ) = @{ $command };
     push @{ $self->{'commands'} }, "$name @arguments";
     $self->interrupt( "$name @arguments" );
-    return $self->SUPER::run( $command, %options ) if $name eq 'cp';
+    if ( $name eq 'cp' ) {
+        return $self->SUPER::run( $command, %options ) if %options;
+        # Not with fork and exec: see killedAt()
+        system( { $name } @{ $command } ) == 0 or die "$name @arguments failed\n";
+        return '';
+    }
 
     my ( $status, $output ) = ( 0, '' );
     if ( my $answer = $self->{'answers'}->{$name} ) {
@@ -146,7 +151,7 @@ my ( $changes, $fatal ) = ( 0, 0 );
 
 sub interrupt
 {
-    POSIX::_exit( 99 ) if ++$changes == $fatal;
+    kill 'KILL', $$ if ++$changes == $fatal;
 }
 
 {
@@ -216,6 +221,9 @@ sub survives
 
 # Run it in a process that ends before the change with this number.
 # Return bool Whether there were that many
+# The process always ends by a signal. When a process ends by itself or calls
+# exec, Devel::Cover writes a report, which takes a second or more. With hundreds
+# of them the tests ran into the time limit of CI
 sub killedAt
 {
     my ( $code, $number ) = @_;
@@ -224,11 +232,13 @@ sub killedAt
         ( $changes, $fatal ) = ( 0, $number );
         my $error = error( $code );
         print STDERR $error unless $error eq 'no error';
-        POSIX::_exit( $error eq 'no error' ? 0 : 1 );
+        my $signal = $error eq 'no error' ? 'USR1' : 'USR2';
+        $SIG{$signal} = 'DEFAULT';
+        kill $signal, $$;
     }
     waitpid $pid, 0;
-    die "the step failed\n" unless $? >> 8 == 99 || $? == 0;
-    $? != 0;
+    die "the step failed\n" unless $? == SIGKILL || $? == SIGUSR1;
+    $? == SIGKILL;
 }
 
 sub same
