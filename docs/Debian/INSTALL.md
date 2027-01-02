@@ -21,9 +21,12 @@ apt-get --assume-yes --auto-remove --no-install-recommends dist-upgrade
 ### 2. Install the pre-required packages
 
 ```
-apt-get -y --auto-remove --no-install-recommends install ca-certificates perl \
-whiptail wget
+apt-get -y --auto-remove --no-install-recommends install ca-certificates \
+debconf-i18n perl whiptail wget
 ```
+
+Most servers have `debconf-i18n` already. A minimal Debian 12, such as that of a
+container, doesn't, and the installer fails there without it.
 
 ### 3. Download and un-tar the distribution files
 

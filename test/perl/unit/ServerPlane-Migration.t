@@ -7,6 +7,8 @@
 
 use strict;
 use warnings;
+use Config;
+use Cwd 'realpath';
 use File::Temp;
 use FindBin;
 use POSIX ();
@@ -336,6 +338,27 @@ subtest 'the installer during a migration' => sub {
     # Before they write anything, the log included
     for ( qw{ serverplane-autoinstall engine/setup/serverplane-reconfigure engine/setup/serverplane-uninstaller } ) {
         like slurp( "$FindBin::Bin/../../../$_" ), qr/^(?:(?!newDebug\(|system\(\s*'rm).)*installerRefusal\(.*?exit 1;.*newDebug\(/s, "$_ asks";
+    }
+};
+
+subtest 'the start of the installer on a new server' => sub {
+    # Perl has the packages that the installer needs only after it has installed them
+    my $root = realpath( "$FindBin::Bin/../../.." );
+    my $uses = join ' ', slurp( "$root/serverplane-autoinstall" ) =~ /^(use (?!lib ).*?;)$/mg;
+    like $uses, qr/use autoinstaller::Functions .*use ServerPlane::Migration;/, 'what it loads';
+
+    my $unfinished = server();
+    run( $unfinished, 'migrate', 'apply A' => $fail );
+    for ( [ 'without a migration', server() ], [ 'with an unfinished one', $unfinished ] ) {
+        my ( $name, $server ) = @{ $_ };
+        open my $h, '-|', $^X, "-I$root", ( map { "-I$root/engine/$_" } qw/ PerlLib PerlVendor / ), '-e',
+            $uses . ' print ServerPlane::Migration->installerRefusal( shift ) ? 1 : 0, "\n", map { "$_\n" } values %INC;',
+            $server->{'root'} or die $!;
+        chomp( my ( $refused, @files ) = <$h> );
+        ok close( $h ), "it starts $name";
+        is $refused, $name =~ /^with an/ ? 1 : 0, 'and knows that';
+        my $core = join '|', map { quotemeta } $root, @Config{qw/ privlibexp archlibexp /};
+        is_deeply [ grep { !m{^(?:$core|/usr/lib/[^/]+/perl-base)/} } @files ], [], 'with modules of ours and of Perl only';
     }
 };
 

@@ -195,16 +195,20 @@ sub installerRefusal
 
     return undef if $ENV{ +INSTALLER_MARK };
 
+    # Only what comes with Perl, as nothing else may be installed yet: not
+    # ServerPlane::Migration::Files, which needs Bit::Vector
     require ServerPlane::Migration::Context;
-    require ServerPlane::Migration::Files;
     require ServerPlane::Migration::Journal;
     my $context = ServerPlane::Migration::Context->new( root => $root // '' );
     my $journal = ServerPlane::Migration::Journal->new( $context->backup( 'journal' ));
     return undef if $journal->verified() || !$journal->steps();
 
     # Where the release was that the migration was last run from
-    my $file = $context->backup( 'command' );
-    my $command = -f $file ? ServerPlane::Migration::Files::slurp( $file ) : '';
+    my $command = '';
+    if ( open my $fh, '<', $context->backup( 'command' )) {
+        local $/;
+        $command = <$fh> // '';
+    }
     my $where = -f $command ? '' : ' It is in the directory of the release that the migration was begun with.';
     $command = 'serverplane-migrate' if length $where;
     "A migration has begun and is not finished, and this would destroy the way back. Nothing was changed.\n"

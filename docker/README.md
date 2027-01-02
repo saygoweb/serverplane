@@ -147,6 +147,10 @@ plugins get by default.
   and `docker commit`s it. `.github/workflows/ci-image.yml` runs it on every
   change to `main` that could change the installation, weekly, and for pull
   requests (as `:pr-<number>`), then pushes the result.
+- `docker/ci/install-start-test.sh [<suite>]...` starts the installation in a
+  clean Debian 12 and 13, with the packages that `docs/Debian/INSTALL.md` names
+  and no others, and ends it at the installer's first question. `test.yml` runs
+  it for every pull request.
 - `docker/ci/upgrade-test.sh [<image>] [<installer option>...]` upgrades a server
   of the published image to this checkout, in place, and checks that it still
   works. `ci-image.yml` runs it before it pushes an image. Given an image from
