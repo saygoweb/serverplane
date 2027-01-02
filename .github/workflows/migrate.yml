@@ -26,21 +26,14 @@ name: Migration
 on:
   pull_request:
     paths:
-      # The migration
+      # What a migration runs: the engine has most of it, the rest is installed by it
       - serverplane-migrate
-      - configs/migration/**
-      - engine/PerlLib/ServerPlane/InstalledNames.pm
-      - engine/PerlLib/ServerPlane/Migration.pm
-      - engine/PerlLib/ServerPlane/Migration/**
-      # The installer and the packages
       - serverplane-autoinstall
       - autoinstaller/**
       - configs/**
-      - engine/setup/**
-      - engine/PerlLib/Package/**
-      - engine/PerlLib/Servers/**
-      - gui/composer.json
-      - gui/src/Update/**
+      - daemon/**
+      - engine/**
+      - gui/**
       # These tests
       - docker/ci/build-old-image.sh
       - docker/ci/installed-old-names.pl

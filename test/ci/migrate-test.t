@@ -57,6 +57,23 @@ my $source = do { local ( @ARGV, $/ ) = "$root/docker/ci/migrate-test.sh"; <> };
 my ( $scenarios ) = $source =~ /^SCENARIOS="(.*)"$/m;
 is_deeply [ sort map { tr/_/-/r } $source =~ /^scenario_(\w+)\(\)/mg ], [ sort split ' ', $scenarios ], 'the scenarios';
 
+# A pull request that changes anything that a migration runs is tested
+{
+    my $workflow = do { local ( @ARGV, $/ ) = "$root/.github/workflows/migrate.yml"; <> };
+    my ( $paths ) = $workflow =~ /^  pull_request:\n    paths:\n((?:      .*\n)+)/m or die 'no paths in migrate.yml';
+    my @patterns = $paths =~ /^      - (.+)$/mg;
+    my $covers = join '|', map { quotemeta =~ s{\\\*\\\*}{.*}r =~ s{\\\*}{[^/]*}r } @patterns;
+    my @sources = ( qw{ serverplane-autoinstall serverplane-migrate docker/ci/lib.sh .github/workflows/migrate.yml },
+        map { s{^\Q$root\E/}{}r } grep { -f } map { glob "$root/$_" } qw{ autoinstaller/*.pm configs/debian/*/dovecot/* daemon/*.c
+            engine/PerlLib/ServerPlane/*.pm engine/PerlLib/Modules/*.pm engine/quota/* gui/include/*.php gui/src/Plugin/*.php
+            docker/ci/migrate* docker/ci/migrate/* docker/ci/build-old-image.sh } );
+    cmp_ok scalar @sources, '>', 80, 'the files that it runs';
+    is_deeply [ grep { !/^(?:$covers)\z/ } @sources ], [], 'the workflow starts for each of them';
+    for my $pattern ( @patterns ) {
+        ok !( grep { $_ ne $pattern && /\*\*$/ && index( $pattern, s/\*\*$//r ) == 0 } @patterns ), "$pattern is not said twice";
+    }
+}
+
 # A log of something that couldn't be fetched is told from others
 my ( $unfetched ) = $source =~ /^(unfetched\(\) \{\n.*?^\}\n)/ms or die 'no unfetched()';
 for (
