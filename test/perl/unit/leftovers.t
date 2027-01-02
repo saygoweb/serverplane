@@ -37,6 +37,7 @@ my @files = (
     [ qr{^gui/composer-packages/[^/]+/README\.md$}, 'says where the package comes from' ],
     [ qr{^(?:AUTHORS|CHANGELOG)$},          'credits and history' ],
     [ qr{^docs/(?:Changelog-1\.\d\.x|1\.\d\.x_errata\.md)$}, 'history' ],
+    [ qr{^docs/migration\.md$},             'tells administrators how to leave the old version' ],
     [ qr{^docs/superpowers/},               'designs and plans, some of them for the rename' ],
     [ qr{^\.serena/},                       'notes of a developer tool, not part of the product' ]
 );
