@@ -125,6 +125,10 @@ sub undo
     }
 
     $context->unlock( $_ ) for ServerPlane::Migration::Names::jobs();
+    # This makes the panel's directory in /run at boot, and wasn't there if the
+    # server was restarted meanwhile
+    my $directories = $context->path( '/etc/tmpfiles.d/imscp_panel.conf' ); # old name
+    $context->run( [ 'systemd-tmpfiles', '--create', $directories ] ) if $state && -f $directories;
     ServerPlane::Migration::Services::start( $context, @{ $state->{'active'} } ) if $state;
     $class->open( $context );
 }

@@ -148,7 +148,7 @@ subtest 'the unit' => sub {
     my $before = files( $s );
     $INTERIM->addUnit( $s );
     my $unit = slurp( $s->path( $UNIT ));
-    like $unit, qr/^Before=(?=.*\bmariadb\.service\b)(?=.*\bapache2\.service\b)(?=.*\bserverplane_mountall\.service\b)(?=.*\bserverplane_migration_mounts\.service\b)/m, 'it comes first';
+    like $unit, qr/^Before=(?=.*\bmariadb\.service\b)(?=.*\bapache2\.service\b)(?=.*\bserverplane_mountall\.service\b)(?=.*\bimscp_mountall\.service\b)(?=.*\bserverplane_migration_mounts\.service\b)/m, 'it comes first';
     unlike $unit, qr/ssh/, 'but not before what has nothing to do with it';
     like $unit, qr{^ExecStart=/usr/bin/perl "-I/[^"]+/engine/PerlLib" "-I/[^"]+/engine/PerlVendor" -MServerPlane::Migration::Interim }m, 'it is run from the checkout';
     is readlink( $s->path( '/usr/local/lib/systemd/system/multi-user.target.wants/serverplane_migration_interim.service' )),

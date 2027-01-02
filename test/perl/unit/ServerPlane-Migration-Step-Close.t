@@ -106,6 +106,15 @@ subtest 'later' => sub {
     ok $s->{'active'}->{'imscp_panel'}, 'the new service by its old name is left alone';
 };
 
+subtest 'undone after a restart of the server' => sub {
+    my $s = old( '/etc/tmpfiles.d/imscp_panel.conf' => "d /run/imscp\n" );
+    $STEP->apply( $s );
+    $STEP->undo( $s );
+    my @order = $s->ran( qr/^(?:systemd-tmpfiles|systemctl start imscp_panel)/ );
+    is_deeply \@order, [ 'systemd-tmpfiles --create ' . $s->path( '/etc/tmpfiles.d/imscp_panel.conf' ), 'systemctl start imscp_panel.service' ],
+        'the panel has its directory in /run, which was not made at boot';
+};
+
 subtest 'services that read the old configuration again' => sub {
     my $s = old();
     $STEP->apply( $s );

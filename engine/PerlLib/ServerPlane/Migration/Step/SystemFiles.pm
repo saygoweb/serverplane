@@ -36,7 +36,8 @@ use ServerPlane::Migration::Services;
 =cut
 
 my $UNIT_DIR = '/etc/systemd/system';
-my $UNIT = 'serverplane_migration_mounts.service';
+my $INTERIM = 'serverplane_migration_mounts';
+my $UNIT = "$INTERIM.service";
 my @INTERIM = ( "$UNIT_DIR/multi-user.target.wants/$UNIT", "$UNIT_DIR/$UNIT" );
 
 my $KEYRINGS = '/etc/apt/keyrings/imscp-*'; # old name
@@ -97,7 +98,7 @@ sub apply
 
 sub undo
 {
-    my ( undef, $context ) = @_;
+    my ( $class, $context ) = @_;
 
     # First everything by its old name, then nothing by the new one
     my @renamed = map { $_->[1] } ServerPlane::Migration::Names::renamed( $context );
@@ -111,8 +112,13 @@ sub undo
         expandSaved( $context, @SOURCES, ServerPlane::Migration::Names::removed(), ServerPlane::Migration::Names::replaced());
     putBack( $context, $_ ) for @renamed, map { _newKeyring( $_ ) } @keyrings;
 
-    remove( $context->path( $_ )) for @INTERIM;
     ServerPlane::Migration::Services::reloadUnits( $context );
+    # It is when the server was restarted
+    if ( ServerPlane::Migration::Services::isActive( $context, $INTERIM )) {
+        $class->unmount( $context );
+        ServerPlane::Migration::Services::restart( $context, 'imscp_mountall' ); # old name
+    }
+    _removeInterim( $context );
 }
 
 =item finish( $context )
@@ -125,8 +131,8 @@ sub finish
 {
     my ( undef, $context ) = @_;
 
-    remove( $context->path( $_ )) for @INTERIM, expand( $context, ServerPlane::Migration::Names::replaced());
-    ServerPlane::Migration::Services::reloadUnits( $context );
+    remove( $context->path( $_ )) for expand( $context, ServerPlane::Migration::Names::replaced());
+    _removeInterim( $context );
 }
 
 =item unmount( $context )
@@ -175,6 +181,21 @@ ExecStart=/usr/bin/perl $program start
 WantedBy=multi-user.target
 EOT_UNIT
     putLink( $INTERIM[1], $link );
+}
+
+=item _removeInterim( $context )
+
+ The mounts stay when it is stopped
+
+=cut
+
+sub _removeInterim
+{
+    my ( $context ) = @_;
+
+    ServerPlane::Migration::Services::stop( $context, $INTERIM );
+    remove( $context->path( $_ )) for @INTERIM;
+    ServerPlane::Migration::Services::reloadUnits( $context );
 }
 
 =item _oldProgram( $context )

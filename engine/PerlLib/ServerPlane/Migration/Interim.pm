@@ -74,6 +74,8 @@ my @CUSTOMER_SERVICES = (
     qr/^(?:proftpd|vsftpd)\z/, qr/^apache2\z/, qr/^nginx\z/, qr/^cron\z/
 );
 my @PANEL_SERVICES = map { $_->[1] } ServerPlane::InstalledNames::services();
+# While the installer is being undone, these may be there again
+my @OLD_SERVICES = map { $_->[0] } ServerPlane::InstalledNames::services();
 
 =head1 CLASS METHODS
 
@@ -221,7 +223,8 @@ sub addUnit
 
     my $checkout = realpath( dirname( __FILE__ ) . '/../../../..' ) // die( "Couldn't find the checkout: $!\n" );
     my @libraries = map { '"-I' . "$checkout/engine/$_" =~ s/(["\\])/\\$1/gr =~ s/([%\$])/$1$1/gr . '"' } qw/ PerlLib PerlVendor /;
-    my $before = join ' ', map { "$_.service" } $class->customerServices( $context ), @PANEL_SERVICES, 'serverplane_migration_mounts';
+    my $before = join ' ', map { "$_.service" } $class->customerServices( $context ), @PANEL_SERVICES, @OLD_SERVICES,
+        'serverplane_migration_mounts';
     my ( $link, $file ) = map { $context->path( $_ ) } @UNIT_FILES;
     makeDir( dirname( $link ));
     # Made for root only, above

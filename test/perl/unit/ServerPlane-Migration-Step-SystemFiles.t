@@ -91,6 +91,25 @@ subtest 'applied' => sub {
     is_deeply $s->contents(), old()->contents(), 'it can be undone then, too';
 };
 
+subtest "customers' mounts after a restart of the server" => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    $s->{'active'}->{'serverplane_migration_mounts'} = 1;
+    $s->{'commands'} = [];
+    $STEP->undo( $s );
+    my $program = '/var/backups/serverplane-migration/files/var/www/imscp/engine/tools/imscp-mountall';
+    is_deeply [ $s->ran( qr{^(?:systemctl (?:stop|restart|reset-failed)|/usr/bin/perl) } ) ], [
+        "/usr/bin/perl $program stop", 'systemctl reset-failed imscp_mountall.service', 'systemctl restart imscp_mountall.service',
+        'systemctl stop serverplane_migration_mounts.service'
+    ], 'undone: they are there once, by the old service';
+
+    $s = old();
+    $STEP->apply( $s );
+    $s->{'active'}->{'serverplane_migration_mounts'} = 1;
+    $STEP->finish( $s );
+    ok !$s->{'active'}->{'serverplane_migration_mounts'}, 'at the end, our service is not left without its file';
+};
+
 subtest 'Apache can always start' => sub {
     my $s = old();
     my $rename = \&ServerPlane::Migration::Files::_rename;
