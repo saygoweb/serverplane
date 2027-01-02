@@ -1156,7 +1156,7 @@ sub _getPackagesDialog
         NormaliseSpace => 2
     );
 
-    my $arch = `/usr/bin/dpkg-architecture -qDEB_HOST_ARCH 2>/dev/null`;
+    my $arch = `/usr/bin/dpkg --print-architecture 2>/dev/null`;
     die "Couldn't determine OS architecture" if $? >> 8 != 0 || !$arch;
 
     for my $section ( sort %{ $self->{'_packagesFileData'} } ) {
