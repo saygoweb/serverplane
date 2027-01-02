@@ -141,7 +141,14 @@ subtest 'what the old engine brings back' => sub {
     my $s = old( $unit => "[Unit]\n" );
     spew( $s->backup( 'cron' ), "* * * * * root x\n" );
     local $items = [ [ 'toadd', 1 ] ];
-    $s->{'answers'}->{'/usr/bin/perl'} = sub {
+    my $limit;
+    my $run = \&ServerPlaneTest::Migration::run;
+    local *ServerPlaneTest::Migration::run = sub {
+        my ( $self, $command, %options ) = @_;
+        $limit = $options{'limit'} if $command->[0] eq '/usr/bin/perl';
+        goto &{ $run };
+    };
+    my $work = $s->{'answers'}->{'/usr/bin/perl'} = sub {
         spew( $s->path( '/etc/cron.d/imscp' ), "PATH=/bin\n\n# imscp [P] entry BEGIN\n\@daily root p\n# imscp [P] entry ENDING\n" );
         mkdir $s->path( '/etc/systemd/system/multi-user.target.wants' );
         symlink $unit, $s->path( $link );
@@ -150,6 +157,7 @@ subtest 'what the old engine brings back' => sub {
         0;
     };
     $STEP->apply( $s );
+    is $limit, 1800, 'it has half an hour';
     ok !-e $s->path( '/etc/cron.d/imscp' ), 'cron has no jobs again';
     like slurp( $s->backup( 'cron' )), qr/\A\* \* \* \* \* root x\n.*\[P\] entry BEGIN\n\@daily root p\n/s, 'the new one is with the others';
     ok !-e saved( $s, '/etc/cron.d/imscp' ), 'and not in the backup of files';

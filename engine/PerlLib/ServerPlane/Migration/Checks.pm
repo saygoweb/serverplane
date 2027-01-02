@@ -120,6 +120,9 @@ my @PASSING = qw{ /tmp /var/tmp /run /dev/shm };
 # Room for the packages that the installer adds
 my $RESERVE = 500 * 1024 * 1024;
 
+# Seconds that the engine gets for its pending work
+our $PATIENCE = 1800;
+
 =head1 PUBLIC METHODS
 
 =over 4
@@ -213,10 +216,11 @@ sub items
 
 =item settle( $engine )
 
- The same, after pending work has been done
+ The same, after pending work has been done. The engine is ended when it takes too
+ long, or when somebody interrupts us: what it hasn't done is still pending then
 
  Param string $engine Path of the engine's request manager
- Return list of texts, the problems
+ Return list of texts, the problems. Die if the engine had to be ended
 
 =cut
 
@@ -228,7 +232,7 @@ sub settle
     # What belongs to something that was pending itself may have to wait
     for ( 1 .. 3 ) {
         last unless grep { /\d+ pending/ } @problems;
-        $self->{'context'}->run( [ '/usr/bin/perl', $engine ], status => \my $ignored );
+        $self->{'context'}->run( [ '/usr/bin/perl', $engine ], status => \my $ignored, limit => $PATIENCE );
         @problems = $self->items();
     }
     @problems;

@@ -174,6 +174,21 @@ subtest 'commands' => sub {
     is $status, 141, 'but not SIGPIPE';
 };
 
+subtest 'a limit' => sub {
+    my $context = context();
+    my $dir = $context->{'root'};
+    is $context->run( [ 'sh', '-c', 'echo x; exit 3' ], limit => 20, status => \my $status ), "x\n", 'a command that keeps it';
+    is $status, 3, 'gives its status';
+    my $start = time;
+    # What it has started ends with it, and nothing can refuse
+    my $error = error( sub { $context->run( [ 'sh', '-c', "trap '' TERM; echo \$\$ > $dir/pid; sh -c 'sleep 40; echo > $dir/late' & wait; sleep 40" ], limit => 1, status => \$status ) } );
+    like $error, qr/^sh -c .* hadn't finished after 1 seconds, and was ended\.\n\z/s, 'one that does not is named';
+    cmp_ok time - $start, '<', 20, 'and ended';
+    chomp( my $pid = slurp( "$dir/pid" ));
+    my @left = grep { my $stat = eval { slurp( $_ ) } // ''; $stat =~ /^\d+ \(.*\) ([^Z]) \d+ $pid /s } glob '/proc/[0-9]*/stat';
+    is "@left", '', 'with what it had started';
+};
+
 subtest 'backup directory and log' => sub {
     my $context = context();
     my $dir = $context->path( '/var/backups/serverplane-migration' );

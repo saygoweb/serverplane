@@ -243,7 +243,8 @@ sub databasePassword
 
  From now on Ctrl-C and SIGTERM don't end this process, and Ctrl-C doesn't reach
  the commands that it runs. Somebody who asks for an end gets this notice at once,
- and interrupted() tells the caller, who ends at the next safe point.
+ with the command that runs at the moment, and interrupted() tells the caller, who
+ ends at the next safe point. A command with a limit is ended: see run().
 
  Param string $notice What happens now
 
@@ -256,7 +257,10 @@ sub holdInterrupts
     $self->{'interrupts'} //= 0;
     $SIG{$_} = sub {
         $self->{'interrupts'}++;
-        $self->say( $notice );
+        my ( $name, $mayEnd ) = @{ $self->{'running'} // [] };
+        $self->say( $mayEnd ? "Interrupted. This is ended now: $name"
+            : defined $name ? "$notice\nRunning at the moment: $name" : $notice
+        );
     } for qw/ INT TERM QUIT /;
 }
 
@@ -287,6 +291,9 @@ sub interrupted
  Param string holdLock OPTIONAL File given to lock(): the lock lasts until the
                        command and what it started have ended too, even if this
                        process is killed
+ Param int limit OPTIONAL Seconds after which it is ended, with what it has started.
+                 It is also ended when somebody interrupts us. We die in both
+                 cases. Only for what can be repeated after it was cut short
  Param scalarref status OPTIONAL Gets the exit status, and the command doesn't
                         die when that is not 0. 128 is added to a signal's number
  Param scalarref stderr OPTIONAL Gets its stderr, which may have warnings
@@ -298,7 +305,7 @@ sub run
 {
     my ( $self, $command, %options ) = @_;
 
-    my %known = map { $_ => 1 } qw/ input inputFrom outputTo outputToLog env holdLock status stderr /;
+    my %known = map { $_ => 1 } qw/ input inputFrom outputTo outputToLog env holdLock limit status stderr /;
     for ( keys %options ) {
         $known{$_} or die( "run() has no option '$_'\n" );
     }
@@ -325,6 +332,7 @@ sub run
         }
     }
 
+    local $self->{'running'} = [ $name, defined $options{'limit'} ];
     # Tells why the program couldn't be started. It closes when it was
     pipe my $failure, my $child or die( "Couldn't create a pipe: $!\n" );
     defined( my $pid = fork ) or die( "Couldn't start $name: $!\n" );
@@ -332,7 +340,7 @@ sub run
         # An ignored SIGHUP stays ignored in the program
         $SIG{$_} = 'DEFAULT' for qw/ PIPE INT TERM QUIT /;
         # The terminal sends Ctrl-C to all of its session
-        POSIX::setsid() if defined $self->{'interrupts'};
+        POSIX::setsid() if defined $self->{'interrupts'} || defined $options{'limit'};
         delete $ENV{'LANGUAGE'};
         $ENV{'LC_ALL'} = 'C.UTF-8';
         for ( keys %{ $options{'env'} // {} } ) {
@@ -348,8 +356,12 @@ sub run
 
     close $child;
     my $reason = do { local $/; <$failure> };
-    while ( waitpid( $pid, 0 ) == -1 ) {
-        $!{'EINTR'} or die( "Couldn't wait for $name: $!\n" );
+    if ( defined $options{'limit'} ) {
+        $self->_awaitOrEnd( $pid, $name, $options{'limit'} );
+    } else {
+        while ( waitpid( $pid, 0 ) == -1 ) {
+            $!{'EINTR'} or die( "Couldn't wait for $name: $!\n" );
+        }
     }
     my $status = $? & 127 ? 128 + ( $? & 127 ) : $? >> 8;
     length( $reason // '' ) and die( "Couldn't run $name: $reason\n" );
@@ -502,6 +514,42 @@ sub warnings
 =head1 PRIVATE METHODS
 
 =over 4
+
+=item _awaitOrEnd( $pid, $name, $limit )
+
+ Wait for a command that leads a session of its own. $? has its status then. Die
+ when it had to be ended: see run()
+
+=cut
+
+sub _awaitOrEnd
+{
+    my ( $self, $pid, $name, $limit ) = @_;
+
+    my $end = time + $limit;
+    my $reason;
+    until ( $reason ) {
+        return if waitpid $pid, POSIX::WNOHANG;
+        if ( $self->interrupted()) {
+            $reason = 'was ended because of the interruption';
+        } elsif ( time >= $end ) {
+            $reason = sprintf( "hadn't finished after %s, and was ended", $limit < 60 ? "$limit seconds" : int( $limit / 60 ) . ' minutes' );
+        } else {
+            select undef, undef, undef, 0.1;
+        }
+    }
+
+    # All of its session, which may need a moment
+    kill 'TERM', -$pid;
+    for ( 1 .. 100 ) {
+        waitpid $pid, POSIX::WNOHANG;
+        kill 0, -$pid or last;
+        select undef, undef, undef, 0.1;
+    }
+    kill 'KILL', -$pid;
+    waitpid $pid, 0;
+    die( "$name $reason.\n" );
+}
 
 =item _configFile( $suffix )
 

@@ -291,6 +291,18 @@ subtest 'interrupted' => sub {
     is run( $server, 'rollback', 'undo C' => sub { kill 'INT', $$; sleep 1 } ), '', 'the way back goes on to its end';
     is states( $server ), 'none none none', 'all undone';
     like $server->{'output'}, qr/Interrupted\. But/, 'and says so';
+
+    $server = server();
+    run( $server, 'migrate', 'apply A' => sub { $_[0]->run( [ $^X, '-e', "kill 'INT', getppid; sleep 1", 'the', 'job' ] ) } );
+    like $server->{'output'}, qr/finished first.*\nRunning at the moment: \S*perl .* the job$/ms, 'what runs is said';
+
+    $server = server();
+    my $start = time;
+    my $error = run( $server, 'migrate', 'apply A' => sub { $_[0]->run( [ $^X, '-e', "kill 'INT', getppid; sleep 30", 'engine' ], limit => 60 ) } );
+    cmp_ok time - $start, '<', 20, 'what may be ended is';
+    like $error, qr/^The step A failed: \S*perl .* engine was ended because of the interruption\.\n.*--resume.*--rollback/s, 'and named';
+    like $server->{'output'}, qr/^Interrupted\. This is ended now: \S*perl .* engine$/m, 'also in the notice';
+    unlike $server->{'output'}, qr/finished first/, 'which promises nothing else';
 };
 
 subtest 'a lost terminal' => sub {
