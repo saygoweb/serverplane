@@ -26,7 +26,12 @@ my @NEW = map { "serverplane_$_" } qw/ daemon mountall panel traffic /;
         my ( $table ) = $query =~ /FROM (\w+)/ or die $query;
         $self->{'statuses'}->{$table} // [ [ 'ok', 1 ] ];
     }
-    sub selectcol_arrayref { $_[1] =~ /FROM plugin/ ? $_[0]->{'plugins'} : die $_[1] }
+    sub selectcol_arrayref
+    {
+        my ( $self, $query ) = @_;
+        return $self->{'plugins'} if $query =~ /FROM plugin/;
+        $query =~ /^SELECT domain_name FROM domain WHERE domain_status = 'disabled'/ ? $self->{'disabled'} // [] : die $query;
+    }
     sub selectrow_array
     {
         my ( $self, $query ) = @_;
@@ -83,7 +88,7 @@ sub fails
     $change->( $s );
     my @found = $VERIFY->new( $s )->run();
     subtest $name => sub {
-        is scalar @found, scalar @expected, 'is found';
+        is scalar @found, scalar @expected, @expected ? 'is found' : 'is no failure';
         like $found[$_] // '', $expected[$_], 'and named' for 0 .. $#expected;
     } or diag explain \@found;
     $s;
@@ -125,6 +130,10 @@ fails( 'a plugin that is off', sub { $_[0]->{'dbh'}->{'plugins'} = [] }, qr/^The
 fails( 'an error of the engine', sub { $_[0]->{'dbh'}->{'statuses'} = { domain => [ [ 'it broke', 2 ] ] } }, qr/^Domains: 2 in error/ );
 fails( 'an address that Postfix does not know', sub { shift @{ $_[0]->{'tables'}->{'aliases'} } }, qr/^Postfix doesn't know 1 of the mail addresses/ );
 fails( 'a domain that it does not know', sub { @{ $_[0]->{'tables'}->{'relay_domains'} } = () }, qr/^Postfix doesn't know 1 of the domains/ );
+fails( 'the domain of a disabled customer', sub {
+    shift @{ $_[0]->{'tables'}->{'domains'} };
+    $_[0]->{'dbh'}->{'disabled'} = [ 'X.test' ];
+} );
 fails( "Postfix' table is missing", sub { $_[0]->{'answers'}->{'postmap'} = sub { ${ $_[2]->{'stderr'} } = "postmap: fatal: open x\n"; 1 } },
     qr/^Couldn't check the addresses for mail: postmap failed/ );
 fails( 'the old jobs', sub { spew( $_[0]->path( '/etc/cron.d/imscp' ), '' ) }, qr/still in \/etc\/cron\.d\/imscp/ );
