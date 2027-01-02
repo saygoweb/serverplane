@@ -364,8 +364,10 @@ more pull requests into that branch, stacked where one builds on another.
 Nothing merges to `main` until the rebrand is complete, because every merge to
 `main` publishes a release.
 
-The first rebranded release is 1.7.0. Push the tag 1.7.0 on the tip of
-`feat/serverplane-rebrand`, then fast-forward `main` to that commit. A merge
+The first rebranded release is 1.7.0. First run the Migration workflow by hand
+with scenario `all` on the branch tip, and wait for it: nothing in the release
+does that by itself. Then push the tag 1.7.0 on the tip of
+`feat/serverplane-rebrand`, and fast-forward `main` to that commit. A merge
 commit or a squash would get a version of its own. Fixes released from `main`
 in the meantime are merged into the branch.
 
