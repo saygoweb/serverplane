@@ -20,6 +20,13 @@ You need both of these:
 - **Debian 12 or 13.** Ubuntu, Devuan and Debian 9 are refused.
 - **i-MSCP 1.6.0 to 1.6.9.**
 
+Don't go by the version that the panel shows or that is in
+`/etc/imscp/imscp.conf`: servers with 1.6 that were installed from a release
+archive say `Git 1.5.x` there. If you aren't sure, unpack ServerPlane
+([step 2](#2-unpack-serverplane-in-root)) and run `./serverplane-migrate --check`,
+which changes nothing. It looks at the database. Your i-MSCP is too old only if it
+says `The database revision is …, and the migration needs 287 or later.`
+
 **i-MSCP 1.5.3 and older**, the `1.5.3-maintenance` branch too: upgrade the
 server to Debian 12, install
 [i-MSCP 1.6.9](https://github.com/saygoweb/serverplane/releases/tag/1.6.9) over
@@ -221,7 +228,7 @@ cd /root/serverplane-1.7.0
 |---|---|
 | `Problems, which stop the migration:` | Nothing was changed. See [step 4](#4-check-the-server). |
 | `The server is not as it should be:` | See [The result is not right](#the-result-is-not-right). |
-| `The step … could not be taken up again:` | `--resume` can't close the panel or protect mail, and has done nothing. `nginx -t` or `systemctl status postfix` shows why. Repair it, then `--resume`. |
+| `The step … could not be taken up again:` | `--resume` can't close the panel or protect mail, and has done nothing. `nginx -t` or `systemctl status postfix` shows why. Repair it, then `--resume`. If it says `A job still holds /var/lock/imscp….lock.`, it has waited 30 minutes for a job of i-MSCP. `lslocks \| grep imscp` shows its process, and `ps -fp` with that number what it is. Wait until it has ended, or end it if it hangs. Then `--resume`. |
 | `… hadn't finished after 30 minutes, and was ended.` | The panel's pending work hangs. Look in `/var/log/imscp` for the plugin or the item. Then `--resume` or `--rollback`. |
 | `The step Installer failed:` | See [The installer failed](#the-installer-failed). |
 | `The step … failed:` | The reason follows. Solve it, then `--resume`. Or `--rollback`. |
@@ -306,13 +313,26 @@ computer:
 ssh -L 8880:127.0.0.1:8880 root@your-server
 ```
 
-Leave it open, and go to `http://localhost:8880/` in your browser. If your panel
-has another port, use that one.
+Leave it open, and go to `http://localhost:8880/` in your browser.
+
+If your panel uses HTTPS, this leads you to its public address, which answers
+`403 Forbidden`. Take the port for HTTPS instead:
+
+```
+ssh -L 8443:127.0.0.1:8443 root@your-server
+```
+
+Go to `https://localhost:8443/`. The browser warns you, because the certificate is
+for the panel's name and not for `localhost`. Go on all the same: the connection
+goes through your tunnel.
+
+If your panel has other ports, use those.
 
 What you change in the panel is lost if you go back with `--rollback`.
 
 This doesn't work if the panel listens on only one address of the server. To
-see that, run `ss -ltn` on the server: it must show `0.0.0.0:8880` or `*:8880`.
+see that, run `ss -ltn` on the server: it must show `0.0.0.0:8880` or `*:8880`,
+or the same with `8443`.
 If not, and you need the panel, go back.
 
 ### Logs and copies
