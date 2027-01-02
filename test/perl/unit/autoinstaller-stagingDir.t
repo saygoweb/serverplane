@@ -41,6 +41,36 @@ sub mode { sprintf '%04o', ( stat $_[0] )[2] & 07777 }
 }
 
 {
+    # What only looks like ours. The first is a release that somebody unpacked
+    my $tmp = tempdir( CLEANUP => 1 );
+    my %others = map { $_->[0] => $_->[1] } [ '1.7.0', 0700 ], [ 'abcdefghi', 0700 ], [ 'abcdefghijk', 0700 ], [ 'abcde.ghij', 0700 ],
+        [ "abcdefghij\n", 0700 ], [ 'abcdefghij', 0755 ], [ 'bcdefghijk', 0750 ], [ 'cdefghijkl', 01700 ];
+    for ( sort keys %others ) {
+        my $dir = "$tmp/serverplane-install-$_";
+        mkdir $dir or die $!;
+        chmod $others{$_}, $dir or die $!;
+    }
+    mkdir "$tmp/target", 0700 or die $!;
+    symlink "$tmp/target", "$tmp/serverplane-install-abcdefghiL" or die $!;
+    { open my $h, '>', "$tmp/serverplane-install-abcdefghiF" or die $!; chmod 0700, $h; }
+    mkdir "$tmp/serverplane-install-Abc_012xyZ", 0700 or die $!;
+    SKIP: {
+        skip 'only root can give a directory away', 1 if $>;
+        mkdir "$tmp/serverplane-install-ofanother1", 0700 or die $!;
+        chown 1, 1, "$tmp/serverplane-install-ofanother1" or die $!;
+        autoinstaller::Functions::_makeStagingDir( $tmp );
+        ok -d "$tmp/serverplane-install-ofanother1", "another user's directory stays";
+    }
+    autoinstaller::Functions::_makeStagingDir( $tmp );
+    for ( sort keys %others ) {
+        ok -d "$tmp/serverplane-install-$_", sprintf( '%s with mode %04o stays', s/\n/\\n/r, $others{$_} );
+    }
+    ok -d "$tmp/target" && -l "$tmp/serverplane-install-abcdefghiL", 'so does a link';
+    ok -f "$tmp/serverplane-install-abcdefghiF", 'and a file';
+    ok !-e "$tmp/serverplane-install-Abc_012xyZ", 'one of an earlier installation does not';
+}
+
+{
     my $server = tempdir( CLEANUP => 1 );
     my $staged = tempdir( CLEANUP => 1 );
     my $www = "$server/var/www/serverplane";

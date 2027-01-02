@@ -27,6 +27,7 @@ use strict;
 use warnings;
 use autouse 'ServerPlane::Stepper' => qw/ step /;
 use Digest::SHA;
+use Fcntl ':mode';
 use File::Basename qw/ basename dirname fileparse /;
 use File::Find 'find';
 use File::Temp 'tempdir';
@@ -526,8 +527,11 @@ sub _makeStagingDir
     my ( $parent ) = @_;
 
     for my $dir ( glob "$parent/serverplane-install-*" ) {
-        # Only our own
-        next unless ( lstat $dir ) && -d _ && ( lstat _ )[4] == $>;
+        # Only what tempdir() made below. An administrator may have unpacked a
+        # release as serverplane-install-1.7.0
+        next unless $dir =~ m{/serverplane-install-[A-Za-z0-9_]{10}\z};
+        my ( $mode, $uid ) = ( lstat $dir )[2, 4];
+        next unless defined $mode && S_ISDIR( $mode ) && S_IMODE( $mode ) == 0700 && $uid == $>;
         ServerPlane::Dir->new( dirname => $dir )->remove();
     }
 
