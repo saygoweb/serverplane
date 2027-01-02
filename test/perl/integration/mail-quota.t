@@ -51,26 +51,25 @@ dbh()->do( "UPDATE mail_users SET quota = 1048576, status = 'tochange' WHERE mai
 run_engine() or BAIL_OUT( 'the engine could not change the mailbox' );
 is limit( 'small' ), 1024, 'a limit that was changed';
 
-# Dovecot lets one message go over the limit a little, but not the next
-my $text = ( 'x' x 75 . "\n" ) x 8000;
+# Three of these are between the first warning, at 80%, and the limit. Dovecot 2.4
+# lets the fourth go over it, and no other
+my $text = ( 'x' x 75 . "\n" ) x 4000;
 for my $box ( 'small', 'free' ) {
-    for ( 1 .. 4 ) {
+    for ( 1 .. 6 ) {
         open my $lda, '|-', "/usr/lib/dovecot/dovecot-lda -d $box\@$name 2>/dev/null" or die $!;
         print {$lda} "From: a\@$name\nSubject: big\n\n$text";
         close $lda;
     }
 }
-cmp_ok messages( 'small', 'big' ), '<=', 2, 'a full mailbox takes no more';
-is messages( 'free', 'big' ), 4, 'one without a limit does';
-SKIP: {
-    # On Debian 12 the one message that fits is not enough for a warning
-    skip 'no message went over the limit', 1 if messages( 'small', 'big' ) < 2;
-    for ( 1 .. 20 ) {
-        last if messages( 'small', 'ServerPlane Quota Warning' );
-        sleep 1;
-    }
-    cmp_ok messages( 'small', 'ServerPlane Quota Warning' ), '>=', 1, 'and its owner was warned';
+my $arrived = messages( 'small', 'big' );
+cmp_ok $arrived, '>=', 3, 'a mailbox takes what fits';
+cmp_ok $arrived, '<=', 4, 'and no more when it is full';
+is messages( 'free', 'big' ), 6, 'one without a limit does';
+for ( 1 .. 20 ) {
+    last if messages( 'small', 'ServerPlane Quota Warning' );
+    sleep 1;
 }
+cmp_ok messages( 'small', 'ServerPlane Quota Warning' ), '>=', 1, 'and its owner was warned';
 
 schedule( $customer, 'todelete' );
 run_engine();
