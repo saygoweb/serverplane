@@ -143,13 +143,15 @@ subtest 'it fails' => sub {
     $s->{'answers'}->{'//serverplane-autoinstall'} = sub { install( @_ ); 255 };
     like error( sub { $STEP->apply( $s ) } ), qr/^The installer has failed.*migrate\.log/s, 'and says where to look';
     spew( $s->path( '/etc/serverplane/serverplane.conf' ), "CORRECTED = 1\n" );
+    $s->{'answers'}->{'//serverplane-autoinstall'} = sub { spew( $s->path( '/etc/serverplane/serverplane.conf' ), '' ); 137 };
+    like error( sub { $STEP->apply( $s ) } ), qr/was killed/, 'the next try is killed';
     my $seen;
     $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
         $seen = slurp( $s->path( '/etc/serverplane/serverplane.conf' )) . slurp( $s->path( '/var/www/serverplane/gui/index.php' ));
         install( @_ );
     };
     $STEP->apply( $s );
-    is $seen, "CORRECTED = 1\nold", "the next try has the administrator's correction, and the whole old program";
+    is $seen, "CORRECTED = 1\nold", "the one after that has the administrator's correction, and the whole old program";
     ok $s->ran( qr/^dpkg .*--configure -a$/ ), 'dpkg finishes first';
 };
 

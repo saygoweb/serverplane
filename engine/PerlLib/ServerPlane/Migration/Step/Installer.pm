@@ -46,7 +46,7 @@ use ServerPlane::Migration::Step::User;
 
   installer.json  { state: running | failed | done }. When it is running and we
                   are here, the installer was killed
-  converted/      The configuration that the first try began with
+  converted/      The configuration that the last try began with
   after.json      What the installer, and this step, made of the files
 
 =cut
@@ -85,16 +85,14 @@ sub apply
 {
     my ( $class, $context ) = @_;
 
-    my $state = load( $context->backup( $STATE ));
-    if ( $state ) {
+    my $state = load( $context->backup( $STATE )) // {};
+    if ( $state->{'state'} ) {
         _finishPackages( $context );
         ServerPlane::Migration::Restore::putProgram( $context );
-        # It may have been killed while it was writing them. After a failure they
-        # are whole, and an administrator may have corrected them since
-        _putConverted( $context ) if $state->{'state'} eq 'running';
-    } else {
-        _keepConverted( $context );
     }
+    # It may have been killed while it was writing the configuration. After a
+    # failure that is whole, and an administrator may have corrected it since
+    ( $state->{'state'} // '' ) eq 'running' ? _putConverted( $context ) : _keepConverted( $context );
 
     _setState( $context, 'running' );
     my $checkout = $class->_checkout();
