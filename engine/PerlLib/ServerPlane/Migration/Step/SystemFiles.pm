@@ -116,7 +116,7 @@ sub undo
     # It is when the server was restarted
     if ( ServerPlane::Migration::Services::isActive( $context, $INTERIM )) {
         $class->unmount( $context );
-        ServerPlane::Migration::Services::restart( $context, 'imscp_mountall' ); # old name
+        ServerPlane::Migration::Services::revive( $context, 'restart', 'imscp_mountall' ); # old name
     }
     _removeInterim( $context );
 }
@@ -194,6 +194,7 @@ sub _removeInterim
     my ( $context ) = @_;
 
     ServerPlane::Migration::Services::stop( $context, $INTERIM );
+    ServerPlane::Migration::Services::forget( $context, $INTERIM );
     remove( $context->path( $_ )) for @INTERIM;
     ServerPlane::Migration::Services::reloadUnits( $context );
 }

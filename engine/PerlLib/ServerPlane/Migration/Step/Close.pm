@@ -23,41 +23,19 @@ use JSON::PP ();
 use ServerPlane::Migration::Files qw/ copy expand isThere load putLink readLink remove save slurp /;
 use ServerPlane::Migration::Mail;
 use ServerPlane::Migration::Names;
+use ServerPlane::Migration::Panel;
 use ServerPlane::Migration::Services;
-use ServerPlane::Migration::Verify;
 
 =head1 DESCRIPTION
 
  From here until the end only this server itself can use the panel, whatever is
- installed or restarted in the meantime: going back restores the panel's
- database, and what somebody had changed in the panel would be lost.
+ installed or restarted in the meantime: see Panel.
 
  The jobs and the services of version 1.6 stop, except imscp_mountall (old name). Its
  end would take away customers' mounts, which their sites may need: SystemFiles
  replaces it. The others don't start at boot any more.
 
 =cut
-
-# nginx includes it in http {}, so that it counts for all sites. The installer
-# doesn't touch it.
-my $GUARD = '/etc/nginx/conf.d/00_serverplane_migration.conf';
-
-# Seconds to wait until nginx has opened the panel
-our $OPENING = 10;
-
-# Apache may make the panel's tools available on customers' sites: then the
-# request comes from this server, for somebody else
-my $PROXIED = <<'EOT_PROXIED';
-set_real_ip_from 127.0.0.1;
-set_real_ip_from ::1;
-real_ip_header X-Forwarded-For;
-EOT_PROXIED
-
-my $CLOSED = <<'EOT_CLOSED';
-allow 127.0.0.1;
-allow ::1;
-deny all;
-EOT_CLOSED
 
 my @STOPPED = qw/ imscp_panel imscp_daemon imscp_traffic /; # old name
 
@@ -88,9 +66,9 @@ sub apply
 {
     my ( $class, $context ) = @_;
 
-    $class->_guard( $context );
-    ServerPlane::Migration::Mail->guard( $context );
+    eval { ServerPlane::Migration::Panel->close( $context ); 1 } or die( "The panel couldn't be closed: $@" );
     $class->_remember( $context );
+    ServerPlane::Migration::Mail->guard( $context );
 
     my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
     if ( -f $cron ) {
@@ -109,8 +87,15 @@ sub undo
 {
     my ( $class, $context ) = @_;
 
+    # Each of these has to be reached, whatever becomes of the others
+    my @problems;
+    my $try = sub {
+        my ( $code ) = @_;
+        eval { $code->(); 1 } or push @problems, $@ =~ s/\s+\z//r;
+    };
+
     my $state = load( $context->backup( 'services.json' ));
-    if ( $state ) {
+    $try->( sub {
         my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
         my $saved = $context->backup( 'cron' );
         copy( $context, $saved, $cron ) if -f $saved && !-f $cron;
@@ -120,36 +105,44 @@ sub undo
             putLink( $state->{'links'}->{$link}, $path ) unless isThere( $path );
         }
         ServerPlane::Migration::Services::reloadUnits( $context );
-    }
+    } ) if $state;
 
     # What runs with the configuration of ServerPlane. Installer has put the old
     # one back, and by now there is the old user as well
     my $changed = $context->backup( 'restart.json' );
-    if ( my $services = load( $changed )) {
-        ServerPlane::Migration::Services::restart( $context, @{ $services } );
+    $try->( sub {
+        ServerPlane::Migration::Services::revive( $context, 'restart', @{ load( $changed ) // return } );
         remove( $changed );
-    }
+    } );
 
     $context->unlock( $_ ) for ServerPlane::Migration::Names::jobs();
-    # This makes the panel's directory in /run at boot, and wasn't there if the
-    # server was restarted meanwhile
-    my $directories = $context->path( '/etc/tmpfiles.d/imscp_panel.conf' ); # old name
-    $context->run( [ 'systemd-tmpfiles', '--create', $directories ] ) if $state && -f $directories;
-    ServerPlane::Migration::Services::start( $context, @{ $state->{'active'} } ) if $state;
-    if ( $state && grep { $_ eq $STOPPED[0] } @{ $state->{'active'} } ) {
-        my $problem = ServerPlane::Migration::Verify->panelProblem( $context );
-        die( "$problem It stays closed to others. If packages are missing that it needs, install them.\n" ) if defined $problem;
+    if ( $state ) {
+        # This makes the panel's directory in /run at boot, and wasn't there if the
+        # server was restarted meanwhile
+        my $directories = $context->path( '/etc/tmpfiles.d/imscp_panel.conf' ); # old name
+        $try->( sub { $context->run( [ 'systemd-tmpfiles', '--create', $directories ] ) } ) if -f $directories;
+        ServerPlane::Migration::Services::revive( $context, 'start', @{ $state->{'active'} } );
     }
-    ServerPlane::Migration::Mail->release( $context, back => 1 );
-    $class->open( $context );
+
+    $try->( sub { ServerPlane::Migration::Mail->release( $context, back => 1 ) } );
+    $try->( sub {
+        my $problem = $state && ( grep { $_ eq $STOPPED[0] } @{ $state->{'active'} } )
+            ? ServerPlane::Migration::Panel->problem( $context ) : undef;
+        die( "$problem It stays closed to others until it works. If packages are missing that it needs, install them.\n" )
+            if defined $problem;
+        ServerPlane::Migration::Panel->open( $context );
+    } );
+    die( join( "\n", @problems ) . "\n" ) if @problems;
 }
 
 sub finish
 {
-    my ( $class, $context ) = @_;
+    my ( undef, $context ) = @_;
 
-    ServerPlane::Migration::Mail->release( $context );
-    $class->open( $context );
+    my $ok = eval { ServerPlane::Migration::Mail->release( $context ); 1 };
+    my $problem = $@;
+    ServerPlane::Migration::Panel->open( $context );
+    $ok or die( $problem );
 }
 
 sub resume
@@ -157,22 +150,27 @@ sub resume
     my ( $class, $context ) = @_;
 
     $class->ensureClosed( $context );
-    ServerPlane::Migration::Mail->guard( $context );
+    # A fault in the configuration must not stop the way back from it
+    eval { ServerPlane::Migration::Mail->guard( $context ); 1 }
+        or $context->warning( 'Postfix may refuse mail for good at the moment: ' . $@ =~ s/\s+\z//r );
     $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
 }
 
 =item ensureClosed( $context )
 
- Close the panel if it isn't, such as after the installer
+ Close the panel if it isn't, such as after the installer. That it isn't possible
+ is only told: customers' services, or the way back, are more important
 
 =cut
 
 sub ensureClosed
 {
-    my ( $class, $context ) = @_;
+    my ( undef, $context ) = @_;
 
-    $class->_guard( $context ) unless -f $context->path( $GUARD );
+    eval { ServerPlane::Migration::Panel->close( $context ); 1 } or $context->warning(
+        "The panel may be open to others, and what they change there is lost with --rollback: " . $@ =~ s/\s+\z//r
+    );
 }
 
 =item lockJobs( $context, @files )
@@ -190,37 +188,12 @@ sub lockJobs
     for my $file ( @files ) {
         next if $context->lock( $file );
         $context->say( "Waiting for the job that holds $file." );
+        my $interrupted = $context->interrupted();
         until ( $context->lock( $file )) {
+            $context->interrupted() == $interrupted or die( "Interrupted while a job held $file.\n" );
             time < $end or die( "A job still holds $file. Wait until it has finished.\n" );
             sleep 1;
         }
-    }
-}
-
-=item open( $context )
-
- Open the panel again. nginx is told in any case: an earlier try may have ended
- after removing the file.
-
- Return void, die on failure
-
-=cut
-
-sub open
-{
-    my ( undef, $context ) = @_;
-
-    remove( $context->path( $GUARD ));
-    ServerPlane::Migration::Services::reloadNginx( $context );
-
-    # nginx goes on with its old processes for a moment
-    return unless ServerPlane::Migration::Services::isActive( $context, 'nginx' );
-    my $end = time + $OPENING;
-    while ( ServerPlane::Migration::Verify->isClosedToOthers( $context )) {
-        # Somebody may have rules of their own
-        return $context->say( "The panel still answers others with \"403 Forbidden\". See nginx's configuration if that isn't intended." )
-            if time >= $end;
-        sleep 1;
     }
 }
 
@@ -230,34 +203,10 @@ sub open
 
 =over 4
 
-=item _guard( $context )
-
-=cut
-
-sub _guard
-{
-    my ( undef, $context ) = @_;
-
-    my $guard = $context->path( $GUARD );
-    my $head = "# The server is being moved to ServerPlane. serverplane-migrate removes this file.\n";
-
-    # An administrator's file may have told nginx already where the addresses
-    # are, and it refuses to be told twice. Without these lines the panel is
-    # closed as well, if not for the tools on customers' sites.
-    for ( "$head$PROXIED$CLOSED", "$head$CLOSED" ) {
-        save( $guard, $_, 0644 );
-        return unless ServerPlane::Migration::Services::isActive( $context, 'nginx' );
-        $context->run( [ 'nginx', '-t', '-q' ], status => \my $status );
-        return ServerPlane::Migration::Services::reloadNginx( $context ) if $status == 0;
-    }
-
-    remove( $guard );
-    die( "nginx finds faults in its configuration, so the panel couldn't be closed. See nginx -t.\n" );
-}
-
 =item _remember( $context )
 
- Write down what runs and what starts at boot, before any of it changes
+ Write down what runs and what starts at boot, before any of it changes. The panel
+ must work now: otherwise neither the result nor the way back could be verified
 
 =cut
 
@@ -267,6 +216,10 @@ sub _remember
 
     my $file = $context->backup( 'services.json' );
     return if -f $file;
+
+    my $problem = ServerPlane::Migration::Panel->problem( $context );
+    die( "$problem Only the panel has been closed so far. Go back with --rollback, repair that, and begin anew.\n" )
+        if defined $problem && ServerPlane::Migration::Services::isActive( $context, $STOPPED[0] );
 
     my @services = ( @STOPPED, 'imscp_mountall' ); # old name
     my %links = map { $_ => readLink( $context->path( $_ )) }

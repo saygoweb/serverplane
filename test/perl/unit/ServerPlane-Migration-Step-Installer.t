@@ -10,6 +10,7 @@ use warnings;
 use FindBin;
 use JSON::PP;
 use lib "$FindBin::Bin/../lib";
+use ServerPlane::Config;
 use ServerPlane::Migration;
 use ServerPlane::Migration::Files qw/ expand load save saved survey /;
 use ServerPlane::Migration::Step::Installer;
@@ -42,7 +43,11 @@ my $NEW_CRON = "PATH=/usr/bin:/bin\n\n0,30 * * * * root perl /var/www/serverplan
 
 no warnings qw/ redefine once /;
 my @database;
+*ServerPlane::Migration::Database::rememberUsers = sub {};
+*ServerPlane::Migration::Database::rememberNames = sub { push @database, 'names' };
 *ServerPlane::Migration::Database::restore = sub { push @database, 'restored' };
+# It takes too long to do that a hundred times
+*ServerPlane::Migration::Interim::_keepProgram = sub {};
 *ServerPlane::Migration::Step::Installer::_checkout = sub { '/' };
 
 # After the step Cache
@@ -206,6 +211,20 @@ subtest "customers' services when it doesn't end" => sub {
     }
 };
 
+subtest 'undoing it with what does not work any more' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    $s->{'answers'}->{'dpkg'} = sub { 1 };
+    my $systemctl = sub { $_[1]->[0] eq 'restart' && "@{ $_[1] }" =~ /imscp_mountall/ ? 1 : ( 0, 'LoadState=loaded' ) };
+    $s->{'answers'}->{'systemctl'} = $systemctl;
+    $STEP->undo( $s );
+    is slurp( $s->path( '/var/www/imscp/gui/index.php' )), 'old', 'the old program is back';
+    my @warnings = grep { /^WARNING/ } @{ $s->{'said'} };
+    is scalar @warnings, 2, 'and what went wrong is told';
+    like $warnings[0], qr/dpkg --configure -a/, 'packages';
+    like $warnings[1], qr/can't be started: imscp_mountall\./, 'and a service';
+};
+
 subtest 'undoing it is interrupted' => sub {
     my $s = old();
     $STEP->apply( $s );
@@ -229,12 +248,12 @@ subtest 'undone' => sub {
     $STEP->undo( $s );
     is slurp( $s->path( '/var/www/imscp/gui/index.php' )), 'old', 'the old program';
     ok !-e $s->path( $_ ), "$_ is gone" for '/etc/cron.d/serverplane', '/etc/nginx/serverplane_pma.conf', '/usr/local/sbin/serverplane_panel';
-    is_deeply \@database, [ 'restored' ], 'the databases';
+    is_deeply \@database, [ 'names', 'restored' ], 'the databases, after the names of their users were read';
     ok !$s->{'active'}->{$_}, "$_ is stopped" for qw/ serverplane_panel serverplane_daemon /;
     is_deeply load( $s->backup( 'restart.json' )), [ qw/ mariadb php7.4-fpm apache2 / ],
         "customers' services are to be restarted, the database first, and no others";
     ok -f $s->path( $GUARD ), 'the panel is still closed';
-    my @mounts = grep { !/reset-failed/ } $s->ran( qr/mountall/ );
+    my @mounts = grep { !/reset-failed|show/ } $s->ran( qr/mountall/ );
     is_deeply [ grep { !/is-active/ } @mounts ], [ 'systemctl stop serverplane_mountall.service', "/usr/bin/perl /var/backups/serverplane-migration/files/var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
         "customers' mounts are the old service's again";
 };

@@ -150,7 +150,10 @@ subtest 'the unit' => sub {
     my $unit = slurp( $s->path( $UNIT ));
     like $unit, qr/^Before=(?=.*\bmariadb\.service\b)(?=.*\bapache2\.service\b)(?=.*\bserverplane_mountall\.service\b)(?=.*\bimscp_mountall\.service\b)(?=.*\bserverplane_migration_mounts\.service\b)/m, 'it comes first';
     unlike $unit, qr/ssh/, 'but not before what has nothing to do with it';
-    like $unit, qr{^ExecStart=/usr/bin/perl "-I/[^"]+/engine/PerlLib" "-I/[^"]+/engine/PerlVendor" -MServerPlane::Migration::Interim }m, 'it is run from the checkout';
+    like $unit, qr{^ExecStart=/usr/bin/perl -I/var/backups/serverplane-migration/program/PerlLib -I/var/backups/serverplane-migration/program/PerlVendor -MServerPlane::Migration::Interim }m, 'it does not need the checkout';
+    my $program = $s->backup( 'program' );
+    is `cd / && env -u PERL5LIB $^X -I$program/PerlLib -I$program/PerlVendor -MServerPlane::Migration::Interim -e 'print \$INC{"ServerPlane/Migration/Interim.pm"}' 2>&1`,
+        "$program/PerlLib/ServerPlane/Migration/Interim.pm", 'because its program is in the backup';
     is readlink( $s->path( '/usr/local/lib/systemd/system/multi-user.target.wants/serverplane_migration_interim.service' )),
         '../serverplane_migration_interim.service', 'it is enabled';
     $INTERIM->removeUnit( $s ) for 1, 2;

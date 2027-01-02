@@ -96,6 +96,8 @@ sub apply
     ServerPlane::Migration::Interim->addUnit( $context );
 
     _setState( $context, 'running' );
+    # What an earlier try has made is not what this one makes
+    remove( $context->backup( $_ )) for qw/ after.json sql-users-after.json /;
     my $checkout = $class->_checkout();
     # The installer takes the locks of the new jobs, and one has no other name
     my %new = map { $_ => 1 } ServerPlane::Migration::Names::newJobs();
@@ -110,16 +112,20 @@ sub apply
     if ( $status ) {
         # By a signal. When it gives up itself, the status can be 255
         my $killed = $status > 128 && $status <= 128 + 64;
-        # After a failure the state must not be running: see above
-        _setState( $context, 'failed' ) unless $killed;
+        # After a failure the state must not be running: see above. Nothing here
+        # may keep the next from being done
+        eval { _setState( $context, 'failed' ) } unless $killed;
         my $restored = eval { ServerPlane::Migration::Interim->putBackAndRestart( $context ) };
         my $problem = $@;
         ServerPlane::Migration::Step::Close->ensureClosed( $context );
-        _remember( $context ) unless $killed;
-        _setState( $context, $killed ? 'running' : 'failed', restored => JSON::PP::true ) if $restored;
+        eval {
+            _remember( $context ) unless $killed;
+            _setState( $context, $killed ? 'running' : 'failed', restored => JSON::PP::true ) if $restored;
+            1;
+        } or $problem ||= $@;
         die( sprintf(
             "The installer %s. Its output is in %s.\n%s", $killed ? 'was killed' : "has failed with status $status", $log,
-            length $problem ? "Customers' services couldn't get their files back: $problem" : ''
+            $problem ? "Customers' services may not have their files back: $problem" : ''
         ));
     }
 
@@ -148,7 +154,12 @@ sub undo
     remove( $context->path( ServerPlane::Migration::Names::NEW_CRON ));
     ServerPlane::Migration::Step::Close->lockJobs( $context, ServerPlane::Migration::Names::newJobs());
     ServerPlane::Migration::Services::stop( $context, @NEW_SERVICES );
-    _finishPackages( $context );
+    # One package with a fault must not stop the way back
+    eval { _finishPackages( $context ); 1 } or $context->warning(
+        "dpkg can't finish what it had begun. Look at it when this has ended, with dpkg --configure -a: " . $@ =~ s/\s+\z//r
+    );
+    # Before the configuration that has their names goes
+    ServerPlane::Migration::Database::rememberNames( $context );
 
     # Dovecot's old file has the old name
     ServerPlane::Migration::Step::User->keepOldGroup( $context );
@@ -161,10 +172,10 @@ sub undo
     # Only the entry in systemd's list: its program is gone
     ServerPlane::Migration::Services::stop( $context, 'serverplane_mountall' );
     ServerPlane::Migration::Step::SystemFiles->unmount( $context );
-    ServerPlane::Migration::Services::restart( $context, 'imscp_mountall' ); # old name
+    ServerPlane::Migration::Services::revive( $context, 'restart', 'imscp_mountall' ); # old name
 
     my @restart = ServerPlane::Migration::Interim->customerServices( $context );
-    ServerPlane::Migration::Services::start( $context, grep { /^(?:mariadb|mysql)\z/ } @restart );
+    ServerPlane::Migration::Services::revive( $context, 'start', grep { /^(?:mariadb|mysql)\z/ } @restart );
     ServerPlane::Migration::Database::restore( $context );
 
     # The user and the directories get their old names first
@@ -210,7 +221,8 @@ sub _setState
 
 =item _remember( $context )
 
- Write down what the files are now, to tell later changes from the installer's
+ Write down what the files and the SQL users are now, to tell later changes from
+ the installer's
 
 =cut
 
@@ -219,6 +231,7 @@ sub _remember
     my ( $context ) = @_;
 
     save( $context->backup( 'after.json' ), JSON::PP->new()->canonical()->encode( ServerPlane::Migration::Restore::look( $context )));
+    ServerPlane::Migration::Database::rememberUsers( $context );
 }
 
 =item _finishPackages( $context )
@@ -285,7 +298,7 @@ sub _addCronEntries
 
     my $template = saved( $context, ServerPlane::Migration::Names::OLD_CONF . '/cron/imscp' ); # old name
     my @known = -f $template ? map { s/\\\{\w+\\\}/.*/gr } map { quotemeta } split /\n/, slurp( $template ) : ();
-    my $old = ServerPlane::Migration::Names::convertMarkers( slurp( $saved ));
+    my $old = ServerPlane::Migration::Names::convertCron( slurp( $saved ));
     my $content = slurp( $new );
 
     my $more = '';
@@ -323,7 +336,7 @@ sub _tell
         @{ $found->{'replaced'} }
     ) if @{ $found->{'replaced'} };
     $context->say(
-        "The installer had not ended, so everything is put back. What was in /etc is in $replaced, in case that somebody else had changed it."
+        "The installer had not ended, so everything is put back. What was in /etc and in the panel's data is in $replaced, in case that somebody else had changed it."
     ) if !$after && -d $replaced;
 }
 

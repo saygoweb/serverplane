@@ -100,7 +100,7 @@ subtest "customers' mounts after a restart of the server" => sub {
     my $program = '/var/backups/serverplane-migration/files/var/www/imscp/engine/tools/imscp-mountall';
     is_deeply [ $s->ran( qr{^(?:systemctl (?:stop|restart|reset-failed)|/usr/bin/perl) } ) ], [
         "/usr/bin/perl $program stop", 'systemctl reset-failed imscp_mountall.service', 'systemctl restart imscp_mountall.service',
-        'systemctl stop serverplane_migration_mounts.service'
+        'systemctl stop serverplane_migration_mounts.service', 'systemctl reset-failed serverplane_migration_mounts.service'
     ], 'undone: they are there once, by the old service';
 
     $s = old();

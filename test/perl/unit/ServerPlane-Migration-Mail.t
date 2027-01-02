@@ -32,6 +32,14 @@ subtest 'guarded' => sub {
     is_deeply [ $s->ran( qr/^systemctl reload/ ) ], [ 'systemctl reload postfix.service' ], 'Postfix knows';
     $MAIL->guard( $s );
     is slurp( $s->path( $FILE )), $guarded, 'only once';
+    my $followed = $guarded . "# of a plugin\nmore = 1\n";
+    spew( $s->path( $FILE ), $followed );
+    $MAIL->guard( $s );
+    is slurp( $s->path( $FILE )), $followed, 'and where it is, if something follows';
+    spew( $s->path( $FILE ), $guarded . "soft_bounce = no\n" );
+    $MAIL->guard( $s );
+    like slurp( $s->path( $FILE )), qr/^soft_bounce = no\n# serverplane-migrate BEGIN/m, 'unless that would undo it';
+    spew( $s->path( $FILE ), $guarded );
 
     $MAIL->release( $s );
     is slurp( $s->path( $FILE )), $OLD, 'all that was there is there again';
@@ -84,8 +92,10 @@ subtest 'auto-responders on the way back' => sub {
     no warnings 'once';
     local $ServerPlane::Migration::Mail::PATIENCE = -1;
     $s->{'answers'}->{'postqueue'} = sub { ( 0, qq/{"queue_name":"active","queue_id":"A1","recipients":[{"address":"b\@serverplane-arpl.x"}]}\n/ ) };
-    like error( sub { $MAIL->release( $s, back => 1 ) } ), qr/still in the queue.*A1/, 'mail that stays there';
-    like slurp( $s->path( $FILE )), qr/^soft_bounce = yes$/m, 'does not bounce';
+    $MAIL->release( $s, back => 1 );
+    ok $s->ran( qr/^postsuper -h A1$/ ), 'mail that stays there is held, so that it does not bounce';
+    ok grep( /^WARNING: .*on hold: A1/, @{ $s->{'said'} } ), 'and that is told';
+    is slurp( $s->path( $FILE )), $OLD, 'other mail is not held up by it';
 };
 
 done_testing;

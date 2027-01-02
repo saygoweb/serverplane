@@ -20,7 +20,7 @@ use strict;
 use warnings;
 use ServerPlane::Compat;
 use JSON::PP ();
-use ServerPlane::Migration::Files qw/ remove rewrite save /;
+use ServerPlane::Migration::Files qw/ remove rewrite save slurp /;
 use ServerPlane::Migration::Services;
 
 =head1 DESCRIPTION
@@ -44,6 +44,7 @@ soft_bounce = yes
 maximal_queue_lifetime = 30d
 bounce_queue_lifetime = 30d
 EOT
+my $NAMES = join '|', $LINES =~ /^(\w+)/gm;
 my $BEGIN = '# serverplane-migrate BEGIN. It removes these lines at the end';
 my $END = '# serverplane-migrate END';
 my $BLOCK = qr/^# serverplane-migrate BEGIN\b.*?^\Q$END\E\n/ms;
@@ -68,7 +69,11 @@ sub guard
 {
     my ( undef, $context ) = @_;
 
-    _set( $context, $LINES );
+    # Left where they are: a file that changes again would be taken for one that
+    # somebody has changed since the installer
+    my $file = $context->path( $MAIN );
+    _set( $context, $LINES ) unless -f $file && slurp( $file ) =~ /^\Q$BEGIN\E\n\Q$LINES$END\E\n(?!.*^(?:$NAMES)\s*=)/ms;
+    _reload( $context );
 }
 
 =item release( $context [, back => FALSE ] )
@@ -85,11 +90,13 @@ sub release
     my ( undef, $context, %options ) = @_;
 
     _renameResponders( $context ) if $options{'back'} && _isActive( $context );
+    _set( $context, '' );
+    remove( $context->path( $RESPONDERS ));
+    return unless _isActive( $context );
     # Not only a reload. Postfix is started before Dovecot, finds nobody to check
     # passwords, and then doesn't answer on port 25 for a minute
-    _set( $context, '', 'restart' );
-    remove( $context->path( $RESPONDERS ));
-    $context->run( [ 'postqueue', '-f' ], status => \my $ignored ) if _isActive( $context );
+    ServerPlane::Migration::Services::revive( $context, 'restart', 'postfix' );
+    $context->run( [ 'postqueue', '-f' ], status => \my $ignored );
 }
 
 =item carryOver( $old, $new )
@@ -116,16 +123,15 @@ sub carryOver
 
 =over 4
 
-=item _set( $context, $lines [, $action = 'reload' ] )
+=item _set( $context, $lines )
 
  Param string $lines What is set, '' for nothing
- Param string $action How Postfix gets to know it
 
 =cut
 
 sub _set
 {
-    my ( $context, $lines, $action ) = @_;
+    my ( $context, $lines ) = @_;
 
     my $file = $context->path( $MAIN );
     return unless -f $file;
@@ -134,8 +140,19 @@ sub _set
         # The last one of two lines counts
         length $lines ? _append( $content, "$BEGIN\n$lines$END\n" ) : $content;
     } );
-    # In any case: an earlier try may have ended before it
-    $context->run( [ 'systemctl', $action // 'reload', 'postfix.service' ] ) if _isActive( $context );
+}
+
+=item _reload( $context )
+
+ In any case: an earlier try may have ended before it
+
+=cut
+
+sub _reload
+{
+    my ( $context ) = @_;
+
+    $context->run( [ 'systemctl', 'reload', 'postfix.service' ] ) if _isActive( $context );
 }
 
 =item _append( $content, $block )
@@ -175,14 +192,19 @@ sub _renameResponders
 
     my ( $end, $maps, %tried ) = ( time + $PATIENCE );
     while ( my @ids = _withNewResponder( $context )) {
-        time < $end or die( sprintf(
-            "Mail for auto-responders is still in the queue by an address that i-MSCP doesn't know: %s. See mailq.\n", # old name
-            join( ', ', @ids )
-        ));
+        if ( time >= $end ) {
+            # There it is not returned to its sender
+            $context->run( [ 'postsuper', map { ( '-h', $_ ) } @ids ], status => \my $ignored );
+            return $context->warning( sprintf(
+                "Mail for auto-responders has an address that i-MSCP doesn't know, and is on hold: %s. See mailq.", # old name
+                join( ', ', @ids )
+            ));
+        }
         unless ( defined $maps ) {
             chomp( $maps = $context->run( [ 'postconf', '-h', 'virtual_alias_maps' ] ));
             save( $context->path( $RESPONDERS ), "/^(.+)\@serverplane-arpl\\.(.+)\$/ \$1\@imscp-arpl.\$2\n" ); # old name
             _set( $context, "${LINES}virtual_alias_maps = regexp:$RESPONDERS $maps\n" );
+            _reload( $context );
         }
         # It takes a moment, and may fail for one that is being delivered
         my @again = grep { ( $tried{$_} // 0 ) <= time - 15 } @ids;

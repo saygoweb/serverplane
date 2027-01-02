@@ -25,7 +25,7 @@ use JSON::PP ();
 use POSIX ();
 use ServerPlane::Migration;
 use ServerPlane::Migration::Context;
-use ServerPlane::Migration::Files qw/ copy expand load makeDir putLink remove save survey /;
+use ServerPlane::Migration::Files qw/ copy expand load makeDir putLink remove save survey swap /;
 use ServerPlane::Migration::Names;
 use ServerPlane::Migration::Restore;
 use ServerPlane::Migration::Services;
@@ -153,8 +153,8 @@ sub putBack
 
 =item putBackAndRestart( $context )
 
- After the installer has failed, with the server running. What can't be started
- is told and is no failure: it may be why the installer has failed.
+ After the installer has failed, with the server running. What can't be stopped or
+ started is no failure: it may be why the installer has failed.
 
  Return bool As putBack()
 
@@ -166,7 +166,7 @@ sub putBackAndRestart
 
     return !!0 unless -f $context->backup( 'interim.json' );
     # With the installer's list of mounts, and the program for it
-    ServerPlane::Migration::Services::stop( $context, @PANEL_SERVICES );
+    eval { ServerPlane::Migration::Services::stop( $context, @PANEL_SERVICES ) };
     $class->putBack( $context );
     ServerPlane::Migration::Services::reloadUnits( $context );
     ServerPlane::Migration::Step::SystemFiles->unmount( $context );
@@ -215,14 +215,17 @@ sub boot
 
 =item addUnit( $context ), removeUnit( $context )
 
+ The unit doesn't need the checkout, which may be gone when the server starts: the
+ backup directory has a copy of the engine's modules
+
 =cut
 
 sub addUnit
 {
     my ( $class, $context ) = @_;
 
-    my $checkout = realpath( dirname( __FILE__ ) . '/../../../..' ) // die( "Couldn't find the checkout: $!\n" );
-    my @libraries = map { '"-I' . "$checkout/engine/$_" =~ s/(["\\])/\\$1/gr =~ s/([%\$])/$1$1/gr . '"' } qw/ PerlLib PerlVendor /;
+    _keepProgram( $context );
+    my $program = substr $context->backup( 'program' ), length( $context->path( '/' )) - 1;
     my $before = join ' ', map { "$_.service" } $class->customerServices( $context ), @PANEL_SERVICES, @OLD_SERVICES,
         'serverplane_migration_mounts';
     my ( $link, $file ) = map { $context->path( $_ ) } @UNIT_FILES;
@@ -240,7 +243,7 @@ Before=$before
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/perl @libraries -MServerPlane::Migration::Interim -e ServerPlane::Migration::Interim->boot()
+ExecStart=/usr/bin/perl -I$program/PerlLib -I$program/PerlVendor -MServerPlane::Migration::Interim -e ServerPlane::Migration::Interim->boot()
 
 [Install]
 WantedBy=multi-user.target
@@ -254,6 +257,7 @@ sub removeUnit
     my ( undef, $context ) = @_;
 
     return unless -d $context->path( dirname( $UNIT_FILES[0] ));
+    ServerPlane::Migration::Services::forget( $context, $UNIT =~ s/\.service\z//r );
     remove( $context->path( $_ )) for @UNIT_FILES;
     # Unless there is something else in them
     rmdir $context->path( $_ ) for dirname( $UNIT_FILES[0] ), $UNIT_DIR, dirname( $UNIT_DIR );
@@ -274,13 +278,10 @@ sub _restart
 {
     my ( $class, $context, @options ) = @_;
 
-    my @failed;
-    for my $unit ( map { "$_.service" } 'serverplane_migration_mounts', $class->customerServices( $context )) {
-        $context->run( [ 'systemctl', 'reset-failed', $unit ], status => \my $ignored );
-        $context->run( [ 'systemctl', 'restart', @options, $unit ], status => \my $status );
-        push @failed, $unit if $status;
-    }
-    $context->say( "These services of customers can't be started: @failed" ) if @failed;
+    ServerPlane::Migration::Services::revive( $context, [ 'restart', @options ],
+        ( grep { ServerPlane::Migration::Services::isInstalled( $context, $_ ) } 'serverplane_migration_mounts' ),
+        $class->customerServices( $context )
+    );
 }
 
 =back
@@ -288,6 +289,19 @@ sub _restart
 =head1 PRIVATE FUNCTIONS
 
 =over 4
+
+=item _keepProgram( $context )
+
+=cut
+
+sub _keepProgram
+{
+    my ( $context ) = @_;
+
+    my $checkout = realpath( dirname( __FILE__ ) . '/../../../..' ) // die( "Couldn't find the checkout: $!\n" );
+    makeDir( $context->backup( 'program' ));
+    swap( $context, "$checkout/engine/$_", $context->backup( "program/$_" )) for qw/ PerlLib PerlVendor /;
+}
 
 =item _paths( $context )
 

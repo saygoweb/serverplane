@@ -82,9 +82,11 @@ sub contents
     \%found;
 }
 
-# cp is the real one. systemctl knows what is active; anything else does nothing,
+# cp is the real one. systemctl knows what is active, and what is $server->{'gone'};
+# anything else does nothing,
 # or what $server->{'answers'}->{ its name } does with the arguments and returns:
-# the exit status, and its stdout. wget gets the login page of a panel that works
+# the exit status, and its stdout. wget gets the login page of a panel
+# that works, and others don't while it is closed
 sub run
 {
     my ( $self, $command, %options ) = @_;
@@ -98,7 +100,12 @@ sub run
         ( $status, $output ) = $answer->( $self, \@arguments, \%options );
         $output //= '';
     } elsif ( $name eq 'wget' ) {
-        $output = '<form><input type="text" name="uname"></form>';
+        my $isOther = grep { /^--header=X-Forwarded-For/ || /^--bind-address=(?!127\.|::1)/ } @arguments;
+        if ( $isOther && -e $self->path( '/etc/nginx/conf.d/00_serverplane_migration.conf' )) {
+            ( $status, ${ $options{'stderr'} } ) = ( 8, "http://x/:\n2027-01-02 10:00:00 ERROR 403: Forbidden.\n" );
+        } else {
+            $output = '<form><input type="text" name="uname"></form>';
+        }
     } elsif ( $name eq 'systemctl' ) {
         my ( $action, @rest ) = @arguments;
         my ( $service ) = map { /^(.+)\.service$/ } @rest;
@@ -107,7 +114,8 @@ sub run
         } elsif ( $action eq 'list-units' ) {
             $output = join '', map { "$_.service loaded active running X\n" } sort grep { $self->{'active'}->{$_} } keys %{ $self->{'active'} };
         } elsif ( $action eq 'show' ) {
-            $output = "ActiveState=inactive\n";
+            # Tests name what isn't installed
+            $output = "ActiveState=inactive\nLoadState=" . ( $self->{'gone'}->{$service} ? 'not-found' : 'loaded' ) . "\n";
         } elsif ( $action =~ /^(?:re)?start$/ ) {
             $self->{'active'}->{$service} = 1;
         } elsif ( $action eq 'stop' ) {

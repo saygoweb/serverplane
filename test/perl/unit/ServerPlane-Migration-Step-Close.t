@@ -68,8 +68,10 @@ subtest 'the way back' => sub {
     $STEP->apply( $s );
     like slurp( $s->path( '/etc/postfix/main.cf' )), qr/^soft_bounce = yes$/m, 'mail is never refused for good meanwhile';
     $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "http://127.0.0.1:8880/:\n2027-01-02 10:00:00 ERROR 502: Bad Gateway.\n"; 8 };
-    like error( sub { $STEP->undo( $s ) } ), qr/login page can't be fetched: ERROR 502: Bad Gateway\. It stays closed/, 'the old panel does not answer';
+    like error( sub { $STEP->undo( $s ) } ), qr/login page can't be fetched: ERROR 502: Bad Gateway\. It stays closed to others until it works/, 'the old panel does not answer';
     ok -e $s->path( $GUARD ), 'so it stays closed';
+    is slurp( $s->path( '/etc/postfix/main.cf' )), "myhostname = x\n", 'but mail is as before';
+    ok $s->{'active'}->{'imscp_daemon'}, 'and the services run';
     delete $s->{'answers'}->{'wget'};
     $STEP->undo( $s );
     ok !-e $s->path( $GUARD ), 'it answers, and is open';
@@ -93,16 +95,17 @@ subtest 'finished' => sub {
     ok $s->ran( qr/^postqueue -f$/ ), 'what has waited is tried';
     ok $s->ran( qr/^systemctl reload nginx/ ), 'nginx knows';
 
+    $s->{'active'}->{'nginx'} = 1;
     my $asked = 0;
     $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "x ERROR 403: Forbidden.\n"; $asked++ ? 0 : 8 };
     $STEP->finish( $s );
     is $asked, 2, 'it is awaited until others are let in';
     ok $s->ran( qr/^wget .*X-Forwarded-For: 192\.0\.2\.1/ ), 'as one of them';
     no warnings 'once';
-    local $ServerPlane::Migration::Step::Close::OPENING = 0;
+    local $ServerPlane::Migration::Panel::PATIENCE = 0;
     $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "x ERROR 403: Forbidden.\n"; 8 };
     $STEP->finish( $s );
-    like $s->{'said'}->[-1], qr/still answers others/, 'or that is said';
+    like $s->{'said'}->[-1], qr/403 Forbidden/, 'or that is said';
 };
 
 subtest 'nginx' => sub {
@@ -157,6 +160,40 @@ subtest 'undone after a restart of the server' => sub {
     my @order = $s->ran( qr/^(?:systemd-tmpfiles|systemctl start imscp_panel)/ );
     is_deeply \@order, [ 'systemd-tmpfiles --create ' . $s->path( '/etc/tmpfiles.d/imscp_panel.conf' ), 'systemctl start imscp_panel.service' ],
         'the panel has its directory in /run, which was not made at boot';
+};
+
+subtest 'the way back without all services' => sub {
+    my $s = old();
+    $s->{'active'}->{'postfix'} = 1;
+    $STEP->apply( $s );
+    spew( $s->backup( 'restart.json' ), '["php5.5-fpm","dovecot","apache2"]' );
+    $s->{'gone'} = { 'php5.5-fpm' => 1 };
+    $s->{'answers'}->{'systemctl'} = sub {
+        my ( undef, $arguments ) = @_;
+        return ( 0, 'LoadState=' . ( $arguments->[-1] =~ /^php5/ ? 'not-found' : 'loaded' )) if $arguments->[0] eq 'show';
+        $arguments->[0] eq 'restart' && $arguments->[-1] =~ /^dovecot/ ? 1 : 0;
+    };
+    $STEP->undo( $s );
+    my $said = join "\n", @{ $s->{'said'} };
+    like $said, qr/not installed any more.*: php5\.5-fpm\./, 'one that was removed is told';
+    like $said, qr/^WARNING: These services can't be started: dovecot\./m, 'one that fails is a warning';
+    ok $s->ran( qr/^systemctl restart apache2/ ), 'the others start';
+    ok !-e $s->path( $GUARD ), 'the panel is open';
+    is slurp( $s->path( '/etc/postfix/main.cf' )), "myhostname = x\n", 'mail is as before';
+};
+
+subtest 'a panel that did not work before' => sub {
+    no warnings 'once';
+    local $ServerPlane::Migration::Panel::PATIENCE = 0;
+    my $s = old();
+    $s->{'answers'}->{'wget'} = sub {
+        ${ $_[2]->{'stderr'} } = grep( /X-Forwarded/, @{ $_[1] } ) ? "x ERROR 403: Forbidden.\n" : "x ERROR 502: Bad Gateway.\n";
+        8;
+    };
+    like error( sub { $STEP->apply( $s ) } ), qr/ERROR 502.*Only the panel has been closed so far\. Go back with --rollback/, 'ends it at once';
+    ok $s->{'active'}->{'imscp_panel'}, 'nothing was stopped';
+    $STEP->undo( $s );
+    ok !-e $s->path( $GUARD ), 'and the way back does not ask for more';
 };
 
 subtest 'services that read the old configuration again' => sub {
