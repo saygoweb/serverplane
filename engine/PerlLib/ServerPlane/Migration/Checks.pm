@@ -26,6 +26,7 @@ use ServerPlane::Boolean;
 use ServerPlane::InstalledNames;
 use ServerPlane::Migration;
 use ServerPlane::Migration::Database;
+use ServerPlane::Migration::Packages;
 
 =head1 DESCRIPTION
 
@@ -158,6 +159,7 @@ sub run
         $self->_check( 'customer backups', \&_checkDomainBackups );
         $self->_check( 'local listener files', \&_checkListeners );
         $self->_check( "the panel's PHP version", \&_checkPanelPhp );
+        $self->_check( 'whether the packages can be downloaded', \&_checkPackages );
         $self->_checkDatabase();
     } elsif ( !$!{'ENOENT'} ) {
         $self->_problem( "Couldn't look for i-MSCP in $OLD_CONF_DIR: $!" ); # old name
@@ -166,6 +168,24 @@ sub run
     }
 
     $self->_result();
+}
+
+=item items( )
+
+ Only whether the engine has pending work or errors. This works after the
+ migration, too
+
+ Return list of texts, the problems
+
+=cut
+
+sub items
+{
+    my ( $self ) = @_;
+
+    @{ $self }{qw/ problems warnings /} = ( [], [] );
+    $self->_checkItems();
+    @{ $self->{'problems'} };
 }
 
 =back
@@ -182,6 +202,8 @@ sub _result
 {
     my ( $self ) = @_;
 
+    # With what was downloaded
+    delete $self->{'apt'};
     +{ problems => $self->{'problems'}, warnings => $self->{'warnings'} };
 }
 
@@ -469,10 +491,13 @@ sub _checkNewNames
     }
 }
 
-=item _checkUpgrades( )
+=item _checkUpgrades( ), _checkPackages( )
 
  The installer stops when the distribution has upgrades, which it looks for after
- updating the package lists. Do the same, with package lists of our own.
+ updating the package lists. And it stops halfway when a package can't be
+ downloaded: a repository may list files that it doesn't have any more, as
+ packages.sury.org does for old releases of Debian. Do the same as the installer,
+ with lists, repositories and an archive of our own.
 
 =cut
 
@@ -480,19 +505,133 @@ sub _checkUpgrades
 {
     my ( $self ) = @_;
 
-    my $dir = File::Temp->newdir( 'serverplane-migrate-XXXXXX', TMPDIR => TRUE );
-    for ( "$dir/lists", "$dir/lists/partial" ) {
-        mkdir $_, 0755 or die( "Couldn't create $_: $!\n" );
-    }
-    # apt downloads as a user of its own. There is nothing secret here
-    chmod 0755, "$dir" or die( "Couldn't set the permissions of $dir: $!\n" );
-    if ( $> == 0 && defined( my $uid = getpwnam( '_apt' ))) {
-        chown $uid, 0, "$dir/lists/partial" or die( "Couldn't set the owner of $dir/lists/partial: $!\n" );
+    my $apt = $self->_apt();
+    $self->_updateLists( @{ $apt->{'command'} } );
+    $apt->{'updated'} = TRUE;
+
+    my $output = $self->{'context'}->run( [ @{ $apt->{'command'} }, '--simulate', '--assume-yes', 'dist-upgrade' ] );
+    my ( $count ) = $output =~ /^(\d+) upgraded/m or die( "the output of apt-get is unknown\n" );
+    $self->_problem(
+        "The distribution has upgrades waiting, for this many packages: $count. "
+            . 'Install them first: apt-get update && apt-get dist-upgrade.'
+    ) if $count > 0;
+}
+
+sub _checkPackages
+{
+    my ( $self ) = @_;
+
+    my $apt = $self->_apt();
+    # That has been told
+    return unless $apt->{'updated'};
+
+    my ( $dir, $context ) = ( $apt->{'dir'}, $self->{'context'} );
+    mkdir "$dir/$_", 0755 or die( "Couldn't create $dir/$_: $!\n" ) for qw{ apt apt/sources.list.d apt/preferences.d };
+    mkdir "$dir/gnupg", 0700 or die( "Couldn't create $dir/gnupg: $!\n" );
+    for my $path ( 'sources.list', 'preferences', map { my $name = $_; map { "$name/$_" } $self->_entries( "/etc/apt/$name" ) }
+        qw/ sources.list.d preferences.d /
+    ) {
+        # The installer writes this one anew, by its new name
+        next if $path eq 'preferences.d/imscp'; # old name
+        my $file = $self->_path( "/etc/apt/$path" );
+        next unless -f $file;
+        # Some have a password
+        my $mode = ( stat _ )[2] & 07777;
+        open my $fh, '>', "$dir/apt/$path" or die( "Couldn't create $dir/apt/$path: $!\n" );
+        chmod $mode, $fh or die( "Couldn't set the permissions of $dir/apt/$path: $!\n" );
+        print {$fh} _slurp( $file );
+        close $fh or die( "Couldn't write $dir/apt/$path: $!\n" );
     }
 
-    # Without the hooks, which change the caches of other programs
-    open my $fh, '>', "$dir/apt.conf" or die( "Couldn't create $dir/apt.conf: $!\n" );
-    print {$fh} <<"EOT";
+    my @packages = ServerPlane::Migration::Packages::needed(
+        $context, realpath( $self->{'checkout'} ), "$dir", APT_CONFIG => $apt->{'file'}, GNUPGHOME => "$dir/gnupg"
+    );
+
+    my @command = ( @{ $apt->{'command'} }, map { ( '--option', $_ ) } (
+        "Dir::Etc::sourcelist=$dir/apt/sources.list",
+        "Dir::Etc::sourceparts=$dir/apt/sources.list.d",
+        "Dir::Etc::preferences=$dir/apt/preferences",
+        "Dir::Etc::preferencesparts=$dir/apt/preferences.d",
+        "Dir::Cache::archives=$dir/archives",
+        # The locks of apt and dpkg stay free, and nothing of theirs is changed
+        'Debug::NoLocking=1'
+    ));
+    $self->_updateLists( @command );
+    $context->run(
+        [
+            @command, '--assume-yes', '--auto-remove', '--purge', '--no-install-recommends', '--allow-downgrades',
+            # The installer takes them off hold
+            '--allow-change-held-packages', '--download-only', 'install', '--', @packages
+        ],
+        stderr => \my $errors, status => \my $status
+    );
+    $self->_tellMissing( $errors ) or die( $errors || "apt-get failed with status $status\n" ) if $status;
+}
+
+=item _tellMissing( $errors )
+
+ Param string $errors What apt-get said
+ Return bool Whether that is that packages can't be had
+
+=cut
+
+sub _tellMissing
+{
+    my ( $self, $errors ) = @_;
+
+    my @unknown = $errors =~ /^E: (?:Unable to locate package |Package ')([\w.+:-]+)/mg;
+    $self->_problem(
+        'The installer needs these packages, and no repository has them: ' . _few( @unknown )
+            . '. Look whether a repository is missing in /etc/apt.'
+    ) if @unknown;
+
+    my ( %missing, %reason );
+    while ( $errors =~ /^E: Failed to fetch (\S+)[ \t]+(.*)$/mg ) {
+        my ( $address, $reason ) = ( $1, $2 );
+        my ( $repository, $file ) = $address =~ m{^(.+?)/(?:pool/(?:.*/)?)?([^/]+)\z} or next;
+        # A password may be in it
+        $repository =~ s{//[^/@]*@}{//};
+        push @{ $missing{$repository} }, $file =~ s/_.*//r;
+        $reason{$repository} //= $reason =~ s/\s*\[IP:.*//r =~ s/\s+/ /gr;
+    }
+    $self->_problem( sprintf(
+        "The installer would stop halfway, because these packages can't be downloaded from %s: %s. The first answer was: %s. "
+            . "If this is a passing fault, try again later. If the repository has given up this release of Debian, upgrade the "
+            . "server to a newer one first, or add a repository to /etc/apt that still has the same versions of these packages.",
+        $_, _few( @{ $missing{$_} } ), $reason{$_}
+    )) for sort keys %missing;
+    !!( @unknown || %missing );
+}
+
+=item _apt( )
+
+ Return hashref dir: a directory for apt, which goes with this object; file: its
+                configuration; command: arrayref, apt-get that leaves the
+                system's lists and caches as they are
+
+=cut
+
+sub _apt
+{
+    my ( $self ) = @_;
+
+    $self->{'apt'} //= do {
+        # /tmp may be in memory, and too small for packages
+        my $dir = File::Temp->newdir( 'serverplane-migrate-XXXXXX', -w '/var/tmp' ? ( DIR => '/var/tmp' ) : ( TMPDIR => TRUE ));
+        for ( map { ( "$dir/$_", "$dir/$_/partial" ) } qw/ lists archives / ) {
+            mkdir $_, 0755 or die( "Couldn't create $_: $!\n" );
+        }
+        # apt downloads as a user of its own. What is secret here isn't readable
+        chmod 0755, "$dir" or die( "Couldn't set the permissions of $dir: $!\n" );
+        if ( $> == 0 && defined( my $uid = getpwnam( '_apt' ))) {
+            for ( map { "$dir/$_/partial" } qw/ lists archives / ) {
+                chown $uid, 0, $_ or die( "Couldn't set the owner of $_: $!\n" );
+            }
+        }
+
+        # Without the hooks, which change the caches of other programs
+        open my $fh, '>', "$dir/apt.conf" or die( "Couldn't create $dir/apt.conf: $!\n" );
+        print {$fh} <<"EOT";
 #clear APT::Update::Pre-Invoke;
 #clear APT::Update::Post-Invoke;
 #clear APT::Update::Post-Invoke-Success;
@@ -501,21 +640,23 @@ Dir::Cache::pkgcache "";
 Dir::Cache::srcpkgcache "";
 Dir::State::lists "$dir/lists";
 EOT
-    close $fh or die( "Couldn't write $dir/apt.conf: $!\n" );
+        close $fh or die( "Couldn't write $dir/apt.conf: $!\n" );
+        { dir => $dir, file => "$dir/apt.conf", command => [ 'apt-get', '--config-file', "$dir/apt.conf", '--quiet' ] };
+    };
+}
 
-    my $context = $self->{'context'};
-    my @apt = ( 'apt-get', '--config-file', "$dir/apt.conf", '--quiet' );
+=item _updateLists( @apt )
+
+=cut
+
+sub _updateLists
+{
+    my ( $self, @apt ) = @_;
+
     # It only warns when it can't get a list, and would find no upgrades then
-    $context->run( [ @apt, 'update' ], stderr => \my $errors, status => \my $status );
+    $self->{'context'}->run( [ @apt, 'update' ], stderr => \my $errors, status => \my $status );
     die( "the package lists couldn't be updated.\n$errors" )
         if $status || $errors =~ /^[WE]: (?:Failed to fetch|Some index files failed)/m;
-
-    my $output = $context->run( [ @apt, '--simulate', '--assume-yes', 'dist-upgrade' ] );
-    my ( $count ) = $output =~ /^(\d+) upgraded/m or die( "the output of apt-get is unknown\n" );
-    $self->_problem(
-        "The distribution has upgrades waiting, for this many packages: $count. "
-            . 'Install them first: apt-get update && apt-get dist-upgrade.'
-    ) if $count > 0;
 }
 
 =item _checkProgram( )
@@ -841,6 +982,20 @@ sub _slurp
     open my $fh, '<', $file or die( "Couldn't read $file: $!\n" );
     local $/;
     <$fh> // '';
+}
+
+=item _few( @names )
+
+ Return string A few of the names, and how many there are
+
+=cut
+
+sub _few
+{
+    my %seen;
+    my @names = sort grep { !$seen{$_}++ } @_;
+    @names > 5 ? join( ', ', @names[0 .. 4] ) . sprintf( ' and %d more (%d packages)', @names-5, scalar @names )
+        : join( ', ', @names ) . sprintf( ' (%d %s)', scalar @names, @names == 1 ? 'package' : 'packages' );
 }
 
 =item _hasOldPath( $text )

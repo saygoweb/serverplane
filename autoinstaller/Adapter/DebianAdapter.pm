@@ -33,7 +33,7 @@ use FindBin;
 use ServerPlane::Boolean;
 use ServerPlane::Bootstrapper;
 use ServerPlane::Cwd '$CWD';
-use ServerPlane::Debug qw/ debug error output /;
+use ServerPlane::Debug qw/ debug error getMessageByType output /;
 use ServerPlane::Dialog;
 use ServerPlane::Dir;
 use ServerPlane::EventManager;
@@ -206,6 +206,31 @@ EOF
     0;
 }
 
+=item packages( )
+
+ Do to the directory that new() got what preinstall() does to the system's without
+ a question: choose the alternatives, and set up repositories and preferences.
+ Nothing is installed
+
+ Return list The packages that preinstall() would install then. Die on failure
+
+=cut
+
+sub packages
+{
+    my ( $self ) = @_;
+
+    defined $self->{'aptDir'} or die( "This would change the system's repositories\n" );
+    my $check = sub { $_[0] and die( getMessageByType( 'error', { amount => 1, remove => TRUE } ) || "Unknown error\n" ); };
+    $check->( $self->_updateAptSourceList());
+    # What it returns are questions, or the status of a listener that failed
+    $check->( grep { !ref } $self->_getPackagesDialog());
+    $check->( $self->_processPackagesFile());
+    $check->( $self->_processAptRepositories());
+    $check->( $self->_processAptPreferences());
+    map { @{ $_ } } $self->{'preRequiredPackages'}, @{ $self->{'_dist'} }{qw/ packagesToInstall packagesToInstallDelayed /};
+}
+
 =item install( )
 
  See autoinstaller::Adapter::AbstractAdapter::install()
@@ -331,8 +356,25 @@ sub _init
         'ServerPlane Installer', 'noreply@serverplane.invalid'
     );
 
-    $self->_setupGetAddrInfoPrecedence();
+    # Nothing of the system changes when it is another directory: see _aptDir()
+    $self->_setupGetAddrInfoPrecedence() unless defined $self->{'aptDir'};
     $self;
+}
+
+=item _aptDir( )
+
+ serverplane-migrate lets this class set up the repositories in a copy of it, to
+ find out whether the packages can be downloaded: new( aptDir => $directory )
+
+ Return string The directory with the configuration of APT
+
+=cut
+
+sub _aptDir
+{
+    my ( $self ) = @_;
+
+    $self->{'aptDir'} // '/etc/apt';
 }
 
 =item _installPackages( )
@@ -654,10 +696,10 @@ sub _updateAptSourceList
     # one-line parser below finds no repositories at all and the installer
     # aborts with "Couldn't find any repository supporting main section".
     # Where .sources files exist they are the authority, so handle them first.
-    my @deb822 = glob '/etc/apt/sources.list.d/*.sources';
+    my @deb822 = glob $self->_aptDir() . '/sources.list.d/*.sources';
     return $self->_updateAptSourceListDeb822( \@deb822 ) if @deb822;
 
-    my $file = ServerPlane::File->new( filename => '/etc/apt/sources.list' );
+    my $file = ServerPlane::File->new( filename => $self->_aptDir() . '/sources.list' );
     my $fileC = $file->get();
 
     for my $section ( @{ $self->{'repositorySections'} } ) {
@@ -874,8 +916,8 @@ sub _processAptRepositories
     return 0 unless @{ $self->{'_dist'}->{'aptRepositoriesToRemove'} }
         || @{ $self->{'_dist'}->{'aptRepositoriesToAdd'} };
 
-    my $file = ServerPlane::File->new( filename => '/etc/apt/sources.list' );
-    my $rs = $file->copyFile( '/etc/apt/sources.list.bkp' );
+    my $file = ServerPlane::File->new( filename => $self->_aptDir() . '/sources.list' );
+    my $rs = $file->copyFile( $self->_aptDir() . '/sources.list.bkp' );
     return $rs if $rs;
 
     return 1 unless defined( my $fileC = $file->get() );
@@ -894,8 +936,8 @@ sub _processAptRepositories
     # stored in its own keyring under /etc/apt/keyrings and referenced from
     # the sources.list entry through the signed-by option, which is the
     # documented replacement. Distributions that still ship apt-key keep the
-    # previous behaviour.
-    my $hasAptKey = ServerPlane::ProgramFinder::find( 'apt-key' );
+    # previous behaviour, except in another directory than the system's.
+    my $hasAptKey = !defined $self->{'aptDir'} && ServerPlane::ProgramFinder::find( 'apt-key' );
 
     # Add APT repositories
     for my $repository ( @{ $self->{'_dist'}->{'aptRepositoriesToAdd'} } ) {
@@ -907,8 +949,8 @@ sub _processAptRepositories
                 =~ m{^\s*\S+://([^/\s]+)};
             $repositoryHost //= 'repository';
             $repositoryHost =~ s/[^A-Za-z0-9._-]/_/g;
-            $keyringFile = "/etc/apt/keyrings/serverplane-$repositoryHost.gpg";
-            ServerPlane::Dir->new( dirname => '/etc/apt/keyrings' )->make( {
+            $keyringFile = $self->_aptDir() . "/keyrings/serverplane-$repositoryHost.gpg";
+            ServerPlane::Dir->new( dirname => $self->_aptDir() . '/keyrings' )->make( {
                 user  => $::serverplaneConfig{'ROOT_USER'},
                 group => $::serverplaneConfig{'ROOT_GROUP'},
                 mode  => 0755
@@ -1037,7 +1079,8 @@ Pin-Priority: $pref->{'pinning_pin_priority'}
 EOF
     }
 
-    my $file = ServerPlane::File->new( filename => '/etc/apt/preferences.d/serverplane' );
+    my $path = $self->_aptDir() . '/preferences.d/serverplane';
+    my $file = ServerPlane::File->new( filename => $path );
 
     if ( length $fileC ) {
         $fileC =~ s/^\n//;
@@ -1048,7 +1091,7 @@ EOF
         return $rs;
     }
 
-    -f '/etc/apt/preferences.d/serverplane' ? $file->delFile() : 0;
+    -f $path ? $file->delFile() : 0;
 }
 
 =item _updatePackagesIndex( )

@@ -87,6 +87,12 @@ EOT
     }
 }
 
+# What the installer's code says is tested with apt, in ServerPlane-Migration-Packages.t
+{
+    no warnings 'redefine';
+    *ServerPlane::Migration::Packages::needed = sub { ( 'wget', 'php7.4-cli' ) };
+}
+
 sub spew
 {
     my ( $file, $text ) = @_;
@@ -105,7 +111,7 @@ sub server
     my $root = File::Temp->newdir();
     my %files = (
         '/etc/os-release'         => qq{PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nVERSION_ID="12"\nID=debian\n},
-        '/etc/imscp/imscp.conf'   => "BACKUP_DOMAINS = no\n",
+        '/etc/imscp/imscp.conf'   => "BACKUP_DOMAINS = no\nDATABASE_NAME = imscp\n",
         '/etc/imscp/listeners.d/10_local.pl' => "my \$file = '/etc/postfix/main.cf';\n",
         '/proc/self/mountinfo'    => $MOUNTS,
         '/var/lock/imscp.lock'    => '',
@@ -125,6 +131,7 @@ sub server
         [ qr/^getent /, [ '', 2 ] ],
         [ qr/^apt-get .* update$/, '' ],
         [ qr/^apt-get .* --simulate .*dist-upgrade$/, "Calculating upgrade...\n0 upgraded, 0 newly installed, 0 to remove.\n" ],
+        [ qr/^apt-get .* --download-only install -- wget php7\.4-cli$/, '' ],
         [ qr/imscp_panel -v$/, "PHP 7.4.33 (fpm-fcgi)\n" ],
         [ qr/^du /, "1000\t/etc/imscp\n1000\ttotal\n" ],
         [ qr/^df /, "     Avail\n10000000000\n" ]
@@ -412,6 +419,22 @@ problem( 'a list that can not be fetched', $answer->( qr/ update$/, [ '', 0, "W:
 problem( 'apt that fails', $answer->( qr/ update$/, [ '', 100, "E: no\n" ] ), qr/^Couldn't check waiting upgrades: .*E: no/s );
 problem( 'output that is not known', $answer->( qr/ dist-upgrade$/, 'x' ), qr/^Couldn't check waiting upgrades/ );
 
+# Packages that can't be downloaded
+{
+    my $fetch = sub { join '', ( map { "E: Failed to fetch $_  404  Not Found [IP: 192.0.2.1 443]\n" } @_ ), "E: Unable to fetch some archives\n" };
+    my $sury = 'https://packages.sury.org/php/pool/main/p/php7.4/';
+    problem( 'files that a repository has lost', $answer->( qr/ --download-only /, [ '', 100,
+        $fetch->( map { "${sury}php7.4-${_}_7.4.33-1_amd64.deb" } qw/ cli fpm gd curl xml zip zip / )
+    ] ), qr{from https://packages\.sury\.org/php: php7\.4-cli, php7\.4-curl, php7\.4-fpm, php7\.4-gd, php7\.4-xml and 1 more \(6 packages\)\. The first answer was: 404 Not Found\. .*newer} );
+    problem( 'a password of a repository', $answer->( qr/ --download-only /, [ '', 100, $fetch->( 'http://me:secret@x.test/a/b_1.deb' ) ] ),
+        qr{from http://x\.test/a: b \(1 package\)} );
+    problem( 'packages that no repository has', $answer->( qr/ --download-only /, [ '', 100,
+        "E: Unable to locate package one\nE: Package 'two' has no installation candidate\n"
+    ] ), qr/no repository has them: one, two \(2 packages\)/ );
+    problem( 'another fault of apt', $answer->( qr/ --download-only /, [ '', 100, "E: broken\n" ] ),
+        qr/^Couldn't check whether the packages can be downloaded: E: broken$/ );
+}
+
 # Installed program
 problem( "without $_", do { my $path = $_; sub { unlink "$_[1]$path" or die $! } },
     qr/isn't completely installed.*\n\Q$_\E$/s ) for '/var/www/imscp/gui/vendor/autoload.php',
@@ -419,7 +442,7 @@ problem( "without $_", do { my $path = $_; sub { unlink "$_[1]$path" or die $! }
 problem( 'an empty file', $file->( '/var/www/imscp/gui/public/index.php' ), qr{\n/var/www/imscp/gui/public/index\.php$} );
 
 # Warnings
-warns( 'customer backups', $file->( '/etc/imscp/imscp.conf', "BACKUP_DOMAINS = 0\n" ), qr/BACKUP_DOMAINS is 0/ );
+warns( 'customer backups', $file->( '/etc/imscp/imscp.conf', "BACKUP_DOMAINS = 0\nDATABASE_NAME = imscp\n" ), qr/BACKUP_DOMAINS is 0/ );
 warns( 'PHP 7.3', $answer->( qr/_panel -v$/, "PHP 7.3.33 (fpm-fcgi)\n" ), qr/runs on PHP 7\.3.*does not bring back/ );
 problem( 'an unknown PHP version', $answer->( qr/_panel -v$/, '' ), qr/^Couldn't check the panel's PHP version/ );
 warns( 'a listener file', $file->( '/etc/imscp/listeners.d/20_x.pl', "'/var/www/imscp/gui'" ),
@@ -432,6 +455,17 @@ warns( 'settings in the database', $table->( 'config',
 passes( 'paths that only look old', $file->( '/etc/imscp/listeners.d/20_x.pl',
     "/var/www/virtual/imscp.example.com /etc/imscp-mine /srv/etc/imscp"
 ));
+
+# After the migration, only that
+{
+    my $context = server();
+    $dir->( '/etc/serverplane' )->( $context, $context->{'root'} );
+    is_deeply [ FakeChecks->new( $context )->items() ], [], 'no pending work and no errors';
+    $table->( 'domain', 'toadd', 'it broke' )->( $context );
+    my @found = FakeChecks->new( $context )->items();
+    is scalar @found, 1, 'the one table that has both';
+    like $found[0], qr/^Domains: 1 pending, 1 in error\./, 'is told';
+}
 
 # Everything in one run
 {
