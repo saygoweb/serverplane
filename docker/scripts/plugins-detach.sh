@@ -7,7 +7,7 @@
 # fails differently depending on which one you forget.
 #
 # The symlinks have to go because the installer builds the new tree under
-# /tmp/serverplane in two steps that both reach gui/plugins. _buildFrontendFiles()
+# /tmp/serverplane-install-* in two steps that both reach gui/plugins. _buildFrontendFiles()
 # copies $FindBin::Bin/gui — this checkout — and _savePersistentData() then
 # copies the live PLUGINS_DIR over the top (autoinstaller/Functions.pm:333
 # and :648). On a normal server the first copy carries no plugins, because
@@ -16,7 +16,7 @@
 # ServerPlane::File::copyFile cannot write a symlink over one that exists:
 #
 #   Couldn't copy the '.../gui/plugins/SGW_X' symlink to
-#   '/tmp/serverplane/.../gui/plugins/SGW_X': File exists
+#   '/tmp/serverplane-install-.../gui/plugins/SGW_X': File exists
 #
 # The database rows have to go because Servers::sqld::mysql::installer's
 # _setupDatabase() boots the panel application, and ServerPlane\Application::
