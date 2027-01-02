@@ -60,6 +60,7 @@ sub old
         '/etc/nginx/imscp_pma.conf'         => 'pma',
         $GUARD                              => 'closed',
         '/etc/cron.d'                       => undef,
+        '/usr/local/lib'                    => undef,
         '/usr/local/sbin'                   => undef
     );
     spew( saved( $s, $_->[0] ), $_->[1], 0644 ) for
@@ -176,6 +177,47 @@ subtest 'it is killed' => sub {
         'the next try begins with the converted configuration and the whole old program';
 };
 
+# Where customers' sites are while it isn't there
+my $POOL = '/etc/php/7.4/fpm/pool.d/cust.conf';
+my $UNIT = '/usr/local/lib/systemd/system/serverplane_migration_interim.service';
+
+subtest "customers' services when it doesn't end" => sub {
+    for my $status ( 1, 137 ) {
+        my $s = old();
+        spew( $s->path( $POOL ), 'pool' );
+        my $unit;
+        $s->{'answers'}->{'//serverplane-autoinstall'} = sub {
+            $unit = -f $s->path( $UNIT );
+            unlink $s->path( $POOL ) or die;
+            $s->{'active'}->{'apache2'} = 0;
+            install( @_ );
+            $status;
+        };
+        like error( sub { $STEP->apply( $s ) } ), qr/^The installer /, "status $status";
+        ok $unit, 'the unit for a restart was there before';
+        is slurp( $s->path( $POOL )), 'pool', 'their files are back';
+        ok $s->{'active'}->{'apache2'}, 'and they are started again';
+        ok !-e $s->path( '/etc/cron.d/serverplane' ), "the panel's jobs don't run";
+        ok load( $s->backup( 'installer.json' ))->{'restored'}, 'a restart has nothing more to do';
+
+        $s->{'answers'}->{'//serverplane-autoinstall'} = \&install;
+        $STEP->apply( $s );
+        ok !-e $s->path( $UNIT ), 'the unit is gone when it has ended';
+    }
+};
+
+subtest 'undoing it is interrupted' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    my ( $unit, $state );
+    local *ServerPlane::Migration::Database::restore = sub {
+        ( $unit, $state ) = ( -f $s->path( $UNIT ), load( $s->backup( 'installer.json' )) );
+        die "killed\n";
+    };
+    is error( sub { $STEP->undo( $s ) } ), "killed\n", 'in the middle';
+    ok $unit && $state->{'undoing'} && !$state->{'restored'}, 'a restart would put the files back';
+};
+
 subtest 'undone' => sub {
     my $s = old();
     @database = ();
@@ -193,7 +235,7 @@ subtest 'undone' => sub {
         "customers' services are to be restarted, the database first, and no others";
     ok -f $s->path( $GUARD ), 'the panel is still closed';
     my @mounts = grep { !/reset-failed/ } $s->ran( qr/mountall/ );
-    is_deeply [ grep { !/is-active/ } @mounts ], [ 'systemctl stop serverplane_mountall.service', "/usr/bin/perl /var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
+    is_deeply [ grep { !/is-active/ } @mounts ], [ 'systemctl stop serverplane_mountall.service', "/usr/bin/perl /var/backups/serverplane-migration/files/var/www/imscp/engine/tools/imscp-mountall stop", 'systemctl restart imscp_mountall.service' ],
         "customers' mounts are the old service's again";
 };
 

@@ -25,6 +25,7 @@ use JSON::PP ();
 use ServerPlane::Migration::Context;
 use ServerPlane::Migration::Database;
 use ServerPlane::Migration::Files qw/ copy expand load makeDir remove save saved slurp /;
+use ServerPlane::Migration::Interim;
 use ServerPlane::Migration::Names;
 use ServerPlane::Migration::Restore;
 use ServerPlane::Migration::Services;
@@ -44,22 +45,18 @@ use ServerPlane::Migration::Step::User;
 
  In the backup directory:
 
-  installer.json  { state: running | failed | done }. When it is running and we
-                  are here, the installer was killed
+  installer.json  { state: running | failed | done, undoing, restored }. When it
+                  is running and we are here, the installer was killed.
+                  restored: customers' services have their files again
   converted/      The configuration that the last try began with
   after.json      What the installer, and this step, made of the files
+  interim/        See Interim: for customers' services when it doesn't end
 
 =cut
 
 my $STATE = 'installer.json';
 my $OWN_CONF = '/etc/serverplane';
 my @NEW_SERVICES = qw/ serverplane_panel serverplane_daemon serverplane_traffic /;
-
-# Those that read what is put back, in the order to restart them
-my @CUSTOMER_SERVICES = (
-    qr/^(?:mariadb|mysql)\z/, qr/^php[\d.]+-fpm\z/, qr/^(?:bind9|named)\z/, qr/^(?:courier-.+|dovecot)\z/, qr/^postfix\z/,
-    qr/^(?:proftpd|vsftpd)\z/, qr/^apache2\z/, qr/^nginx\z/, qr/^cron\z/
-);
 
 =head1 CLASS METHODS
 
@@ -94,6 +91,10 @@ sub apply
     # failure that is whole, and an administrator may have corrected it since
     ( $state->{'state'} // '' ) eq 'running' ? _putConverted( $context ) : _keepConverted( $context );
 
+    # As above: what was put back is whole
+    ServerPlane::Migration::Interim->keep( $context ) if !$state->{'state'} || $state->{'restored'};
+    ServerPlane::Migration::Interim->addUnit( $context );
+
     _setState( $context, 'running' );
     my $checkout = $class->_checkout();
     # The installer takes the locks of the new jobs, and one has no other name
@@ -106,14 +107,20 @@ sub apply
         outputToLog => 1, holdLock => ServerPlane::Migration::Context::LOCK_FILE, status => \my $status
     );
     my $log = $context->backup( 'migrate.log' );
-    # By a signal. When it gives up itself, the status can be 255
-    die( "The installer was killed. Its output is in $log.\n" ) if $status > 128 && $status <= 128 + 64;
-
     if ( $status ) {
+        # By a signal. When it gives up itself, the status can be 255
+        my $killed = $status > 128 && $status <= 128 + 64;
+        # After a failure the state must not be running: see above
+        _setState( $context, 'failed' ) unless $killed;
+        my $restored = eval { ServerPlane::Migration::Interim->putBackAndRestart( $context ) };
+        my $problem = $@;
         ServerPlane::Migration::Step::Close->ensureClosed( $context );
-        _remember( $context );
-        _setState( $context, 'failed' );
-        die( "The installer has failed with status $status. Its output is in $log.\n" );
+        _remember( $context ) unless $killed;
+        _setState( $context, $killed ? 'running' : 'failed', restored => JSON::PP::true ) if $restored;
+        die( sprintf(
+            "The installer %s. Its output is in %s.\n%s", $killed ? 'was killed' : "has failed with status $status", $log,
+            length $problem ? "Customers' services couldn't get their files back: $problem" : ''
+        ));
     }
 
     ServerPlane::Migration::Step::Close->ensureClosed( $context );
@@ -124,13 +131,18 @@ sub apply
     ServerPlane::Migration::Services::restart( $context, 'serverplane_mountall' );
     _remember( $context );
     _setState( $context, 'done' );
+    ServerPlane::Migration::Interim->removeUnit( $context );
 }
 
 sub undo
 {
     my ( undef, $context ) = @_;
 
-    my $state = load( $context->backup( $STATE )) or return;
+    my $state = load( $context->backup( $STATE )) or return ServerPlane::Migration::Interim->removeUnit( $context );
+
+    # The server may be restarted before this has ended, too
+    ServerPlane::Migration::Interim->addUnit( $context );
+    _setState( $context, $state->{'state'}, undoing => JSON::PP::true );
 
     # Nothing of ServerPlane works on the server from here on
     remove( $context->path( ServerPlane::Migration::Names::NEW_CRON ));
@@ -148,19 +160,16 @@ sub undo
     ServerPlane::Migration::Services::reloadUnits( $context );
     # Only the entry in systemd's list: its program is gone
     ServerPlane::Migration::Services::stop( $context, 'serverplane_mountall' );
-    # The old service doesn't look at what is mounted already
-    $context->run( [
-        '/usr/bin/perl', ServerPlane::Migration::Names::OLD_ROOT . '/engine/tools/imscp-mountall', 'stop' # old name
-    ], status => \my $ignored );
+    ServerPlane::Migration::Step::SystemFiles->unmount( $context );
     ServerPlane::Migration::Services::restart( $context, 'imscp_mountall' ); # old name
 
-    my $active = load( $context->backup( 'active.json' )) // [];
-    my @restart = map { my $pattern = $_; grep { $_ =~ $pattern } @{ $active } } @CUSTOMER_SERVICES;
-    ServerPlane::Migration::Services::start( $context, grep { /$CUSTOMER_SERVICES[0]/ } @restart );
+    my @restart = ServerPlane::Migration::Interim->customerServices( $context );
+    ServerPlane::Migration::Services::start( $context, grep { /^(?:mariadb|mysql)\z/ } @restart );
     ServerPlane::Migration::Database::restore( $context );
 
     # The user and the directories get their old names first
     save( $context->backup( 'restart.json' ), JSON::PP->new()->encode( \@restart ));
+    ServerPlane::Migration::Interim->removeUnit( $context );
     remove( $context->backup( $STATE ));
 }
 
@@ -188,15 +197,15 @@ sub _checkout
 
 =over 4
 
-=item _setState( $context, $state )
+=item _setState( $context, $state [, %more ] )
 
 =cut
 
 sub _setState
 {
-    my ( $context, $state ) = @_;
+    my ( $context, $state, %more ) = @_;
 
-    save( $context->backup( $STATE ), JSON::PP->new()->encode( { state => $state } ));
+    save( $context->backup( $STATE ), JSON::PP->new()->canonical()->encode( { state => $state, %more } ));
 }
 
 =item _remember( $context )

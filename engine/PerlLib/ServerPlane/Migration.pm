@@ -100,6 +100,7 @@ my @BACKUP_PATHS = (
     '/etc/sysctl.d',
     '/etc/systemd',
     '/etc/tmpfiles.d',
+    '/usr/local/sbin/maillogconvert.pl',
     '/usr/local/sbin/vlogger',
     '/var/spool/cron/crontabs'
 );

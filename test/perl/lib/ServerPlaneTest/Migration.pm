@@ -163,20 +163,6 @@ sub survives
         my $contents = $server->contents();
         $ignore ? { map { $_ => $contents->{$_} } grep { $_ !~ $ignore } keys %{ $contents } } : $contents;
     };
-    my $killedAt = sub {
-        my ( $code, $number ) = @_;
-        defined( my $pid = fork ) or die "fork: $!";
-        unless ( $pid ) {
-            ( $changes, $fatal ) = ( 0, $number );
-            my $error = error( $code );
-            print STDERR $error unless $error eq 'no error';
-            POSIX::_exit( $error eq 'no error' ? 0 : 1 );
-        }
-        waitpid $pid, 0;
-        die "the step failed\n" unless $? >> 8 == 99 || $? == 0;
-        $? != 0;
-    };
-
     my $server = $make->();
     my $before = $view->( $server );
     $step->apply( $server );
@@ -192,12 +178,12 @@ sub survives
     my ( @again, @undone );
     while ( 1 ) {
         $server = $make->();
-        last unless $killedAt->( sub { $step->apply( $server ) }, $count + 1 );
+        last unless killedAt( sub { $step->apply( $server ) }, $count + 1 );
         $count++;
         $step->apply( $server );
         push @again, $count unless same( $server->contents(), $after );
         $server = $make->();
-        $killedAt->( sub { $step->apply( $server ) }, $count );
+        killedAt( sub { $step->apply( $server ) }, $count );
         $step->undo( $server );
         push @undone, $count unless same( $view->( $server ), $before );
     }
@@ -210,12 +196,29 @@ sub survives
     while ( 1 ) {
         $server = $make->();
         $step->apply( $server );
-        last unless $killedAt->( sub { $step->undo( $server ) }, $count + 1 );
+        last unless killedAt( sub { $step->undo( $server ) }, $count + 1 );
         $count++;
         $step->undo( $server );
         push @undone, $count unless same( $view->( $server ), $before );
     }
     is "@undone", '', "undoing it ended before any of its $count changes and repeated";
+}
+
+# Run it in a process that ends before the change with this number.
+# Return bool Whether there were that many
+sub killedAt
+{
+    my ( $code, $number ) = @_;
+    defined( my $pid = fork ) or die "fork: $!";
+    unless ( $pid ) {
+        ( $changes, $fatal ) = ( 0, $number );
+        my $error = error( $code );
+        print STDERR $error unless $error eq 'no error';
+        POSIX::_exit( $error eq 'no error' ? 0 : 1 );
+    }
+    waitpid $pid, 0;
+    die "the step failed\n" unless $? >> 8 == 99 || $? == 0;
+    $? != 0;
 }
 
 sub same

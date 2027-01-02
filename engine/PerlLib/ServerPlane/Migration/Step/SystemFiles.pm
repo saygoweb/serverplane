@@ -129,6 +129,20 @@ sub finish
     ServerPlane::Migration::Services::reloadUnits( $context );
 }
 
+=item unmount( $context )
+
+ Before one of the services for mounts is started: they don't look at what is
+ mounted already, and then it is there twice
+
+=cut
+
+sub unmount
+{
+    my ( undef, $context ) = @_;
+
+    $context->run( [ '/usr/bin/perl', _oldProgram( $context ), 'stop' ], status => \my $ignored );
+}
+
 =back
 
 =head1 PRIVATE FUNCTIONS
@@ -143,12 +157,7 @@ sub _addInterim
 {
     my ( $context ) = @_;
 
-    my $program = ServerPlane::Migration::Files::saved(
-        $context, ServerPlane::Migration::Names::OLD_ROOT . '/engine/tools/imscp-mountall' # old name
-    );
-    # In the tests, the path of the server
-    $program = substr $program, length( $context->path( '/' )) - 1;
-
+    my $program = _oldProgram( $context );
     my ( $link, $file ) = map { $context->path( $_ ) } @INTERIM;
     makeDir( $link =~ s{/[^/]*\z}{}r );
     save( $file, <<"EOT_UNIT", 0644 );
@@ -166,6 +175,22 @@ ExecStart=/usr/bin/perl $program start
 WantedBy=multi-user.target
 EOT_UNIT
     putLink( $INTERIM[1], $link );
+}
+
+=item _oldProgram( $context )
+
+ Return string Path on the server of the old program for mounts, in the backup
+
+=cut
+
+sub _oldProgram
+{
+    my ( $context ) = @_;
+
+    my $program = ServerPlane::Migration::Files::saved(
+        $context, ServerPlane::Migration::Names::OLD_ROOT . '/engine/tools/imscp-mountall' # old name
+    );
+    substr $program, length( $context->path( '/' )) - 1;
 }
 
 =item _newKeyring( $text )

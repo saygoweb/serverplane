@@ -221,6 +221,9 @@ sub swap
     my ( $new, $old ) = ( $to . $SUFFIX, "$to$SUFFIX-old" );
     tidy( $to );
     $context->run( [ 'cp', '--archive', '--no-target-directory', '--', $from, $new ] );
+    # On the disk, before the one that is there goes
+    $context->run( [ 'sync' ] );
+    return remove( $new ) if isThere( $to ) && exchange( $new, $to );
     _rename( $to, $old ) if isThere( $to );
     _rename( $new, $to );
     remove( $old );

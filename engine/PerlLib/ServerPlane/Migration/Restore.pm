@@ -99,17 +99,36 @@ sub restore
                     next;
                 }
                 push @replaced, $path;
-                _keep( $context, $path );
+                keep( $context, $path, 'replaced' );
             } elsif ( !$after && $path =~ m{^/(?:etc|var/spool)/} ) {
-                _keep( $context, $path );
+                keep( $context, $path, 'replaced' );
             }
             defined $was->{$_} ? push @back, [ $path, $was->{$_}, !length ] : push @away, [ $path, $is->{$_} ];
         }
     }
 
+    replace( $context, 'files', \@back, \@away );
+    { kept => \@kept, replaced => \@replaced };
+}
+
+=item replace( $context, $copies, \@back, \@away )
+
+ Param string $copies Directory with copies of files by their paths, in the
+                      backup directory
+ Param arrayref \@back [ $path, $was, $isTop ] of what to put back: what survey()
+                       said about it, and whether it is a path of the backup
+                       itself. A directory comes before what is in it
+ Param arrayref \@away [ $path, $is ] of what to remove
+
+=cut
+
+sub replace
+{
+    my ( $context, $copies, $back, $away ) = @_;
+
     # Both at once is no harm for a service, neither is
-    _putBack( $context, @{ $_ } ) for @back;
-    for ( reverse @away ) {
+    _putBack( $context, $copies, @{ $_ } ) for @{ $back };
+    for ( reverse @{ $away } ) {
         my ( $path, $is ) = @{ $_ };
         my $file = $context->path( $path );
         if ( $is =~ /^directory/ ) {
@@ -119,8 +138,23 @@ sub restore
             remove( $file );
         }
     }
+}
 
-    { kept => \@kept, replaced => \@replaced };
+=item keep( $context, $path, $where )
+
+ Copy a file to this directory in the backup directory. What an earlier try has
+ put there isn't replaced
+
+=cut
+
+sub keep
+{
+    my ( $context, $path, $where ) = @_;
+
+    my ( $from, $to ) = ( $context->path( $path ), $context->backup( "$where$path" ));
+    return if isThere( $to ) || !isThere( $from ) || !-l $from && !-f $from;
+    makeDir( dirname( $to ));
+    copy( $context, $from, $to );
 }
 
 =item putProgram( $context [, @directories ] )
@@ -160,35 +194,17 @@ sub _tops
     sort keys %tops;
 }
 
-=item _keep( $context, $path )
+=item _putBack( $context, $copies, $path, $was, $isTop )
 
- Copy a file to replaced/. What an earlier try has put there isn't replaced
-
-=cut
-
-sub _keep
-{
-    my ( $context, $path ) = @_;
-
-    my ( $from, $to ) = ( $context->path( $path ), $context->backup( "replaced$path" ));
-    return if isThere( $to ) || !isThere( $from ) || !-l $from && !-f $from;
-    makeDir( dirname( $to ));
-    copy( $context, $from, $to );
-}
-
-=item _putBack( $context, $path, $was, $isTop )
-
- Param string $was What survey() said about it
- Param bool $isTop Whether it is a path of the backup itself: then a link in
-                   place of the directory is the administrator's
+ Param bool $isTop In place of such a directory, a link is the administrator's
 
 =cut
 
 sub _putBack
 {
-    my ( $context, $path, $was, $isTop ) = @_;
+    my ( $context, $copies, $path, $was, $isTop ) = @_;
 
-    my ( $from, $to ) = ( saved( $context, $path ), $context->path( $path ));
+    my ( $from, $to ) = ( $context->backup( "$copies$path" ), $context->path( $path ));
     if ( my ( $mode, $uid, $gid ) = $was =~ /^directory (\d+) (\d+) (\d+)/ ) {
         # Its content follows
         unless ( -d $to && ( $isTop || !-l $to )) {
