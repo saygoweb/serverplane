@@ -37,10 +37,12 @@ my ( @calls, %behaviour );
     sub undo { call( 'undo', @_ ) }
     @FakeStep::A::ISA = @FakeStep::B::ISA = @FakeStep::C::ISA = 'FakeStep';
     *FakeStep::A::resume = sub { call( 'resume', @_ ) };
+    *FakeStep::A::finish = sub { call( 'finish', @_ ) };
 
     package FakeMigration;
     our @ISA = 'ServerPlane::Migration';
     sub steps { map { "FakeStep::$_" } qw/ A B C / }
+    sub _failures { push @calls, 'verify'; $behaviour{'verify'} ? $behaviour{'verify'}->() : () }
 }
 
 sub slurp
@@ -100,13 +102,39 @@ subtest 'a migration' => sub {
     my $server = server();
     my @during;
     is run( $server, 'migrate', 'apply B' => sub { push @during, states( $server ) } ), '', 'succeeds';
-    is_deeply \@calls, [ 'apply A', 'apply B', 'apply C' ], 'each step once, in order';
+    is_deeply \@calls, [ 'apply A', 'apply B', 'apply C', 'verify', 'finish A' ], 'each step once, in order, and the end';
     is_deeply \@during, [ 'done started none' ], 'a step is in the journal before it is applied';
     is states( $server ), 'done done done', 'all done';
-    is $server->{'output'}, "Do A\nDo B\nDo C\n", 'the administrator sees the steps';
+    is $server->{'output'}, "Do A\nDo B\nDo C\nCheck the result\n", 'the administrator sees the steps';
     like slurp( $server->{'context'}->backup( 'migrate.log' )), qr/Do A\n.*Do B\n.*Do C\n/, 'and they are logged';
-    ok !$server->{'journal'}->verified(), 'the steps alone do not make it verified';
-    like run( $server, 'migrate' ), qr/--resume.*--rollback/, 'a second one is refused before it is verified';
+    ok $server->{'journal'}->finished(), 'it is finished';
+};
+
+subtest 'verifying' => sub {
+    my $server = server();
+    my $error = run( $server, 'migrate', verify => sub { ( "One is wrong.\n", 'Two is' ) } );
+    like $error, qr/^The server is not as it should be:\n - One is wrong\.\n - Two is\n\n/, 'what is wrong is named';
+    like $error, qr/stays closed.*--resume.*--rollback/s, 'with the ways on';
+    is_deeply \@calls, [ 'apply A', 'apply B', 'apply C', 'verify' ], 'and nothing is opened';
+    ok !$server->{'journal'}->verified(), 'it is not verified';
+    like run( $server, 'migrate' ), qr/--resume.*--rollback/, 'a second migration is refused';
+
+    is run( $server, 'resume' ), '', 'after the repair';
+    is_deeply \@calls, [ 'resume A', 'verify', 'finish A' ], 'only that is done again';
+    ok $server->{'journal'}->finished(), 'it is finished';
+};
+
+subtest 'opening fails' => sub {
+    my $server = server();
+    my $fail = sub { die "no nginx\n" };
+    like run( $server, 'migrate', 'finish A' => $fail ), qr/verified, but opening it again failed: no nginx\n.*--resume/s, 'it says so';
+    ok $server->{'journal'}->verified() && !$server->{'journal'}->finished(), 'and how far it got';
+    like run( $server, 'migrate' ), qr/still closed\. Open it with --resume/, 'no second migration';
+    like run( $server, 'rollback' ), qr/no way back/, 'and no way back';
+    is_deeply \@calls, [], 'nothing is done';
+    is run( $server, 'resume' ), '', '--resume';
+    is_deeply \@calls, [ 'finish A' ], 'only opens it';
+    like run( $server, 'resume' ), qr/already/, 'once';
 };
 
 subtest 'a failing step' => sub {
@@ -121,10 +149,8 @@ subtest 'a failing step' => sub {
     is_deeply \@calls, [], 'and does nothing';
 
     is run( $server, 'resume' ), '', 'it can be resumed';
-    is_deeply \@calls, [ 'resume A', 'apply B', 'apply C' ], 'from the step that failed';
+    is_deeply \@calls, [ 'resume A', 'apply B', 'apply C', 'verify', 'finish A' ], 'from the step that failed';
     is states( $server ), 'done done done', 'to the end';
-    is run( $server, 'resume' ), '', 'again, as verifying may need it';
-    is_deeply \@calls, [ 'resume A' ], 'with nothing left to apply';
 };
 
 subtest 'killed' => sub {
@@ -150,7 +176,7 @@ subtest 'killed' => sub {
         is $?, 9, "killed $name";
         is states( $server ), $states, 'the journal says where';
         is run( $server, 'resume' ), '', 'resumed';
-        is_deeply \@calls, $resumed, 'with the steps that are not recorded as done';
+        is_deeply \@calls, [ @{ $resumed }, 'verify', 'finish A' ], 'with the steps that are not recorded as done';
         is states( $server ), 'done done done', 'to the end';
     }
 };
@@ -195,7 +221,7 @@ subtest 'after a rollback' => sub {
     open my $h, '>', $old or die $!;
     close $h;
     is run( $server, 'migrate' ), '', 'a new migration can start';
-    is_deeply \@calls, [ 'apply A', 'apply B', 'apply C' ], 'with every step';
+    is_deeply \@calls, [ 'apply A', 'apply B', 'apply C', 'verify', 'finish A' ], 'with every step';
     ok !-e $old, 'without the old backup';
     my ( $aside ) = $server->{'output'} =~ /rolled back is in (\S+) now/;
     ok defined $aside && -e "$server->{'root'}$aside/database.sql", 'which has been set aside';
@@ -203,7 +229,7 @@ subtest 'after a rollback' => sub {
 };
 
 subtest 'verified' => sub {
-    my $server = server( 'start A', 'done A', 'verified' );
+    my $server = server( 'start A', 'done A', 'verified', 'finished' );
     like run( $server, 'migrate' ), qr/already/, 'no second migration';
     like run( $server, 'resume' ), qr/already/, 'nothing to resume';
     like run( $server, 'rollback' ), qr/no way back/, 'no way back';

@@ -165,6 +165,25 @@ sub verified
     TRUE;
 }
 
+=item finished( [ $set ] )
+
+ Param bool $set OPTIONAL True to record that what was closed for the migration
+                 is open again. Only after verified()
+ Return bool Whether it is. Die on failure
+
+=cut
+
+sub finished
+{
+    my ( $self, $set ) = @_;
+
+    my $finished = $self->_read()->{'finished'};
+    return $finished if $finished || !$set;
+
+    $self->_append( 'finished' );
+    TRUE;
+}
+
 =back
 
 =head1 PRIVATE METHODS
@@ -187,7 +206,7 @@ sub _enter
 =item _read( )
 
  Return hashref states: step => state; order: names of the steps; last: the last
-                event, undef if none; verified: bool; size: bytes that count
+                event, undef if none; verified, finished: bool; size: bytes that count
 
 =cut
 
@@ -195,7 +214,7 @@ sub _read
 {
     my ( $self ) = @_;
 
-    my %journal = ( states => {}, order => [], last => undef, verified => FALSE, size => 0 );
+    my %journal = ( states => {}, order => [], last => undef, verified => FALSE, finished => FALSE, size => 0 );
 
     open my $fh, '<:raw', $self->{'file'} or do {
         return \%journal if $!{'ENOENT'};
@@ -208,9 +227,9 @@ sub _read
             push @{ $journal{'order'} }, $2 unless exists $journal{'states'}->{$2};
             $journal{'states'}->{$2} = $STATE_AFTER{$1};
             $journal{'last'} = $1;
-        } elsif ( $line =~ /^\S+ verified\n\z/ ) {
-            $journal{'verified'} = TRUE;
-            $journal{'last'} = 'verified';
+        } elsif ( $line =~ /^\S+ (verified|finished)\n\z/ ) {
+            $journal{$1} = TRUE;
+            $journal{'last'} = $1;
         } else {
             die( "Line $. of $self->{'file'} is damaged\n" );
         }

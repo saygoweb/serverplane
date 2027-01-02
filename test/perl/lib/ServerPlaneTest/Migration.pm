@@ -84,7 +84,7 @@ sub contents
 
 # cp is the real one. systemctl knows what is active; anything else does nothing,
 # or what $server->{'answers'}->{ its name } does with the arguments and returns:
-# the exit status, and its stdout
+# the exit status, and its stdout. wget gets the login page of a panel that works
 sub run
 {
     my ( $self, $command, %options ) = @_;
@@ -97,6 +97,8 @@ sub run
     if ( my $answer = $self->{'answers'}->{$name} ) {
         ( $status, $output ) = $answer->( $self, \@arguments, \%options );
         $output //= '';
+    } elsif ( $name eq 'wget' ) {
+        $output = '<form><input type="text" name="uname"></form>';
     } elsif ( $name eq 'systemctl' ) {
         my ( $action, @rest ) = @arguments;
         my ( $service ) = map { /^(.+)\.service$/ } @rest;

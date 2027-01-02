@@ -37,6 +37,9 @@ use ServerPlane::InstalledNames;
   resume( $context )  OPTIONAL. Called in a later run, before anything else, for
                       a step that is done: to take again what doesn't outlive a
                       process, such as locks
+  finish( $context )  OPTIONAL. Called when the migration has been verified, and
+                      again if that failed: to end what was only for the time of
+                      the migration
 
  $context is a ServerPlane::Migration::Context.
 
@@ -184,7 +187,9 @@ sub unfinished
     my ( $self ) = @_;
 
     my $journal = $self->{'journal'};
-    return 'This server has been moved to ServerPlane already.' if $journal->verified();
+    return 'This server has been moved to ServerPlane already.' if $journal->finished();
+    return 'This server has been moved to ServerPlane, but the panel is still closed. Open it with --resume.'
+        if $journal->verified();
     return 'Going back to i-MSCP is not finished. Continue with --rollback.' # old name
         if $journal->rollingBack();
     return 'A migration has begun and is not finished. Continue with --resume, or go back with --rollback.'
@@ -209,7 +214,8 @@ sub refusal
 
 =item migrate( )
 
- Apply all steps. The server must have been checked.
+ Apply all steps, verify the result and open the panel. The server must have
+ been checked.
 
  Return void, die on failure
 
@@ -228,11 +234,14 @@ sub migrate
     $self->_begin();
     $self->{'context'}->say( "The backup of the migration that was rolled back is in $aside now." ) if defined $aside;
     $self->_apply();
+    $self->_verify();
+    $self->_finish();
 }
 
 =item resume( )
 
- Apply the steps that are not done yet, after an interruption or a failure
+ Apply the steps that are not done yet, after an interruption or a failure, and
+ verify the result. When that was done, only open the panel
 
  Return void, die on failure
 
@@ -243,13 +252,17 @@ sub resume
     my ( $self ) = @_;
 
     my $journal = $self->{'journal'};
-    die( $self->unfinished() . "\n" ) if $journal->verified() || $journal->rollingBack();
+    die( $self->unfinished() . "\n" ) if $journal->finished() || $journal->rollingBack();
     $journal->steps() or die( "There is no unfinished migration to resume.\n" );
     $self->_assertKnownSteps();
 
     $self->_begin();
-    $self->_resumeSteps();
-    $self->_apply();
+    unless ( $journal->verified()) {
+        $self->_resumeSteps();
+        $self->_apply();
+        $self->_verify();
+    }
+    $self->_finish();
 }
 
 =item rollback( )
@@ -332,6 +345,63 @@ sub _apply
         ));
         $journal->done( $step->name());
     }
+}
+
+=item _verify( )
+
+ Look whether the server works and has all that it had. After that there is no
+ way back: what customers change from then on would be lost
+
+=cut
+
+sub _verify
+{
+    my ( $self ) = @_;
+
+    my ( $context, $journal ) = @{ $self }{qw/ context journal /};
+    $context->say( 'Check the result' );
+    my @failures = $self->_failures();
+    die( sprintf(
+        "The server is not as it should be:\n%s\n\n"
+            . "So the panel stays closed to others. Solve the problem and run serverplane-migrate --resume, which checks again,\n"
+            . "or go back with serverplane-migrate --rollback.\n",
+        join "\n", map { ' - ' . _reason( $_ ) =~ s/\n/\n   /gr } @failures
+    )) if @failures;
+    $journal->verified( 1 );
+}
+
+=item _failures( )
+
+ Return list What is wrong: see ServerPlane::Migration::Verify
+
+=cut
+
+sub _failures
+{
+    my ( $self ) = @_;
+
+    require ServerPlane::Migration::Verify;
+    ServerPlane::Migration::Verify->new( $self->{'context'} )->run();
+}
+
+=item _finish( )
+
+=cut
+
+sub _finish
+{
+    my ( $self ) = @_;
+
+    my ( $context, $journal ) = @{ $self }{qw/ context journal /};
+    for my $step ( reverse $self->steps()) {
+        next unless $step->can( 'finish' );
+        eval { $step->finish( $context ); 1 } or die( sprintf(
+            "The server has been moved to ServerPlane and verified, but opening it again failed: %s\n\n"
+                . "Solve the problem and run serverplane-migrate --resume.\n",
+            _reason( $@ )
+        ));
+    }
+    $journal->finished( 1 );
 }
 
 =item _resumeSteps( )

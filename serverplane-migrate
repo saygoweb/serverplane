@@ -106,7 +106,10 @@ sub main
         $migration->migrate();
     }
 
-    $context->say( $options{'rollback'} ? "The server runs $OLD again." : 'All steps are done.' );
+    $context->say( $options{'rollback'}
+        ? "The server runs $OLD again, and the panel is open."
+        : 'The server runs ServerPlane. Everything has been checked, and the panel is open. --rollback is not possible any more.'
+    );
     0;
 }
 

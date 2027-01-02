@@ -22,8 +22,9 @@ use ServerPlane::Compat;
 use JSON::PP ();
 use ServerPlane::Migration;
 use ServerPlane::Migration::Database;
-use ServerPlane::Migration::Files qw/ copy expand load makeDir remove save saved survey /;
+use ServerPlane::Migration::Files qw/ copy expand load makeDir remove save saved slurp survey /;
 use ServerPlane::Migration::Services;
+use ServerPlane::Migration::Verify;
 
 =head1 DESCRIPTION
 
@@ -36,6 +37,8 @@ use ServerPlane::Migration::Services;
                   See Database
   accounts/       passwd and group
   active.json     The services that were active
+  counts.json     How many accounts of each kind there are, and the plugins: see
+                  Verify
   unit-files.txt, packages.txt
                   Which units are enabled, and the versions of the packages
 
@@ -79,15 +82,15 @@ sub apply
 
     ServerPlane::Migration::Database::backup( $context );
 
+    ServerPlane::Migration::Verify->new( $context )->snapshot();
+
     makeDir( $context->backup( 'accounts' ));
     copy( $context, $context->path( "/etc/$_" ), $context->backup( "accounts/$_" )) for qw/ passwd group /;
     save( $context->backup( 'active.json' ), JSON::PP->new()->encode( [ ServerPlane::Migration::Services::active( $context ) ] ));
     save( $context->backup( 'unit-files.txt' ), $context->run(
         [ 'systemctl', 'list-unit-files', '--no-legend', '--plain' ]
     ));
-    save( $context->backup( 'packages.txt' ), $context->run(
-        [ 'dpkg-query', '--show', '--showformat', '${binary:Package}\t${Version}\t${db:Status-Abbrev}\n' ]
-    ));
+    save( $context->backup( 'packages.txt' ), _packages( $context ));
 
     # The next steps depend on it, even if the power fails
     $context->run( [ 'sync' ] );
@@ -96,7 +99,11 @@ sub apply
 
 sub undo
 {
-    # It stays, until the administrator removes it
+    my ( undef, $context ) = @_;
+
+    # It stays, until the administrator removes it. What can't be undone is told
+    my $file = $context->backup( 'packages.txt' );
+    _comparePackages( $context, slurp( $file )) if -f $context->backup( 'backup-complete' ) && -f $file;
 }
 
 =back
@@ -104,6 +111,50 @@ sub undo
 =head1 PRIVATE FUNCTIONS
 
 =over 4
+
+=item _packages( $context )
+
+ Return string A line with name, version and state for each package
+
+=cut
+
+sub _packages
+{
+    my ( $context ) = @_;
+
+    $context->run( [ 'dpkg-query', '--show', '--showformat', '${binary:Package}\t${Version}\t${db:Status-Abbrev}\n' ] );
+}
+
+=item _comparePackages( $context, $before )
+
+ Tell what the installer has done to packages
+
+=cut
+
+sub _comparePackages
+{
+    my ( $context, $before ) = @_;
+
+    # Without those of which only the configuration is left
+    my ( $was, $is ) = map { +{ /^(\S+)\t(\S+)\t.i/mg } } $before, _packages( $context );
+    my ( @added, @removed, @changed );
+    for ( sort keys %{ { %{ $was }, %{ $is } } } ) {
+        if ( !exists $was->{$_} ) {
+            push @added, "$_ $is->{$_}";
+        } elsif ( !exists $is->{$_} ) {
+            push @removed, "$_ $was->{$_}";
+        } elsif ( $was->{$_} ne $is->{$_} ) {
+            push @changed, "$_ $is->{$_} (was $was->{$_})";
+        }
+    }
+    return $context->say( 'The packages are the same as before the migration.' ) unless @added || @removed || @changed;
+
+    $context->say( join "\n", 'Packages are not changed back. These differ from before the migration:', map {
+        my ( $title, $packages ) = @{ $_ };
+        map { "  $title: $_" } @{ $packages };
+    } [ 'removed', \@removed ], [ 'another version', \@changed ], [ 'new', \@added ] );
+    $context->say( 'If the panel needs one of those that were removed, install it again.' ) if @removed;
+}
 
 =item _copy( $context, $path )
 

@@ -21,8 +21,10 @@ use warnings;
 use ServerPlane::Compat;
 use JSON::PP ();
 use ServerPlane::Migration::Files qw/ copy expand isThere load putLink readLink remove save slurp /;
+use ServerPlane::Migration::Mail;
 use ServerPlane::Migration::Names;
 use ServerPlane::Migration::Services;
+use ServerPlane::Migration::Verify;
 
 =head1 DESCRIPTION
 
@@ -63,7 +65,7 @@ our $PATIENCE = 1800;
 
 =over 4
 
-=item name( ), description( ), apply( $context ), undo( $context ), resume( $context )
+=item name( ), description( ), apply( $context ), undo( $context ), resume( $context ), finish( $context )
 
  See ServerPlane::Migration
 
@@ -84,6 +86,7 @@ sub apply
     my ( $class, $context ) = @_;
 
     $class->_guard( $context );
+    ServerPlane::Migration::Mail->guard( $context );
     $class->_remember( $context );
 
     my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
@@ -130,6 +133,19 @@ sub undo
     my $directories = $context->path( '/etc/tmpfiles.d/imscp_panel.conf' ); # old name
     $context->run( [ 'systemd-tmpfiles', '--create', $directories ] ) if $state && -f $directories;
     ServerPlane::Migration::Services::start( $context, @{ $state->{'active'} } ) if $state;
+    if ( $state && grep { $_ eq $STOPPED[0] } @{ $state->{'active'} } ) {
+        my $problem = ServerPlane::Migration::Verify->panelProblem( $context );
+        die( "$problem It stays closed to others. If packages are missing that it needs, install them.\n" ) if defined $problem;
+    }
+    ServerPlane::Migration::Mail->release( $context, back => 1 );
+    $class->open( $context );
+}
+
+sub finish
+{
+    my ( $class, $context ) = @_;
+
+    ServerPlane::Migration::Mail->release( $context );
     $class->open( $context );
 }
 
@@ -138,6 +154,7 @@ sub resume
     my ( $class, $context ) = @_;
 
     $class->ensureClosed( $context );
+    ServerPlane::Migration::Mail->guard( $context );
     $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
 }

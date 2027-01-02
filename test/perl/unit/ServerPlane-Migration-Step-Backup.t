@@ -22,12 +22,13 @@ my $STEP = 'ServerPlane::Migration::Step::Backup';
     {
         my ( $self, $query, undef, @values ) = @_;
         return [ grep { my $name = $_; grep { $_ eq $name } @values } qw/ imscp imscp_pma other / ] if $query =~ /schemata/;
+        return [ 'SGW_Mcp' ] if $query =~ /FROM plugin/;
         return [ 'admin', 'domain' ] if $query =~ /information_schema\.tables/;
         return [ 'GRANT x TO ' . ( $query =~ /FOR (.*)/ )[0], 'GRANT y' ] if $query =~ /^SHOW GRANTS/;
         die "unexpected query: $query";
     }
     sub selectall_arrayref { [ [ 'imscp_user', 'localhost' ], [ 'vlogger_x', '%' ], [ 'broken', '%' ] ] }
-    sub selectrow_array { die "no such grant\n" if $_[1] =~ /broken/; 'CREATE USER ' . ( $_[1] =~ /^SHOW CREATE USER (.*)/ )[0] }
+    sub selectrow_array { return 7 if $_[1] =~ /^SELECT COUNT/; die "no such grant\n" if $_[1] =~ /broken/; 'CREATE USER ' . ( $_[1] =~ /^SHOW CREATE USER (.*)/ )[0] }
 }
 
 no warnings qw/ redefine once /;
@@ -78,6 +79,10 @@ subtest 'files' => sub {
     is sprintf( '%o', ( stat $s->backup( 'before.json' ))[2] & 07777 ), '600', 'for root only';
     is slurp( $s->backup( 'accounts/passwd' )), "imscp:x:1000:1000::/:/bin/false\n", 'accounts';
     is slurp( $s->backup( 'packages.txt' )), "bash\t5\n", 'packages';
+    my $counts = load( $s->backup( 'counts.json' ));
+    is $counts->{'counts'}->{'domains'}, 7, 'numbers of accounts';
+    is $counts->{'counts'}->{'subdomains'}, 14, 'of both kinds of subdomains';
+    is_deeply $counts->{'plugins'}, [ 'SGW_Mcp' ], 'plugins';
     is_deeply load( $s->backup( 'active.json' )), [ qw/ apache2 mariadb / ], 'services';
 };
 
@@ -99,6 +104,22 @@ subtest 'databases' => sub {
     $s = old();
     $s->{'answers'}->{ $s->path( '/usr/bin/mysqldump' ) } = sub { ( 0, "CREATE TABLE x;\n" ) };
     like error( sub { $STEP->apply( $s ) } ), qr/dump of .* is not complete/, 'a dump that breaks off';
+};
+
+subtest 'packages on the way back' => sub {
+    my $s = old();
+    my $list = sub { my $text = join '', map { "$_\n" } @_; $s->{'answers'}->{'dpkg-query'} = sub { ( 0, $text ) } };
+    $list->( "bash\t5\tii ", "php7.3\t7.3.1\tii ", "left\t1\trc ", "nginx\t1.1\tii " );
+    $STEP->apply( $s );
+    $STEP->undo( $s );
+    is_deeply $s->{'said'}, [ ( grep { /broken/ } @{ $s->{'said'} } ), 'The packages are the same as before the migration.' ], 'the same';
+
+    $s->{'said'} = [];
+    $list->( "bash\t5\tii ", "php7.3\t7.3.1\trc ", "nginx\t1.2\tii ", "php7.4\t7.4\tii " );
+    $STEP->undo( $s );
+    is $s->{'said'}->[0], join( "\n", 'Packages are not changed back. These differ from before the migration:',
+        '  removed: php7.3 7.3.1', '  another version: nginx 1.2 (was 1.1)', '  new: php7.4 7.4' ), 'what differs';
+    like $s->{'said'}->[1], qr/install it again/, 'and what to do';
 };
 
 subtest 'again' => sub {

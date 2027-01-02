@@ -23,6 +23,8 @@ sub old
         '/etc/passwd'       => "imscp:x:1000:1000::/var/local/imscp:/bin/false\n",
         '/etc/cron.d/imscp' => "* * * * * root x\n",
         '/etc/nginx/conf.d' => undef,
+        '/etc/imscp/imscp.conf' => "BASE_SERVER_VHOST = panel.test\nBASE_SERVER_VHOST_PREFIX = http://\nBASE_SERVER_VHOST_HTTP_PORT = 8880\nBASE_SERVER_IP = 0.0.0.0\n",
+        '/etc/postfix/main.cf' => "myhostname = x\n",
         ( map { ( "/etc/systemd/system/$_.service" => "[Unit]\n", "$WANTS/$_.service" => { link => "/etc/systemd/system/$_.service" } ) }
             qw/ imscp_daemon imscp_mountall imscp_panel imscp_traffic / ),
         @_
@@ -59,6 +61,37 @@ subtest 'applied' => sub {
     $s->{'commands'} = [];
     $STEP->undo( $s );
     ok $s->ran( qr/^systemctl reload nginx/ ), 'nginx is told again, in case that it was not';
+};
+
+subtest 'the way back' => sub {
+    my $s = old();
+    $STEP->apply( $s );
+    like slurp( $s->path( '/etc/postfix/main.cf' )), qr/^soft_bounce = yes$/m, 'mail is never refused for good meanwhile';
+    $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "http://127.0.0.1:8880/:\n2027-01-02 10:00:00 ERROR 502: Bad Gateway.\n"; 8 };
+    like error( sub { $STEP->undo( $s ) } ), qr/login page can't be fetched: ERROR 502: Bad Gateway\. It stays closed/, 'the old panel does not answer';
+    ok -e $s->path( $GUARD ), 'so it stays closed';
+    delete $s->{'answers'}->{'wget'};
+    $STEP->undo( $s );
+    ok !-e $s->path( $GUARD ), 'it answers, and is open';
+    is slurp( $s->path( '/etc/postfix/main.cf' )), "myhostname = x\n", 'mail is as before';
+
+    $s = old();
+    $s->{'active'}->{'imscp_panel'} = 0;
+    $STEP->apply( $s );
+    $s->{'answers'}->{'wget'} = sub { 4 };
+    $STEP->undo( $s );
+    ok !-e $s->path( $GUARD ), 'a panel that did not run before need not answer';
+};
+
+subtest 'finished' => sub {
+    my $s = old();
+    $s->{'active'}->{'postfix'} = 1;
+    $STEP->apply( $s );
+    $STEP->finish( $s );
+    ok !-e $s->path( $GUARD ), 'the panel is open';
+    is slurp( $s->path( '/etc/postfix/main.cf' )), "myhostname = x\n", 'mail is as before';
+    ok $s->ran( qr/^postqueue -f$/ ), 'what has waited is tried';
+    ok $s->ran( qr/^systemctl reload nginx/ ), 'nginx knows';
 };
 
 subtest 'nginx' => sub {

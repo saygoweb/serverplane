@@ -95,6 +95,15 @@ subtest 'verified' => sub {
     is $journal->state( 'A' ), 'done', 'the steps keep their states';
 };
 
+subtest 'finished' => sub {
+    my $journal = journal( "$T done A\n$T verified\n" );
+    ok !$journal->finished(), 'verified is not yet finished';
+    ok $journal->finished( 1 ), 'set';
+    my $again = ServerPlane::Migration::Journal->new( $journal->{'file'} );
+    ok $again->finished() && $again->verified(), 'and for the next run';
+    ok !$again->rollingBack(), 'this is not the way back';
+};
+
 subtest 'an interrupted write' => sub {
     for my $torn ( $T, "$T done", "$T done A", "$T undoing A", "\0\0\0" ) {
         my $journal = journal( "$T started A\n$torn" );
