@@ -7,6 +7,7 @@
 use strict;
 use warnings;
 use FindBin;
+use POSIX ();
 use lib "$FindBin::Bin/../lib";
 use ServerPlane::Migration::Step::Directories;
 use ServerPlaneTest::Migration qw/ error server slurp spew survives /;
@@ -29,7 +30,33 @@ sub old
     );
 }
 
+# What the kernel says when the filesystem can't exchange two names
+my $exchange = \&ServerPlane::Migration::Files::_exchange;
+sub unsupported { $! = POSIX::EINVAL(); 0 }
+no warnings 'redefine';
+
 subtest 'interruptions' => sub { survives( $STEP, \&old ); };
+subtest 'interruptions, on a filesystem that can not exchange two names' => sub {
+    local *ServerPlane::Migration::Files::_exchange = \&unsupported;
+    survives( $STEP, \&old );
+};
+
+subtest 'never without a directory' => sub {
+    my $s = old();
+    my $exchanged = 0;
+    my @wrong;
+    my $look = sub {
+        push @wrong, "$_ after @_" for grep { !-d $s->path( $_ ) } qw{ /etc/imscp /etc/apache2/imscp /var/www/imscp };
+    };
+    my ( $rename, $removing ) = ( \&ServerPlane::Migration::Files::_rename, \&ServerPlane::Migration::Files::_removing );
+    local *ServerPlane::Migration::Files::_exchange = sub { my $ok = $exchange->( @_ ); $exchanged++ if $ok; $look->( @_ ); $ok };
+    local *ServerPlane::Migration::Files::_rename = sub { $rename->( @_ ); $look->( @_ ) };
+    local *ServerPlane::Migration::Files::_removing = sub { $removing->( @_ ); $look->( @_ ) };
+    $STEP->apply( $s );
+    $STEP->undo( $s );
+    is_deeply \@wrong, [], 'at any time there is one by the old name';
+    is $exchanged, 10, 'each of the five was exchanged, twice';
+};
 
 subtest 'applied' => sub {
     my $s = old();

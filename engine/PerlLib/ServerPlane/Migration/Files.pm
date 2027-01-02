@@ -25,11 +25,13 @@ use Fcntl ':mode';
 use File::Basename qw/ basename dirname /;
 use File::Path qw/ make_path remove_tree /;
 use JSON::PP ();
+use POSIX ();
 use ServerPlane::Ext2Attributes;
+use ServerPlane::Syscall;
 use parent 'Exporter';
 
 our @EXPORT_OK = qw/
-    copy expand expandSaved isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap tidy
+    copy exchange expand expandSaved isThere linkTo load makeDir move putBack putLink readLink remove rewrite save saved slurp survey swap tidy
 /;
 
 =head1 DESCRIPTION
@@ -187,6 +189,23 @@ sub move
 
     remove( $to . $SUFFIX );
     _rename( $from, $to );
+}
+
+=item exchange( $one, $other )
+
+ Exchange two names in one step, so that neither is missing at any time
+
+ Return bool False if this filesystem can't do that. Die on failure
+
+=cut
+
+sub exchange
+{
+    my ( $one, $other ) = @_;
+
+    return !!1 if _exchange( $one, $other );
+    return !!0 if grep { $!{$_} } qw/ EINVAL ENOSYS ENOTSUP /;
+    die( "Couldn't exchange $one and $other: $!\n" );
 }
 
 =item swap( $context, $from, $to )
@@ -467,6 +486,25 @@ sub _rename
     my ( $from, $to ) = @_;
 
     rename $from, $to or die( "Couldn't rename $from to $to: $!\n" );
+}
+
+=item _exchange( $one, $other )
+
+ Return bool False on failure, with the reason in $!
+
+=cut
+
+sub _exchange
+{
+    my ( $one, $other ) = @_;
+
+    my $number = eval { &ServerPlane::Syscall::SYS_renameat2 };
+    unless ( $number ) {
+        $! = POSIX::ENOSYS();
+        return !!0;
+    }
+    # AT_FDCWD, and RENAME_EXCHANGE of linux/fs.h
+    syscall( $number, -100, $one, -100, $other, 2 ) == 0;
 }
 
 =item _removing( $path )

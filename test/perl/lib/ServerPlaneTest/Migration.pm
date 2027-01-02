@@ -141,7 +141,7 @@ sub interrupt
 
 {
     no warnings 'redefine';
-    for my $function ( qw/ _rename _removing / ) {
+    for my $function ( qw/ _rename _removing _exchange / ) {
         no strict 'refs';
         my $name = "ServerPlane::Migration::Files::$function";
         my $original = \&{ $name };
