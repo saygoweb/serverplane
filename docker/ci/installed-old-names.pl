@@ -83,6 +83,15 @@ for ( keys %package ) {
     $allowed{$_} = 1 if -d "$www/gui/vendor/imscp/$package{$_}"; # old name
 }
 
+# So has the plugin SGW_ApacheCache, which migrate-fixture.sh installs
+my @cacheUnits = map { "imscp-htcacheclean.$_" } qw/ service timer /; # old name
+if ( -d "$www/gui/plugins/SGW_ApacheCache" ) {
+    $allowed{$_} = 1 for '/usr/local/sbin/imscp-htcacheclean', '/var/cache/apache2/imscp', # old name
+        map { ( "/etc/systemd/system/$_", "/etc/systemd/system/timers.target.wants/$_" ) } @cacheUnits;
+} else {
+    @cacheUnits = ();
+}
+
 # 2. What else has an old name
 
 # The databases keep their names and the old logs stay where they are. The image
@@ -151,7 +160,7 @@ for ( [ 'passwd', 'user' ], [ 'group', 'group' ] ) {
     push @wrong, "the $what $_ has an old name" for grep { $_ =~ $name } map { /^([^:]+)/ } @entries;
 }
 
-my %service = map { ( "$_->[0].service" => 1 ) } @services;
+my %service = map { ( $_ => 1 ) } @cacheUnits, map { "$_->[0].service" } @services;
 my %units;
 for my $list ( 'list-unit-files', 'list-units --all' ) {
     my @units = `systemctl $list --no-legend --plain` or die "systemctl $list failed\n";

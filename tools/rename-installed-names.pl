@@ -53,6 +53,7 @@ my $SKIP = qr{
     | ^test/perl/unit/(?:ServerPlane-(?:InstalledNames|Migration[\w-]*|Service-oldNames)|old-(?:settings|markers))\.t$
     | ^test/php/(?:DatabaseUpdate|OldSettings)Test\.php$
     | ^test/perl/unit/leftovers\.t$
+    | ^docker/ci/migrate(?:-(?:compare|fixture)\.sh$|/)
     | ^test/ci/(?:brand(?:-i18n|-pages)?|composer-names|dev-server-old-stack|image-layout)\.t$
     | \.(?:png|ico|gif|jpg|svg|woff2|ttf|sfd|phar|mo|po|pot|patch)$
 }x;

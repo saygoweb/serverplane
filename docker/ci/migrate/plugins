@@ -1,0 +1,8 @@
+# The plugins of customers' servers that the migration test installs: public
+# repositories of github.com/saygoweb, and the commits with the versions that
+# configs/migration/tested-plugins names. The others there are private, or, as
+# imscp-letsencrypt, need snapd, which doesn't run in a container.
+imscp-apache-cache  382cbf35ef9ad3f532cb5ee2efddbcdf1b8f00d8
+imscp-graphql       5dcd7ddc44e6996969a74eb1c3abbdf7b46335eb
+imscp-php-version   d033e37185485e0e1183c443a4ccbf69ea0387bb
+imscp-postfix-auth  777a09760ef1b7a30d7409734df7327f3dc7bef7

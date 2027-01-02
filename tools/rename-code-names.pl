@@ -29,6 +29,7 @@ my $SKIP = qr{
     | ^engine/PerlLib/ServerPlane/Compat\.pm$
     | ^gui/src/Autoloader/BcAutoloader\.php$
     | ^gui/include/imscp-lib\.php$
+    | ^docker/ci/migrate(?:-(?:compare|fixture)\.sh$|/)
     | old-names
     | \.(?:png|ico|gif|jpg|svg|woff2|ttf|sfd|phar|mo|po|pot)$
 }x;

@@ -22,6 +22,7 @@ my @files = (
     [ qr{^(?:docker|test)/.*old-names[^/]*$}, 'tests that the old names work' ],
     [ qr{^test/perl/unit/ServerPlane-(?:InstalledNames|Service-oldNames)\.t$}, 'tests that the old names work' ],
     [ qr{^test/perl/unit/ServerPlane-Migration[\w-]*\.t$}, 'tests what serverplane-migrate does with an old server' ],
+    [ qr{^docker/ci/migrate-(?:compare|fixture)\.sh$|^docker/ci/migrate/}, 'works on an old server that is then migrated' ],
     [ qr{^test/perl/unit/old-(?:settings|markers)\.t$}, 'tests that the old names work' ],
     [ qr{^test/php/OldSettingsTest\.php$},  'tests that the old names work' ],
     [ qr{^test/ci/(?:dev-server-old-stack|image-layout)\.t$}, 'tests what the Docker tools do with an old server' ],

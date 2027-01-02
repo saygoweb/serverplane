@@ -1,0 +1,2 @@
+<?php
+return ['greeting' => 'hello'];
