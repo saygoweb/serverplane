@@ -1,6 +1,75 @@
 ServerPlane ChangeLog
 
 --------------------------------------------------------------------------------
+1.7.0
+--------------------------------------------------------------------------------
+
+The first release under the name ServerPlane. To move an i-MSCP server to it,
+see docs/migration.md. What changes for plugins, listener files and scripts is in
+docs/1.7.x_errata.md.
+
+BACKEND
+    Changed: Code names from iMSCP to ServerPlane (Perl, PHP, JavaScript,
+             Composer); the old names still work and go in 2.0.0
+    Changed: 'ImscpUnixUser' events to 'ServerPlaneUnixUser'; listeners for the
+             old names still run
+    Changed: Installed paths, files, services, commands and settings from imscp
+             to serverplane
+    Fixed: Customer backups are turned off whatever the answer is, when the
+           backup feature is reconfigured
+    Fixed: Mail accounts can't be deleted while RainLoop is installed
+    Fixed: The server traffic script reports a failure when it succeeds
+    Fixed: The uninstaller doesn't give the default sites of Apache2 and the
+           configuration files of Postfix and vsftpd back
+    Fixed: The uninstaller fails on Debian 12 and newer, where the Bind9
+           service is named, and leaves that service masked
+    Fixed: The uninstaller fails when there are mail accounts, as it rebuilds
+           Postfix maps that it has removed
+    Fixed: The uninstaller fails when nginx can't start with its default site,
+           because Apache2 uses the same port
+
+CONTRIB
+    Fixed: Listener files that did nothing or failed: Apache2 (tools_proxy),
+           Dovecot (compress, pfs, plaintext, service_login - also for Dovecot
+           2.4), Named (dualstack, global_ns, localnets), FrontEnd
+           (templates_override), PHP (phpfpm_settings_override), PhpMyAdmin
+           (conffile), Postfix (pfs) and Roundcube (tls)
+
+DATABASE
+    Renamed: config.PORT_IMSCP_DAEMON and config.IMSCP_SUPPORT_SYSTEM rows to
+             PORT_SERVERPLANE_DAEMON and SERVERPLANE_SUPPORT_SYSTEM (r289)
+
+DEVELOPMENT
+    Added: docker/ci/upgrade-test.sh, to test an upgrade of an installed server
+    Added: tools/rename-code-names.pl, to rename branches written under the old
+           names
+    Changed: docker/imscp is now docker/serverplane, and its variables
+             SERVERPLANE_*; the old names still work
+
+DISTRIBUTIONS
+    Dropped: Support for Debian Buster (10.x) and Debian Bullseye (11.x), which
+             have reached their end of life. Bug reports are accepted on a best
+             effort basis. Supported are Debian 12 and 13
+
+FRONTEND
+    Changed: The session cookie is now ServerPlane_Session: everybody has to log
+             in again
+    Added: Update check against the ServerPlane releases on GitHub
+    Review: Rebrand i-MSCP as ServerPlane: name, logo, favicon, pages, email
+            and translations
+
+INSTALLER
+    Added: serverplane-migrate, which turns an i-MSCP server into a ServerPlane
+           server in place, and can go back. It needs Debian 12 or 13, and
+           i-MSCP 1.6.0 or later
+    Added: Release archives carry their version in a VERSION file, which the
+           installer records
+    Changed: The installer refuses to run on an i-MSCP server
+    Changed: --skip-composer-update is ignored when the PHP packages predate
+             the rename to ServerPlane, or were not installed completely
+    Review: Rebrand the installer, engine and daemon messages as ServerPlane
+
+--------------------------------------------------------------------------------
 Git 1.5.x
 --------------------------------------------------------------------------------
 
@@ -11,12 +80,6 @@ BACKEND
            driver, in place of DBD::mysql when available)
     Added: Support for per-milter and per-policy server timeout
            (Servers::mta::postfix::postconf() - Postfix >= 3.0.0)
-    Changed: Code names from iMSCP to ServerPlane (Perl, PHP, JavaScript,
-             Composer); the old names still work and go in 2.0.0
-    Changed: 'ImscpUnixUser' events to 'ServerPlaneUnixUser'; listeners for the
-             old names still run
-    Changed: Installed paths, files, services, commands and settings from imscp
-             to serverplane
     Dropped: Software installer
     Enhancement: Make it possible to dump autoload only (iMSCP::Composer)
     Enhancement: Make it possible to override default DNS resource record (Bind9
@@ -33,28 +96,10 @@ BACKEND
            (named-compilezone / Bind9 server implementation)
     Fixed: Missing check for SSL private key and SSL certificate matching
            (iMSCP::OpenSSL library)
-    Fixed: Customer backups are turned off whatever the answer is, when the
-           backup feature is reconfigured
-    Fixed: Listener files in contrib/Listeners that did nothing or failed:
-           Apache2 (tools_proxy), Dovecot (compress, pfs, plaintext,
-           service_login - also for Dovecot 2.4), Named (dualstack, global_ns,
-           localnets), FrontEnd (templates_override), PHP
-           (phpfpm_settings_override), PhpMyAdmin (conffile), Postfix (pfs) and
-           Roundcube (tls)
-    Fixed: Mail accounts can't be deleted while RainLoop is installed
     Fixed: Symlinks must be copied AS THIS instead of being followed
            (iMSCP::Dir, iMSCP::File)
     Fixed: SysVinit script are always reported as enabled (Debian SysVinit init
            provider)
-    Fixed: The server traffic script reports a failure when it succeeds
-    Fixed: The uninstaller doesn't give the default sites of Apache2 and the
-           configuration files of Postfix and vsftpd back
-    Fixed: The uninstaller fails on Debian 12 and newer, where the Bind9
-           service is named, and leaves that service masked
-    Fixed: The uninstaller fails when there are mail accounts, as it rebuilds
-           Postfix maps that it has removed
-    Fixed: The uninstaller fails when nginx can't start with its default site,
-           because Apache2 uses the same port
     Fixed: The 'imscp_panel' service is always restarted even when it should not
            (FrontEnd dpkg(1) post invoke tasks)
     Fixed: The 'is-enabled' support for SysVinit scripts isn't available in
@@ -94,13 +139,6 @@ DAEMON
             is provided
     Updated: Version to 1.4.0
 
-DEVELOPMENT
-    Added: docker/ci/upgrade-test.sh, to test an upgrade of an installed server
-    Added: tools/rename-code-names.pl, to rename branches written under the old
-           names
-    Changed: docker/imscp is now docker/serverplane, and its variables
-             SERVERPLANE_*; the old names still work
-
 DISTRIBUTIONS
     Added: bcmath and bz2 PHP extensions (all distributions, all PHP versions)
     Added: Support for Debian Buster (10.x)
@@ -112,7 +150,6 @@ FRONTEND
     Added: Autoloaders for managing legacy i-MSCP artifacts
     Added: ACL assertions for the navigation
     Added: Apache2 wildcard alias feature
-    Added: Update check against the ServerPlane releases on GitHub
     Added: Filter for plugin archives
     Added: iMSCP Database::getPDO() static method (return underlying PDO
            instance bound to the given connection)
@@ -137,8 +174,6 @@ FRONTEND
     Fixed: We need make sure that we're really in a transaction before
            rolling-back (MySQL database wrapper)
     Removed: Telnet service port
-    Review: Rebrand i-MSCP as ServerPlane: name, logo, favicon, pages, email
-            and translations
     Review: Install dependencies through the PHP dependency manager (composer)
     Review: Load comments (PHP OPcache)
     Review: Make use of the league/flysystem filesystem abstraction for the VFS
@@ -151,15 +186,11 @@ INSTALLER
     Added: 'gnupg' package to the list of pre-required packages (all
            distributions)
     Added: WHIPTAIL(1) support (dialog)
-    Added: Release archives carry their version in a VERSION file, which the
-           installer records
     Changed: Abort installation/update process if the distribution is not
              up-to-date
     Changed: All PHP versions are now always installed
     Changed: Default selected PHP version for customers is now 7.3
     Changed: Required PHP version for the frontEnd is now 7.4
-    Changed: --skip-composer-update is ignored when the PHP packages predate
-             the rename to ServerPlane, or were not installed completely
     Enhancement: Make it possible to keep local SQL server installed when the
                  SQL remote alternative is selected
     Fixed: Don't stop FTP, HTTPD, IMAP/POP and SMTP services on
@@ -174,7 +205,6 @@ INSTALLER
              script
     Removed: --listener command line option from both imscp-autoinstall and
              imscp-reconfigure scripts
-    Review: Rebrand the installer, engine and daemon messages as ServerPlane
     Review: SQL users for various services such as proftpd, vsftpd, dovecot,
             courier-authdaemon are now randomly generated
 

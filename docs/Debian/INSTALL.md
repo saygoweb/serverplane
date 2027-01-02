@@ -2,11 +2,12 @@
 
 ## Supported Debian versions
 
-- Debian Stretch (9.x)
-- Debian Buster (10.x)
-- Debian Bullseye (11.x)
 - Debian Bookworm (12.x)
 - Debian Trixie (13.x)
+
+Debian Buster (10.x) and Debian Bullseye (11.x) have reached their end of life
+and are not supported. ServerPlane can't be newly installed there, because
+packages.sury.org has removed its PHP packages for both.
 
 ## Installation
 
@@ -57,6 +58,9 @@ You can have a look at the [preseeding template file](../preseed.pl) to know
 the default values used by the installer.
 
 ## ServerPlane Upgrade
+
+**Does the server still run i-MSCP?** <!-- old name --> Then don't follow this section, but the
+[migration guide](../migration.md).
 
 ### 1. Make sure to read the errata file
 

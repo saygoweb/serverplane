@@ -54,6 +54,9 @@ the default values used by the installer.
 
 ## Upgrade
 
+**Does the server still run i-MSCP?** <!-- old name --> Then it can't be upgraded: the
+[migration](../migration.md) is only possible on Debian.
+
 ### 1. Make sure to read the errata file
 
 Before upgrading, you must not forget to read the
