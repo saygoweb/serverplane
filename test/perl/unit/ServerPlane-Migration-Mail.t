@@ -35,6 +35,7 @@ subtest 'guarded' => sub {
 
     $MAIL->release( $s );
     is slurp( $s->path( $FILE )), $OLD, 'all that was there is there again';
+    ok $s->ran( qr/^systemctl restart postfix/ ), 'Postfix begins anew: it may have given up port 25 for a minute';
     is $s->{'commands'}->[-1], 'postqueue -f', 'what has waited is tried';
     $MAIL->release( $s );
     is slurp( $s->path( $FILE )), $OLD, 'also twice';

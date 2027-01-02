@@ -138,29 +138,29 @@ sub panelProblem
 {
     my ( undef, $context ) = @_;
 
-    my $config = $context->config();
-    my $scheme = ( $config->{'BASE_SERVER_VHOST_PREFIX'} // '' ) =~ /^https/ ? 'https' : 'http';
-    my $port = $config->{ 'BASE_SERVER_VHOST_' . uc( $scheme ) . '_PORT' } // '';
-    my $ip = $config->{'BASE_SERVER_IP'} // '';
-    # Whatever address nginx listens on, the request comes from one that is let in
-    my $from = $ip =~ /:/ ? '::1' : '127.0.0.1';
-    my $host = $ip eq '' || $ip eq '0.0.0.0' ? $from : $ip;
-    $host = "[$host]" if $host =~ /:/;
-
-    my $page = $context->run(
-        [
-            'wget', '--no-verbose', '--output-document=-', '--no-check-certificate', '--no-proxy', '--tries=1', '--timeout=60',
-            '--max-redirect=0', "--bind-address=$from", "--header=Host: $config->{'BASE_SERVER_VHOST'}", "$scheme://$host:$port/"
-        ],
-        status => \my $status, stderr => \my $errors
-    );
-    if ( $status ) {
+    my ( $page, $errors ) = _fetch( $context );
+    if ( defined $errors ) {
         my ( $reason ) = $errors =~ /(ERROR \d+: .+?)\.?$/m;
-        return sprintf( "The panel's login page can't be fetched: %s.", $reason // ( $errors =~ s/\s+/ /gr =~ s/^ | \z//gr || "wget ended with status $status" ));
+        return sprintf( "The panel's login page can't be fetched: %s.", $reason // ( $errors =~ s/\s+/ /gr =~ s/^ | \z//gr || 'wget failed' ));
     }
     return "The panel's login page shows an error of PHP." if $page =~ /\b(?:Fatal|Parse) error\b/;
     return "The panel answers, but not with its login page." unless $page =~ /<input\b[^>]*\bname="uname"/;
     undef;
+}
+
+=item isClosedToOthers( $context )
+
+ Return bool Whether the panel refuses somebody whose request a proxy on this
+             server passes on. That is how it is closed: see the step Close
+
+=cut
+
+sub isClosedToOthers
+{
+    my ( undef, $context ) = @_;
+
+    my ( undef, $errors ) = _fetch( $context, '--header=X-Forwarded-For: 192.0.2.1' );
+    ( $errors // '' ) =~ /ERROR 403\b/;
 }
 
 =back
@@ -396,6 +396,36 @@ sub _plugins
 =head1 PRIVATE FUNCTIONS
 
 =over 4
+
+=item _fetch( $context, @options )
+
+ Param list @options More for wget
+ Return list The panel's first page, and what wget says if it failed
+
+=cut
+
+sub _fetch
+{
+    my ( $context, @options ) = @_;
+
+    my $config = $context->config();
+    my $scheme = ( $config->{'BASE_SERVER_VHOST_PREFIX'} // '' ) =~ /^https/ ? 'https' : 'http';
+    my $port = $config->{ 'BASE_SERVER_VHOST_' . uc( $scheme ) . '_PORT' } // '';
+    my $ip = $config->{'BASE_SERVER_IP'} // '';
+    # Whatever address nginx listens on, the request comes from one that is let in
+    my $from = $ip =~ /:/ ? '::1' : '127.0.0.1';
+    my $host = $ip eq '' || $ip eq '0.0.0.0' ? $from : $ip;
+    $host = "[$host]" if $host =~ /:/;
+
+    my $page = $context->run(
+        [
+            'wget', '--no-verbose', '--output-document=-', '--no-check-certificate', '--no-proxy', '--tries=1', '--timeout=60',
+            '--max-redirect=0', "--bind-address=$from", @options, "--header=Host: $config->{'BASE_SERVER_VHOST'}", "$scheme://$host:$port/"
+        ],
+        status => \my $status, stderr => \my $errors
+    );
+    ( $page, $status ? $errors // '' : undef );
+}
 
 =item _entries( $content )
 

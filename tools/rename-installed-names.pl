@@ -107,7 +107,7 @@ my $KEEP = qr{
     | /imscp[_]logo
     | Welcome\ to\ i-MSCP
     | (?<=^Alias=)imscp_\w+\.service         # a unit has no comments at the end of a line
-    | ^imscp-arpl(?:_destination_\w+)?(?=[ ]) # nor has Postfix
+    | ^imscp-arpl(?=\ unix\ -[ ]{6}n|_destination_) # nor has Postfix: this is the second one
 }x;
 
 sub slurp { open my $h, '<:raw', $_[0] or die "$_[0]: $!"; local $/; <$h> // '' }

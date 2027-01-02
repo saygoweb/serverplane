@@ -92,6 +92,17 @@ subtest 'finished' => sub {
     is slurp( $s->path( '/etc/postfix/main.cf' )), "myhostname = x\n", 'mail is as before';
     ok $s->ran( qr/^postqueue -f$/ ), 'what has waited is tried';
     ok $s->ran( qr/^systemctl reload nginx/ ), 'nginx knows';
+
+    my $asked = 0;
+    $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "x ERROR 403: Forbidden.\n"; $asked++ ? 0 : 8 };
+    $STEP->finish( $s );
+    is $asked, 2, 'it is awaited until others are let in';
+    ok $s->ran( qr/^wget .*X-Forwarded-For: 192\.0\.2\.1/ ), 'as one of them';
+    no warnings 'once';
+    local $ServerPlane::Migration::Step::Close::OPENING = 0;
+    $s->{'answers'}->{'wget'} = sub { ${ $_[2]->{'stderr'} } = "x ERROR 403: Forbidden.\n"; 8 };
+    $STEP->finish( $s );
+    like $s->{'said'}->[-1], qr/still answers others/, 'or that is said';
 };
 
 subtest 'nginx' => sub {
@@ -153,7 +164,8 @@ subtest 'services that read the old configuration again' => sub {
     $STEP->apply( $s );
     spew( $s->backup( 'restart.json' ), '["apache2","postfix"]' );
     $STEP->undo( $s );
-    is_deeply [ $s->ran( qr/^systemctl restart/ ) ], [ map { "systemctl restart $_.service" } qw/ apache2 postfix / ], 'restarted';
+    is_deeply [ $s->ran( qr/^systemctl restart/ ) ], [ map { "systemctl restart $_.service" } qw/ apache2 postfix postfix / ],
+        'restarted, and Postfix once more when mail is as before';
     ok !-e $s->backup( 'restart.json' ), 'once';
 };
 

@@ -42,6 +42,9 @@ use ServerPlane::Migration::Verify;
 # doesn't touch it.
 my $GUARD = '/etc/nginx/conf.d/00_serverplane_migration.conf';
 
+# Seconds to wait until nginx has opened the panel
+our $OPENING = 10;
+
 # Apache may make the panel's tools available on customers' sites: then the
 # request comes from this server, for somebody else
 my $PROXIED = <<'EOT_PROXIED';
@@ -209,6 +212,16 @@ sub open
 
     remove( $context->path( $GUARD ));
     ServerPlane::Migration::Services::reloadNginx( $context );
+
+    # nginx goes on with its old processes for a moment
+    return unless ServerPlane::Migration::Services::isActive( $context, 'nginx' );
+    my $end = time + $OPENING;
+    while ( ServerPlane::Migration::Verify->isClosedToOthers( $context )) {
+        # Somebody may have rules of their own
+        return $context->say( "The panel still answers others with \"403 Forbidden\". See nginx's configuration if that isn't intended." )
+            if time >= $end;
+        sleep 1;
+    }
 }
 
 =back

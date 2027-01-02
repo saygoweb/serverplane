@@ -85,7 +85,9 @@ sub release
     my ( undef, $context, %options ) = @_;
 
     _renameResponders( $context ) if $options{'back'} && _isActive( $context );
-    _set( $context, '' );
+    # Not only a reload. Postfix is started before Dovecot, finds nobody to check
+    # passwords, and then doesn't answer on port 25 for a minute
+    _set( $context, '', 'restart' );
     remove( $context->path( $RESPONDERS ));
     $context->run( [ 'postqueue', '-f' ], status => \my $ignored ) if _isActive( $context );
 }
@@ -114,15 +116,16 @@ sub carryOver
 
 =over 4
 
-=item _set( $context, $lines )
+=item _set( $context, $lines [, $action = 'reload' ] )
 
  Param string $lines What is set, '' for nothing
+ Param string $action How Postfix gets to know it
 
 =cut
 
 sub _set
 {
-    my ( $context, $lines ) = @_;
+    my ( $context, $lines, $action ) = @_;
 
     my $file = $context->path( $MAIN );
     return unless -f $file;
@@ -132,7 +135,7 @@ sub _set
         length $lines ? _append( $content, "$BEGIN\n$lines$END\n" ) : $content;
     } );
     # In any case: an earlier try may have ended before it
-    $context->run( [ 'systemctl', 'reload', 'postfix.service' ] ) if _isActive( $context );
+    $context->run( [ 'systemctl', $action // 'reload', 'postfix.service' ] ) if _isActive( $context );
 }
 
 =item _append( $content, $block )
