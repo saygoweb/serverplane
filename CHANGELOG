@@ -18,6 +18,8 @@ BACKEND
     Fixed: Customer backups are turned off whatever the answer is, when the
            backup feature is reconfigured
     Fixed: Mail accounts can't be deleted while RainLoop is installed
+    Fixed: On Debian 13 each mailbox has a limit of 1 GB, whatever is set in the
+           panel, and nobody is warned when a mailbox is nearly full
     Fixed: The server traffic script reports a failure when it succeeds
     Fixed: The uninstaller doesn't give the default sites of Apache2 and the
            configuration files of Postfix and vsftpd back
@@ -54,6 +56,7 @@ DISTRIBUTIONS
 FRONTEND
     Changed: The session cookie is now ServerPlane_Session: everybody has to log
              in again
+    Fixed: Pages end in an error for the accounts that a custom menu is for
     Added: Update check against the ServerPlane releases on GitHub
     Review: Rebrand i-MSCP as ServerPlane: name, logo, favicon, pages, email
             and translations
@@ -68,6 +71,10 @@ INSTALLER
              migration is unfinished
     Changed: --skip-composer-update is ignored when the PHP packages predate
              the rename to ServerPlane, or were not installed completely
+    Fixed: Customers' certificates are missing while plugins are updated, which
+           makes a plugin fail that checks Apache2's configuration
+    Fixed: Other users of the server can read customers' private keys and the
+           panel's passwords while an installation or update replaces the panel
     Review: Rebrand the installer, engine and daemon messages as ServerPlane
 
 --------------------------------------------------------------------------------
