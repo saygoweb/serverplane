@@ -221,14 +221,16 @@ customers() {
 mounts() { awk '$5 ~ "/virtual/" {print $4, $5, $6}' /proc/self/mountinfo | sort; }
 
 services() {
-    local _
-    # A job restarts one of them each half hour
-    for _ in $(seq 20); do
-        [ -n "$(systemctl list-units --all --no-legend --plain --state=activating,deactivating,reloading)" ] || break
+    local units _
+    # Jobs restart one of them each half hour. What is looked at and what is
+    # recorded is the same list, or it could begin in between
+    for _ in $(seq 120); do
+        units="$(systemctl list-units --all --no-legend --plain --type=service,socket,timer \
+            | awk '{print $1, $3, $4}' | grep -E "^(apache2|bind9|named|cron|dovecot|mariadb|nginx|opendkim|php|postfix|proftpd|vsftpd|${NAME}_)" | sort)"
+        grep -qE ' (activating|deactivating|reloading) ' <<< "$units" || break
         sleep 1
     done
-    systemctl list-units --all --no-legend --plain --type=service,socket,timer \
-        | awk '{print $1, $3, $4}' | grep -E "^(apache2|bind9|named|cron|dovecot|mariadb|nginx|opendkim|php|postfix|proftpd|vsftpd|${NAME}_)" | sort
+    echo "$units"
 }
 
 system() {
