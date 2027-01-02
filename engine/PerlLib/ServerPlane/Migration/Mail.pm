@@ -187,7 +187,11 @@ sub _renameResponders
         # It takes a moment, and may fail for one that is being delivered
         my @again = grep { ( $tried{$_} // 0 ) <= time - 15 } @ids;
         @tried{@again} = ( time ) x @again;
-        $context->run( [ 'postsuper', map { ( '-r', $_ ) } @again ], status => \my $ignored ) if @again;
+        if ( @again ) {
+            $context->run( [ 'postsuper', map { ( '-r', $_ ) } @again ], status => \my $ignored );
+            # Otherwise Postfix takes them up within a minute
+            $context->run( [ 'systemctl', 'reload', 'postfix.service' ] );
+        }
         sleep 1;
     }
 }
