@@ -235,9 +235,9 @@ my $os = sub { $file->( '/etc/os-release', "ID=$_[0]\nVERSION_ID=\"$_[1]\"\nPRET
 # 1. User and distribution
 problem( 'another user', sub { $_[0]->{'notRoot'} = 1 }, qr/must run as root/ );
 passes( 'Debian 13', $os->( 'debian', 13 ));
-warns( 'Debian 11', $os->( 'debian', 11 ), qr/^Debian 11 has reached its end of life\. .*best effort basis only, and isn't tested\. .*Debian 12 first/ );
-problem( 'Debian 10', $os->( 'debian', 10 ), qr/^Migrating on Debian 10 has not been tested yet/ );
-problem( "$_->[0] $_->[1]", $os->( @{ $_ } ), qr/runs $_->[0] $_->[1]\. .*Debian 11, 12, 13/ )
+warns( "Debian $_", $os->( 'debian', $_ ), qr/^Debian $_ has reached its end of life\. .*best effort basis only, and isn't tested\. .*Debian 12 first/ )
+    for 10, 11;
+problem( "$_->[0] $_->[1]", $os->( @{ $_ } ), qr/runs $_->[0] $_->[1]\. .*Debian 10, 11, 12, 13/ )
     for [ 'debian', 9 ], [ 'debian', 14 ], [ 'ubuntu', '12' ], [ 'devuan', 12 ];
 problem( 'an unknown distribution', sub { unlink "$_[1]/etc/os-release" }, qr/^Couldn't check the distribution: / );
 
@@ -472,7 +472,7 @@ passes( 'paths that only look old', $file->( '/etc/imscp/listeners.d/20_x.pl',
 {
     my $context = server();
     my $root = $context->{'root'};
-    $os->( 'debian', 10 )->( $context, $root );
+    $os->( 'debian', 9 )->( $context, $root );
     $dir->( '/etc/serverplane' )->( $context, $root );
     unlink "$root/var/www/imscp/gui/public/index.php";
     $revision->( 5 )->( $context );

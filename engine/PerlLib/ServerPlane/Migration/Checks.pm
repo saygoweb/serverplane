@@ -35,8 +35,8 @@ use ServerPlane::Migration::Packages;
 
 =cut
 
-# Releases of Debian
-my %SUPPORTED_RELEASES = map { $_ => 1 } 11 .. 13;
+# Releases of Debian, and whether they have reached their end of life
+my %RELEASES = ( 10 => 1, 11 => 1, 12 => 0, 13 => 0 );
 
 # The last one is that of this version: see _lastRevision()
 my $FIRST_REVISION = 287;
@@ -266,22 +266,17 @@ sub _checkRelease
 
     my %os = _slurp( $self->_path( '/etc/os-release' )) =~ /^(\w+)="?([^"\n]*)"?$/mg;
     my ( $id, $release ) = ( $os{'ID'} // '', $os{'VERSION_ID'} // '' );
-    if ( $id eq 'debian' && $SUPPORTED_RELEASES{$release} ) {
+    if ( $id eq 'debian' && exists $RELEASES{$release} ) {
         $self->_warning(
-            "Debian 11 has reached its end of life. Migrating there is supported on a best effort basis only, and isn't tested. "
+            "Debian $release has reached its end of life. Migrating there is supported on a best effort basis only, and isn't tested. "
                 . 'It is better to upgrade the server to Debian 12 first.'
-        ) if $release eq '11';
+        ) if $RELEASES{$release};
         return;
     }
 
-    return $self->_problem(
-        "Migrating on Debian 10 has not been tested yet, and isn't possible in this version. "
-            . 'Upgrade the server to Debian 12 or later first.'
-    ) if $id eq 'debian' && $release eq '10';
-
     $self->_problem( sprintf(
         'This server runs %s. The migration is only possible on Debian %s.',
-        $os{'PRETTY_NAME'} // 'an unknown system', join( ', ', sort keys %SUPPORTED_RELEASES )
+        $os{'PRETTY_NAME'} // 'an unknown system', join( ', ', sort keys %RELEASES )
     ));
 }
 

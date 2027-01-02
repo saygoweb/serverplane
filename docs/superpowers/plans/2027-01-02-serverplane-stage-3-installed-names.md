@@ -25,7 +25,7 @@ On a throwaway trixie server with no customers or plugins, I renamed the user an
 - **Old servers cannot be upgraded on the rebrand branch between 3a and 3b.** `main` is unaffected.
 - **Docker dev servers are recreated, not migrated.** Container, volume and image names change, and `docker/imscp` stays as a link.
 - **Panel sessions:** the cookie name changes, so everyone signs in again after migrating.
-- **Ubuntu, Devuan and upstart files** are renamed but not tested. Migration refuses anything except Debian 11 to 13. Debian 12 and 13 are supported; Debian 11 has reached its end of life and is best effort, with a warning and without tests.
+- **Ubuntu, Devuan and upstart files** are renamed but not tested. Migration refuses anything except Debian 10 to 13. Debian 12 and 13 are supported; Debian 10 and 11 have reached their end of life and are best effort, with a warning and without tests.
 
 ## Gaps in the spec this plan covers
 
@@ -195,4 +195,4 @@ On a throwaway trixie server with no customers or plugins, I renamed the user an
 
 ## Not in this stage
 
-Plugin renames and Debian 10 (stage 4), PR #3, and the 1.7.0 tag.
+Plugin renames (stage 4), PR #3, and the 1.7.0 tag.

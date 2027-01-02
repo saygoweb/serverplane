@@ -26,14 +26,14 @@ Success:
 | Product name | ServerPlane (`serverplane` in paths and identifiers) |
 | Migration style | In place, on the existing server |
 | Source versions | Database revision 287 or later, up to the revision the target release ships (288 today) |
-| Operating systems | Debian 12 and 13 are supported. Debian 11 is best effort: it has reached its end of life, and its PHP packages are gone from packages.sury.org. Debian 10 is refused until it has been tested |
+| Operating systems | Debian 12 and 13 are supported. Debian 10 and 11 have reached their end of life and are best effort, with a warning and without tests; packages.sury.org no longer has their PHP packages |
 | Old code names and paths | Kept as aliases until the next major release |
 | Database name and SQL user | Unchanged on migrated servers |
 
 Revision 287 covers `saygoweb/imscp` 1.6.0–1.6.2 and the tip of upstream's
 `1.5.3-maintenance`. Revision 288 covers 1.6.3 onwards. Upstream's tip has
-package lists for Debian 9 and 10 but nothing newer, so supporting it depends
-on the Debian 10 check.
+package lists for Debian 9 and 10 but nothing newer, so migrating it
+is best effort, as those releases are.
 
 ## Not in scope
 
@@ -307,15 +307,11 @@ and starts the old services.
 
 The documentation tells admins to take a full server snapshot first.
 
-## Stage 4: plugins and older systems
+## Stage 4: plugins
 
 - Update the seven plugins to the new names: apache-cache, dns-external,
   graphql, letsencrypt, mcp, php-version and postfix-auth. Repository and
   plugin names can change separately.
-- Check whether the installer works on Debian 10, including PHP 7.4 packages.
-  Debian 10's packages have moved to `archive.debian.org`, and sury.org has
-  dropped it; `mirror-bbg-5.internet1.de/sury-php-buster/` was a working mirror.
-  If it does, test the migration from upstream's tip and lift the refusal.
 
 ## Testing
 
@@ -364,4 +360,4 @@ to `serverplane-migrate`.
 | A hardcoded path is missed | Symlinks cover it; the CI check finds it |
 | The key file is lost | Backed up, and decryption is tested before and after |
 | Migration fails on a live server | `--check`, journal, resume, rollback and snapshot advice |
-| Debian 10 packages no longer install | Upstream-tip support is not announced until tested |
+| Packages for Debian 10 and 11 no longer install | Both are best effort; `--check` finds packages that can't be downloaded before anything is changed |
