@@ -72,8 +72,8 @@ INSERT INTO reseller_props (reseller_id, reseller_ips) VALUES (@reseller, '1;');
 INSERT INTO admin (admin_name, admin_pass, admin_type, created_by, email, domain_created, admin_status)
     VALUES ('ci.test', '', 'user', @reseller, 'c@ci.test', UNIX_TIMESTAMP(), 'toadd');
 SET @customer = LAST_INSERT_ID();
-INSERT INTO domain (domain_name, domain_admin_id, domain_created, domain_status, domain_ip_id, domain_php)
-    VALUES ('ci.test', @customer, UNIX_TIMESTAMP(), 'toadd', 1, 'yes');
+INSERT INTO domain (domain_name, domain_admin_id, domain_created, domain_status, domain_ip_id, domain_php, domain_cgi)
+    VALUES ('ci.test', @customer, UNIX_TIMESTAMP(), 'toadd', 1, 'yes', 'no');
 SET @domain = LAST_INSERT_ID();
 INSERT INTO php_ini (admin_id, domain_id, domain_type) VALUES (@customer, @domain, 'dmn');
 INSERT INTO mail_users (mail_acc, mail_pass, mail_forward, domain_id, mail_type, sub_id, status, po_active, quota, mail_addr)
