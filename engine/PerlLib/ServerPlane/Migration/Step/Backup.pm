@@ -133,7 +133,7 @@ sub _finishWork
     my @problems = ServerPlane::Migration::Checks->new( $context )->settle(
         ServerPlane::Migration::Names::OLD_ROOT . '/engine/imscp-rqst-mngr' # old name
     );
-    ServerPlane::Migration::Step::Close->lockJobs( $context, $lock );
+    ServerPlane::Migration::Step::Close->stopWork( $context );
     die( join( "\n - ", 'Since the server was checked there is this:', @problems )
         . "\nSo far only the panel was closed. Go back with --rollback, solve that in the panel, and begin anew.\n"
     ) if @problems;

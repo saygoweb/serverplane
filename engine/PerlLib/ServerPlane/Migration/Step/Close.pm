@@ -20,7 +20,7 @@ use strict;
 use warnings;
 use ServerPlane::Compat;
 use JSON::PP ();
-use ServerPlane::Migration::Files qw/ copy expand isThere load putLink readLink remove save slurp /;
+use ServerPlane::Migration::Files qw/ copy expand isThere load putLink readLink remove rewrite save slurp /;
 use ServerPlane::Migration::Mail;
 use ServerPlane::Migration::Names;
 use ServerPlane::Migration::Panel;
@@ -70,17 +70,9 @@ sub apply
     $class->_remember( $context );
     ServerPlane::Migration::Mail->guard( $context );
 
-    my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
-    if ( -f $cron ) {
-        copy( $context, $cron, $context->backup( 'cron' ));
-        remove( $cron );
-    }
-
-    # First the locks: stopping the daemon would end the engine in the middle of
-    # its work
-    $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
-    $class->_stop( $context );
-    $class->_waitForUser( $context );
+    # Before the locks, so that no other job begins
+    _takeCron( $context );
+    $class->stopWork( $context );
 }
 
 sub undo
@@ -96,9 +88,13 @@ sub undo
 
     my $state = load( $context->backup( 'services.json' ));
     $try->( sub {
-        my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
         my $saved = $context->backup( 'cron' );
-        copy( $context, $saved, $cron ) if -f $saved && !-f $cron;
+        if ( -f $saved ) {
+            _mergeCron( $context );
+            copy( $context, $saved, $context->path( ServerPlane::Migration::Names::OLD_CRON ));
+            # The engine works again: what it changes from now on stays
+            remove( $saved );
+        }
 
         for my $link ( sort keys %{ $state->{'links'} } ) {
             my $path = $context->path( $link );
@@ -155,6 +151,26 @@ sub resume
         or $context->warning( 'Postfix may refuse mail for good at the moment: ' . $@ =~ s/\s+\z//r );
     $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
     $class->_stop( $context );
+}
+
+=item stopWork( $context )
+
+ Stop the jobs and the services, and wait for what is at work. Also after the
+ engine of version 1.6 has worked once more: it, a plugin or a listener may have
+ added a job, or started the panel
+
+=cut
+
+sub stopWork
+{
+    my ( $class, $context ) = @_;
+
+    # First the locks: stopping the daemon would end the engine in the middle of
+    # its work
+    $class->lockJobs( $context, ServerPlane::Migration::Names::jobs());
+    $class->_stop( $context );
+    _takeCron( $context );
+    $class->_waitForUser( $context );
 }
 
 =item ensureClosed( $context )
@@ -269,6 +285,35 @@ sub _waitForUser
         ));
         sleep 1;
     }
+}
+
+=item _takeCron( $context ), _mergeCron( $context )
+
+ Move the jobs to the backup directory. The second one only adds those to the ones
+ there that the engine has put into a new file since
+
+=cut
+
+sub _takeCron
+{
+    my ( $context ) = @_;
+
+    my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
+    return unless -f $cron;
+    my $saved = $context->backup( 'cron' );
+    -f $saved ? _mergeCron( $context ) : copy( $context, $cron, $saved );
+    remove( $cron );
+}
+
+sub _mergeCron
+{
+    my ( $context ) = @_;
+
+    my $cron = $context->path( ServerPlane::Migration::Names::OLD_CRON );
+    return unless -f $cron;
+    my $new = slurp( $cron );
+    rewrite( $context, $context->backup( 'cron' ), sub { ServerPlane::Migration::Names::mergeCron( $_[0], $new ) } )
+        and $context->log( 'Jobs that were added meanwhile are with the others now' );
 }
 
 =item _commandsOf( $context, $uid )

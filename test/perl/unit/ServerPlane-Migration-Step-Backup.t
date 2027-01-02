@@ -135,6 +135,36 @@ subtest 'work that came after the check' => sub {
     ok !-e $s->backup( 'files' ), 'before anything is copied';
 };
 
+subtest 'what the old engine brings back' => sub {
+    my $unit = '/etc/systemd/system/imscp_panel.service';
+    my $link = '/etc/systemd/system/multi-user.target.wants/imscp_panel.service';
+    my $s = old( $unit => "[Unit]\n" );
+    spew( $s->backup( 'cron' ), "* * * * * root x\n" );
+    local $items = [ [ 'toadd', 1 ] ];
+    $s->{'answers'}->{'/usr/bin/perl'} = sub {
+        spew( $s->path( '/etc/cron.d/imscp' ), "PATH=/bin\n\n# imscp [P] entry BEGIN\n\@daily root p\n# imscp [P] entry ENDING\n" );
+        mkdir $s->path( '/etc/systemd/system/multi-user.target.wants' );
+        symlink $unit, $s->path( $link );
+        $s->{'active'}->{'imscp_panel'} = 1;
+        $items = [];
+        0;
+    };
+    $STEP->apply( $s );
+    ok !-e $s->path( '/etc/cron.d/imscp' ), 'cron has no jobs again';
+    like slurp( $s->backup( 'cron' )), qr/\A\* \* \* \* \* root x\n.*\[P\] entry BEGIN\n\@daily root p\n/s, 'the new one is with the others';
+    ok !-e saved( $s, '/etc/cron.d/imscp' ), 'and not in the backup of files';
+    ok !$s->{'active'}->{'imscp_panel'}, 'the panel is stopped again';
+    ok !-l $s->path( $link ), 'and does not start at boot';
+
+    # Ended after that, before anything was put away
+    $s = old();
+    spew( $s->backup( 'cron' ), "* * * * * root x\n" );
+    spew( $s->path( '/etc/cron.d/imscp' ), "# imscp [P] entry BEGIN\n\@daily root p\n# imscp [P] entry ENDING\n" );
+    $STEP->apply( $s );
+    ok !-e $s->path( '/etc/cron.d/imscp' ), 'the next try does it';
+    like slurp( $s->backup( 'cron' )), qr/root x\n.*root p\n/s, 'with nothing lost';
+};
+
 subtest 'packages on the way back' => sub {
     my $s = old();
     my $list = sub { my $text = join '', map { "$_\n" } @_; $s->{'answers'}->{'dpkg-query'} = sub { ( 0, $text ) } };
